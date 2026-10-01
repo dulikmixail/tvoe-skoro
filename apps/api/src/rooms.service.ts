@@ -1,0 +1,124 @@
+import { randomBytes, randomUUID } from 'node:crypto';
+import { Pool, PoolClient } from 'pg';
+import { ApiError, expired, unavailable } from './errors';
+import { Config } from './config';
+import { Database } from './database';
+import { GuestService } from './guest.service';
+import { CURRENT_QUESTION_SET, questionsFor } from './questions';
+import { compareRanges, validateSubmission } from '../../../packages/shared/src/index';
+import { GuestRow, ParticipantRow, SessionRow } from './types';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+type Connection = Pool | PoolClient;
+interface Room { session: SessionRow; participants: ParticipantRow[]; self: ParticipantRow }
+
+export class RoomsService {
+  constructor(private readonly database: Database, private readonly guests: GuestService, private readonly config: Config) {}
+  private active(session: SessionRow): void { if (session.expires_at.getTime() <= Date.now()) expired(); }
+  private inviteUrl(session: SessionRow): string { return `${this.config.appOrigin}/join/${session.invite_token}`; }
+  async create(guest: GuestRow) {
+    return this.database.transaction(async client => {
+      const guestExpiresAt = await this.guests.renew(client, guest);
+      const result = await client.query<SessionRow>(
+        "INSERT INTO sessions (id, question_set_version, invite_token, expires_at) VALUES ($1, $2, $3, now() + ($4::double precision * interval '1 hour')) RETURNING *",
+        [randomUUID(), CURRENT_QUESTION_SET, randomBytes(32).toString('base64url'), this.config.roomLifetimeHours],
+      );
+      const session = result.rows[0];
+      await client.query('INSERT INTO participants (id, session_id, guest_id, slot) VALUES ($1, $2, $3, 1)', [randomUUID(), session.id, guest.id]);
+      return { body: { sessionId: session.id, inviteUrl: this.inviteUrl(session), expiresAt: session.expires_at.toISOString() }, guestExpiresAt };
+    });
+  }
+  private async invitationRoom(token: string, connection: Connection, lock = false): Promise<SessionRow> {
+    if (!/^[A-Za-z0-9_-]{43}$/.test(token)) throw new ApiError(404, 'INVITATION_UNAVAILABLE', 'Ссылка недействительна или истекла.');
+    const result = await connection.query<SessionRow>(`SELECT * FROM sessions WHERE invite_token = $1${lock ? ' FOR UPDATE' : ''}`, [token]);
+    if (!result.rows[0]) throw new ApiError(404, 'INVITATION_UNAVAILABLE', 'Ссылка недействительна или истекла.');
+    this.active(result.rows[0]);
+    return result.rows[0];
+  }
+  async invitation(token: string, guest: GuestRow | null) {
+    const session = await this.invitationRoom(token, this.database.pool);
+    const participants = (await this.database.pool.query<Pick<ParticipantRow, 'guest_id' | 'slot'>>('SELECT guest_id, slot FROM participants WHERE session_id = $1', [session.id])).rows;
+    const self = participants.find(participant => participant.guest_id === guest?.id);
+    return {
+      expiresAt: session.expires_at.toISOString(), questionSetVersion: session.question_set_version,
+      action: self ? 'resume' : participants.some(participant => participant.slot === 2) ? 'unavailable' : 'join',
+      ...(self ? { sessionId: session.id } : {}),
+    };
+  }
+  async join(token: string, guest: GuestRow) {
+    return this.database.transaction(async client => {
+      const session = await this.invitationRoom(token, client, true);
+      const participants = (await client.query<ParticipantRow>('SELECT * FROM participants WHERE session_id = $1', [session.id])).rows;
+      const existing = participants.find(participant => participant.guest_id === guest.id);
+      if (!existing) {
+        if (participants.some(participant => participant.slot === 2)) throw new ApiError(409, 'SESSION_FULL', 'Место уже занято другим участником.');
+        await client.query('INSERT INTO participants (id, session_id, guest_id, slot) VALUES ($1, $2, $3, 2)', [randomUUID(), session.id, guest.id]);
+      }
+      const guestExpiresAt = await this.guests.renew(client, guest);
+      return { body: { sessionId: session.id }, guestExpiresAt };
+    });
+  }
+  private async room(id: string, guest: GuestRow, connection: Connection, lock = false): Promise<Room> {
+    if (!UUID_PATTERN.test(id)) unavailable();
+    const session = (await connection.query<SessionRow>(`SELECT * FROM sessions WHERE id = $1${lock ? ' FOR UPDATE' : ''}`, [id])).rows[0];
+    if (!session) unavailable();
+    const participants = (await connection.query<ParticipantRow>('SELECT * FROM participants WHERE session_id = $1 ORDER BY slot', [id])).rows;
+    const self = participants.find(participant => participant.guest_id === guest.id);
+    if (!self) unavailable();
+    this.active(session);
+    return { session, participants, self };
+  }
+  private state(room: Room) {
+    const { session, participants, self } = room;
+    const partner = participants.find(participant => participant.guest_id !== self.guest_id);
+    const ready = participants.length === 2 && participants.every(participant => participant.submitted_at !== null);
+    return {
+      sessionId: session.id,
+      status: ready ? 'ready' : participants.length < 2 ? 'waiting_for_partner' : 'in_progress',
+      expiresAt: session.expires_at.toISOString(), questionSetVersion: session.question_set_version,
+      questions: questionsFor(session.question_set_version),
+      self: { slot: self.slot, status: self.submitted_at ? 'submitted' : 'answering', answers: self.answers },
+      partnerStatus: !partner ? 'not_joined' : partner.submitted_at ? 'submitted' : 'answering',
+      ...(self.slot === 1 ? { inviteUrl: this.inviteUrl(session) } : {}),
+    };
+  }
+  async status(id: string, guest: GuestRow) { return this.state(await this.room(id, guest, this.database.pool)); }
+  async submit(id: string, guest: GuestRow, body: unknown) {
+    return this.database.transaction(async client => {
+      // All writes take the same room lock, including submissions by different participants.
+      const room = await this.room(id, guest, client, true);
+      const canonical = validateSubmission(body, room.session.question_set_version);
+      if (room.self.submitted_at) {
+        const changed = canonical.some(answer => {
+          const saved = room.self.answers!.find(value => value.questionId === answer.questionId);
+          return !saved || saved.minMinutes !== answer.minMinutes || saved.maxMinutes !== answer.maxMinutes;
+        });
+        if (changed) throw new ApiError(409, 'ANSWERS_LOCKED', 'Ответы уже отправлены. Изменить их нельзя.');
+      } else {
+        const updated = await client.query<ParticipantRow>('UPDATE participants SET answers = $2::jsonb, submitted_at = now() WHERE id = $1 RETURNING *', [room.self.id, JSON.stringify(canonical)]);
+        room.self = updated.rows[0];
+        room.participants = room.participants.map(participant => participant.id === room.self.id ? room.self : participant);
+      }
+      return this.state(room);
+    });
+  }
+  async results(id: string, guest: GuestRow) {
+    const room = await this.room(id, guest, this.database.pool);
+    const partner = room.participants.find(participant => participant.guest_id !== guest.id);
+    if (!room.self.submitted_at || !partner?.submitted_at) throw new ApiError(409, 'RESULTS_NOT_READY', 'Сравнение откроется после отправки ответов обоими участниками.');
+    const questions = questionsFor(room.session.question_set_version);
+    return {
+      sessionId: room.session.id, questionSetVersion: room.session.question_set_version, questions,
+      comparisons: questions.map(question => {
+        const yours = room.self.answers!.find(answer => answer.questionId === question.id)!;
+        const theirs = partner.answers!.find(answer => answer.questionId === question.id)!;
+        return {
+          questionId: question.id,
+          yourRange: { minMinutes: yours.minMinutes, maxMinutes: yours.maxMinutes },
+          partnerRange: { minMinutes: theirs.minMinutes, maxMinutes: theirs.maxMinutes },
+          ...compareRanges(yours, theirs),
+        };
+      }),
+    };
+  }
+}

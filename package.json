@@ -1,0 +1,55 @@
+{
+  "name": "tvoe-skoro",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Как мы понимаем одни и те же слова о времени",
+  "engines": {
+    "node": ">=24.15.0 <25"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm:dev:api\" \"npm:dev:web\"",
+    "dev:api": "tsx watch --tsconfig apps/api/tsconfig.json apps/api/src/main.ts",
+    "dev:web": "ng serve --host 0.0.0.0",
+    "build": "npm run build:api && npm run build:web",
+    "build:api": "tsc -p apps/api/tsconfig.json",
+    "build:web": "ng build",
+    "start": "node dist/apps/api/src/main.js",
+    "db:up": "docker compose up -d db",
+    "db:down": "docker compose down",
+    "db:migrate": "node --import tsx apps/api/src/migrate.ts",
+    "test": "npm run test:unit",
+    "test:unit": "node --import tsx --test tests/unit/*.test.ts",
+    "test:integration": "node scripts/test-integration.mjs",
+    "test:e2e": "playwright test",
+    "typecheck": "npm run build:api && ng build --configuration development"
+  },
+  "dependencies": {
+    "@angular/common": "22.1.7",
+    "@angular/compiler": "22.1.7",
+    "@angular/core": "22.1.7",
+    "@angular/forms": "22.1.7",
+    "@angular/platform-browser": "22.1.7",
+    "@angular/router": "22.1.7",
+    "@nestjs/common": "12.0.3",
+    "@nestjs/core": "12.0.3",
+    "@nestjs/platform-express": "12.0.3",
+    "dotenv": "18.0.0",
+    "express": "5.2.1",
+    "pg": "8.23.0",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "tslib": "2.8.1"
+  },
+  "devDependencies": {
+    "@angular/build": "22.1.8",
+    "@angular/cli": "22.1.8",
+    "@angular/compiler-cli": "22.1.7",
+    "@playwright/test": "1.63.0",
+    "@types/express": "5.0.6",
+    "@types/node": "26.6.1",
+    "@types/pg": "8.23.1",
+    "concurrently": "10.0.5",
+    "tsx": "4.23.13",
+    "typescript": "6.0.3"
+  }
+}

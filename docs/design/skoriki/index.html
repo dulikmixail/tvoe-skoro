@@ -1,0 +1,2884 @@
+<!doctype html>
+<html lang="en" data-visualize-standalone>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src 'unsafe-inline' blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Твоё скоро — два направления</title>
+<style>:root{color-scheme:light dark;background:light-dark(rgb(255 255 255), rgb(24 24 24))}html,body{margin:0}body{box-sizing:border-box;padding:1rem;background:inherit}iframe{display:block;width:100%;height:calc(100vh - 2rem);margin:0 auto;border:0}</style>
+</head>
+<body>
+<iframe id="codex-visualization" sandbox="allow-scripts" referrerpolicy="no-referrer" title="Твоё скоро — два направления" data-srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;en&quot; data-visualize-standalone&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1&quot;&gt;
+&lt;meta name=&quot;referrer&quot; content=&quot;no-referrer&quot;&gt;
+&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;; script-src &#x27;unsafe-inline&#x27; &#x27;unsafe-eval&#x27; &#x27;wasm-unsafe-eval&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; style-src &#x27;unsafe-inline&#x27; blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; img-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; font-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; media-src blob: data: https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://esm.sh https://fonts.bunny.net https://fonts.googleapis.com https://fonts.gstatic.com https://unpkg.com; worker-src blob:; connect-src blob: data:; frame-src &#x27;none&#x27;; object-src &#x27;none&#x27;; base-uri &#x27;none&#x27;; form-action &#x27;none&#x27;&quot;&gt;
+&lt;title&gt;Твоё скоро — два направления&lt;/title&gt;
+&lt;style&gt;:root {
+  color-scheme: light dark;
+  background-color: var(
+    --background,
+    var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)))
+  ) !important;
+
+  /* Agent-facing contract; keep in sync with SKILL.md. */
+  --background: var(
+    --color-background-primary,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
+  --card-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --popover: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255), rgb(45 45 45))
+  );
+  --popover-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --primary: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --primary-foreground: var(
+    --color-text-inverse,
+    light-dark(rgb(255 255 255), rgb(13 13 13))
+  );
+  --secondary: var(
+    --color-background-secondary,
+    light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
+  );
+  --secondary-foreground: var(
+    --color-text-primary,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
+  --muted-foreground: var(
+    --color-text-secondary,
+    light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
+  );
+  --accent: var(
+    --color-background-info,
+    light-dark(rgb(229 242 255), rgb(13 39 63))
+  );
+  --accent-foreground: var(
+    --color-text-info,
+    light-dark(rgb(51 156 255), rgb(131 195 255))
+  );
+  --destructive: var(
+    --color-text-warning,
+    light-dark(rgb(226 85 7), rgb(255 133 73))
+  );
+  --border: var(
+    --color-border-secondary,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+  --input: var(
+    --color-border-primary,
+    light-dark(
+      rgb(26 28 31 / 11.8%),
+      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
+    )
+  );
+  --ring: var(
+    --color-ring-primary,
+    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
+  );
+  --font-size-base: var(--font-text-md-size, 14px);
+  --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
+  --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
+  --green: light-dark(rgb(0 162 64), rgb(64 201 119));
+  --red: light-dark(rgb(224 46 42), rgb(255 103 100));
+  --purple: light-dark(rgb(146 79 247), rgb(173 123 249));
+  --yellow: light-dark(rgb(255 195 0), rgb(255 210 64));
+  --viz-series-1: var(--primary);
+  --viz-series-2: light-dark(rgb(243 136 59), rgb(245 154 86));
+  --viz-series-3: light-dark(rgb(93 201 119), rgb(116 213 139));
+  --viz-series-4: light-dark(rgb(235 119 177), rgb(240 143 192));
+  --viz-series-5: light-dark(rgb(155 121 236), rgb(170 145 239));
+  --viz-series-6: light-dark(rgb(58 185 177), rgb(90 203 194));
+
+  /* Internal implementation variables; not part of the agent contract. */
+  --font-sans: -apple-system, system-ui, &quot;Segoe UI&quot;, sans-serif;
+  --font-mono:
+    ui-monospace, SFMono-Regular, &quot;SF Mono&quot;, Menlo, Consolas, &quot;Liberation Mono&quot;,
+    monospace;
+  --font-size-normal: max(11px, var(--font-size-base));
+  --font-size-tooltip: calc(var(--font-size-base) - 1px);
+  --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
+  --font-size-h1: calc(var(--font-size-normal) * 1.7142857143);
+  --font-size-h2: calc(var(--font-size-normal) * 1.4285714286);
+  --font-size-h3: calc(var(--font-size-normal) * 1.2857142857);
+  --font-weight-normal: 430;
+  --font-weight-medium: 500;
+  --icon-size: 16px;
+  --line-height-normal: calc(var(--font-size-normal) * 1.5);
+  --line-height-tooltip: calc(var(--font-size-tooltip) * 1.4285714286);
+  --line-height-small: calc(var(--font-size-small) + 4px);
+  --corner-shape: round;
+  --radius: var(--border-radius-lg, 10px);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-full: 9999px;
+  --shadow-sm: 0 1px 2px -1px rgb(0 0 0 / 8%);
+  --checkmark-image: url(&quot;data:image/svg+xml,%3Csvg xmlns=&#x27;http://www.w3.org/2000/svg&#x27; viewBox=&#x27;0 0 17 17&#x27;%3E%3Cpath d=&#x27;M12.8961 3.64101C13.1297 3.41418 13.4984 3.37523 13.7779 3.56581C14.0571 3.75635 14.1554 4.11331 14.0299 4.41347L13.9615 4.53847L7.71151 13.7045C7.59411 13.8767 7.4063 13.9877 7.19881 14.0072C6.99136 14.0267 6.78564 13.9533 6.63826 13.806L2.88826 10.056L2.79842 9.9457C2.6192 9.67407 2.64927 9.30496 2.88826 9.06581C3.12738 8.82669 3.49647 8.79676 3.76815 8.97597L3.8785 9.06581L7.03084 12.2182L12.8053 3.74941L12.8961 3.64101Z&#x27;/%3E%3C/svg%3E&quot;);
+
+  /* Legacy aliases; not part of the current agent contract. */
+  --viz-bg: transparent;
+  --viz-panel: var(--card);
+  --viz-border: var(--border);
+  --viz-text: var(--foreground);
+  --viz-muted: var(--muted-foreground);
+  --viz-accent: var(--primary);
+  --viz-accent-text: var(--primary-foreground);
+  --viz-accent-bg: var(--accent);
+  --viz-font-size: var(--font-size-base);
+  --viz-warning: var(--destructive);
+}
+
+:root[data-theme=&quot;light&quot;] {
+  color-scheme: light;
+}
+
+:root[data-theme=&quot;dark&quot;] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html &gt; body {
+  /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
+  --color-background-primary: var(
+    --background,
+    light-dark(rgb(255 255 255), rgb(24 24 24))
+  );
+  --color-text-primary: var(
+    --foreground,
+    light-dark(rgb(26 28 31), rgb(255 255 255))
+  );
+  --color-border-secondary: var(
+    --border,
+    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
+  );
+
+  margin: 0;
+  padding: var(--visualize-paint-gutter, 0px);
+  color: var(--foreground);
+  background: transparent !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--font-size-normal);
+  font-weight: var(--font-weight-normal);
+  line-height: var(--line-height-normal);
+}
+
+.cursor-interaction {
+  cursor: var(--cursor-interaction, pointer);
+}
+
+a {
+  color: color-mix(in srgb, var(--viz-accent) 80%, var(--viz-text) 20%);
+  cursor: var(--cursor-interaction, pointer);
+  font-weight: var(--font-weight-medium, 500);
+  text-decoration: none;
+  text-underline-offset: 2px;
+}
+
+a:is(:hover, :focus-visible) {
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-decoration-thickness: 0.5px;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin-block: 0;
+}
+
+h1 {
+  font-size: var(--font-size-h1);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h2 {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+h3,
+h4,
+h5,
+h6 {
+  font-size: var(--font-size-h3);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.3;
+}
+
+b,
+strong,
+th {
+  font-weight: var(--font-weight-medium);
+}
+
+code:not(pre code) {
+  display: inline;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.92em;
+  overflow-wrap: anywhere;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  word-break: break-word;
+}
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  color: var(--foreground);
+  font: inherit;
+  text-align: start;
+}
+
+.table :is(th, td) {
+  padding-block: 10px;
+  padding-inline: 0 24px;
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid var(--border);
+  text-align: start;
+  vertical-align: top;
+}
+
+.table-responsive &gt; .table :is(th, td) {
+  overflow-wrap: break-word;
+}
+
+.table :is(th, td):last-child {
+  padding-inline-end: 0;
+}
+
+.table :is(caption, thead th) {
+  font-weight: 600;
+}
+
+.table thead th {
+  padding-block: 8px;
+  border-bottom-color: color-mix(in srgb, var(--foreground) 16%, transparent);
+}
+
+.table tbody tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table.table-sm :is(th, td) {
+  padding-block: 6px;
+}
+
+.table.table-sm :is(th, td):not(:last-child) {
+  padding-inline-end: 16px;
+}
+
+.table :is(.text-end, [align=&quot;right&quot;]) {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.table :is(.text-center, [align=&quot;center&quot;]) {
+  text-align: center;
+}
+
+.table .text-nowrap {
+  white-space: nowrap;
+}
+
+#widget {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  background: transparent !important;
+}
+
+.card {
+  min-width: 0;
+  padding: 12px;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  border-radius: var(--radius-2xl);
+  corner-shape: var(--corner-shape);
+  color: var(--card-foreground);
+  background: var(--card);
+}
+
+.widget {
+  min-width: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  box-shadow: 0 0 0 0.5px var(--border-strong, var(--border));
+  color: var(--foreground);
+  background: var(--background);
+}
+
+#widget &gt; :not(.card, .widget, .progress) {
+  width: 100% !important;
+  max-width: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  top: 0;
+  left: 0;
+  width: max-content;
+  max-width: min(
+    20rem,
+    var(--tooltip-available-width, calc(100vw - 10px)),
+    calc(100vw - 10px)
+  );
+  max-height: min(
+    var(--tooltip-available-height, calc(100vh - 10px)),
+    calc(100vh - 10px)
+  );
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  color: var(--popover-foreground);
+  background: var(--popover);
+  box-shadow: none;
+  font-size: var(--font-size-tooltip);
+  line-height: var(--line-height-tooltip);
+  overflow-wrap: break-word;
+  white-space: normal;
+  pointer-events: none;
+  user-select: none;
+}
+
+.viz-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 24%), 1fr));
+  gap: 10px;
+}
+
+.viz-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.viz-stat-value {
+  font-size: var(--font-size-h2);
+  font-weight: var(--font-weight-medium);
+  line-height: 1.25;
+}
+
+.viz-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+hr {
+  width: 100%;
+  height: 1px;
+  margin-block: 6px;
+  border: 0;
+  background: var(--border);
+}
+
+.nav {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.progress {
+  display: flex;
+  height: 8px;
+  margin-block: calc((var(--line-height-normal, 1.5em) - 8px) / 2);
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+}
+
+.progress-bar:only-child {
+  border-radius: var(--radius-full);
+}
+
+.progress-bar {
+  height: 100%;
+  flex-shrink: 0;
+  border: 0;
+  background: var(--viz-series-1);
+}
+
+.viz-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  color: var(--accent-foreground);
+  background: var(--accent);
+  font-weight: var(--font-weight-medium);
+}
+
+small,
+.text-small,
+.viz-badge {
+  font-size: var(--font-size-small);
+  line-height: var(--line-height-small);
+}
+
+.text-muted {
+  color: var(--muted-foreground);
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.viz-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viz-controls &gt; .form-label {
+  display: grid;
+  min-width: min(100%, 260px);
+  flex: 1 1 280px;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 2px 12px;
+  margin-bottom: 0;
+}
+
+.viz-controls &gt; .form-label &gt; :is(.form-control, .form-range, .form-select) {
+  grid-column: 1 / -1;
+}
+
+.btn,
+.nav-link,
+.form-check-input,
+.form-control,
+.form-range,
+.form-select {
+  font: inherit;
+}
+
+.btn,
+.nav-link {
+  appearance: button;
+  display: inline-flex;
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-height: 28px;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0 8px;
+  -webkit-app-region: no-drag;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: var(--cursor-interaction, pointer);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+.btn:is(.btn-block, .viz-tile) {
+  inline-size: 100%;
+}
+
+.btn.viz-tile {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+a.btn {
+  cursor: var(--cursor-interaction, pointer);
+  text-decoration: none;
+}
+
+.btn:not(:disabled):hover,
+.nav-link:not(:disabled):not([aria-disabled=&quot;true&quot;]):hover {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.btn-primary {
+  border-color: transparent;
+  color: var(--primary-foreground);
+  background: var(--foreground);
+  background-clip: padding-box;
+}
+
+.btn-primary .text-muted {
+  color: color-mix(in srgb, var(--primary-foreground) 50%, transparent);
+}
+
+.btn-primary:not(:disabled):hover {
+  background: color-mix(in srgb, var(--foreground) 80%, transparent);
+  background-clip: padding-box;
+}
+
+.btn-ghost {
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.btn-ghost:not(:disabled):hover {
+  color: var(--foreground);
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.nav-pills .nav-link {
+  min-width: 0;
+  border-color: transparent;
+  color: var(--muted-foreground);
+  background: transparent;
+}
+
+.nav-justified .nav-link {
+  flex: 1 1 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.nav-pills .nav-link.active {
+  color: var(--foreground);
+  background: var(--muted);
+}
+
+/* Shared preview chrome; product styles stay inside each variant. */
+.viz-dotted-background {
+  background-image: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--foreground) 14%, transparent) 0.8px,
+    transparent 0.8px
+  );
+  background-position: center;
+  background-size: 16px 16px;
+}
+
+.viz-carousel {
+  position: relative;
+  min-width: 0;
+}
+
+.viz-carousel:has(&gt; .viz-carousel-controls) {
+  min-height: calc(60px + var(--viz-carousel-picker-height, 0px));
+  padding-bottom: 60px;
+}
+
+.viz-carousel &gt; [data-variant][hidden] {
+  display: none !important;
+}
+
+.viz-carousel &gt; [data-variant] {
+  isolation: isolate;
+}
+
+.viz-carousel-controls {
+  --viz-carousel-hover: light-dark(
+    color-mix(in srgb, var(--foreground) 5.4%, transparent),
+    color-mix(in srgb, var(--foreground) 7.8%, transparent)
+  );
+  position: absolute;
+  z-index: 2;
+  bottom: 8px;
+  left: 50%;
+  display: flex;
+  width: max-content;
+  /* Leave room for the host&#x27;s design-controls launcher at the trailing edge. */
+  max-width: calc(100% - 96px);
+  align-items: center;
+  gap: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--foreground);
+  background: var(--background);
+  font-family: var(--font-sans);
+  /* Match the settings dropdown chrome independently of the content font size. */
+  font-size: 13px;
+  font-weight: var(--font-weight-normal);
+  line-height: 18px;
+  transform: translateX(-50%);
+  user-select: none;
+}
+
+/* Keep authored mockup button styles out of the shared carousel chrome. */
+.viz-carousel-controls button,
+.viz-carousel-picker &gt; summary {
+  display: flex !important;
+  height: auto !important;
+  min-height: 30px;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 4px;
+  padding: 0 6px !important;
+  -webkit-app-region: no-drag;
+  border: 0 !important;
+  border-radius: 14px !important;
+  color: inherit !important;
+  background: transparent !important;
+  font: inherit !important;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.viz-carousel-controls &gt; button,
+.viz-carousel-picker &gt; summary {
+  position: relative;
+  isolation: isolate;
+}
+
+.viz-carousel-controls &gt; button {
+  --icon-size: 16px;
+  width: 30px !important;
+  padding: 0 !important;
+}
+
+.viz-carousel-picker &gt; summary {
+  padding-inline: 12px !important;
+}
+
+.viz-carousel-controls .viz-carousel-caret {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  margin: 0;
+  color: inherit;
+  transform: rotate(180deg);
+}
+
+.viz-carousel-controls &gt; button &gt; svg,
+.viz-carousel-controls .viz-carousel-caret,
+.viz-carousel-count {
+  opacity: 0.5;
+}
+
+.viz-carousel-controls &gt; button::before,
+.viz-carousel-picker &gt; summary::before {
+  position: absolute;
+  z-index: -1;
+  inset: 3px;
+  border-radius: 12px;
+  content: &quot;&quot;;
+  pointer-events: none;
+}
+
+.viz-carousel-controls &gt; button:hover::before,
+.viz-carousel-picker &gt; summary:hover::before {
+  background: var(--viz-carousel-hover);
+}
+
+.viz-carousel-controls &gt; button,
+.viz-carousel-controls [data-lucide],
+.viz-carousel-controls .lucide {
+  flex-shrink: 0;
+}
+
+.viz-carousel-picker {
+  min-width: 0;
+}
+
+.viz-carousel-picker &gt; summary {
+  min-width: 0;
+  list-style: none;
+}
+
+.viz-carousel-picker &gt; summary::-webkit-details-marker {
+  display: none;
+}
+
+.viz-carousel-count {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.viz-carousel-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.viz-carousel-options {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  max-height: 240px;
+  flex-direction: column;
+  gap: 2px;
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--background);
+  box-shadow: 0 4px 12px light-dark(rgb(0 0 0 / 6%), rgb(0 0 0 / 25%));
+}
+
+.viz-carousel-options &gt; button {
+  border-radius: max(0px, calc(var(--radius-lg) - 5px)) !important;
+  width: 100% !important;
+  min-height: 28px;
+  justify-content: flex-start !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-small) !important;
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.viz-carousel-options &gt; [aria-current=&quot;true&quot;],
+.viz-carousel-options &gt; button:hover {
+  background: var(--viz-carousel-hover) !important;
+}
+
+.btn:disabled,
+.nav-link:disabled,
+.nav-link[aria-disabled=&quot;true&quot;] {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+[data-lucide] {
+  stroke-width: 1.6;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--foreground);
+}
+
+.form-control {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background: var(--secondary);
+}
+
+.form-control::placeholder {
+  color: var(--muted-foreground);
+}
+
+.form-control[type=&quot;file&quot;] {
+  padding: 0;
+  overflow: hidden;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control[type=&quot;file&quot;]::file-selector-button {
+  min-height: 26px;
+  margin-right: 8px;
+  padding: 0 8px;
+  border: 0;
+  border-right: 1px solid var(--input);
+  color: var(--secondary-foreground);
+  background: var(--secondary);
+  cursor: inherit;
+  font: inherit;
+}
+
+.form-control[type=&quot;file&quot;]:not(:disabled):hover::file-selector-button {
+  background: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-control-color[type=&quot;color&quot;] {
+  width: 40px;
+  height: 28px;
+  padding: 3px;
+  cursor: var(--cursor-interaction, pointer);
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.form-control-color[type=&quot;color&quot;]::-webkit-color-swatch {
+  border: 0;
+  border-radius: calc(var(--radius-lg) - 4px);
+  corner-shape: var(--corner-shape);
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 72px;
+  padding: 8px 10px;
+  resize: vertical;
+}
+
+.form-control:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-control:disabled,
+.form-select:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.form-select {
+  appearance: none;
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  margin: 0;
+  padding: 0 32px 0 8px;
+  outline: none;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  corner-shape: var(--corner-shape);
+  color: var(--foreground);
+  background-color: var(--secondary);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--muted-foreground) 50%),
+    linear-gradient(135deg, var(--muted-foreground) 50%, transparent 50%);
+  background-position:
+    calc(100% - 14px) 50%,
+    calc(100% - 10px) 50%;
+  background-repeat: no-repeat;
+  background-size: 4px 4px;
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-select:not(:disabled):hover {
+  background-color: color-mix(in srgb, var(--foreground) 6%, var(--secondary));
+}
+
+.form-select:focus-visible {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-check {
+  display: flex;
+  min-height: 20px;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-check-input {
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  margin: 0;
+  border: 1px solid var(--input);
+  color: var(--primary-foreground);
+  background-color: transparent;
+  cursor: var(--cursor-interaction, default);
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    box-shadow 150ms;
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;] {
+  border-color: var(--input);
+  border-radius: var(--radius-sm);
+  corner-shape: var(--corner-shape);
+  background-color: var(--secondary);
+  box-shadow: var(--shadow-sm);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input:not(:disabled):not(:checked):hover {
+  background-color: var(--card);
+}
+
+.form-check:not(.form-switch) .form-check-input[type=&quot;checkbox&quot;]:checked {
+  border-color: var(--primary);
+  background-color: var(--primary);
+}
+
+.form-check:not(.form-switch)
+  .form-check-input[type=&quot;checkbox&quot;]:checked::before {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--primary-foreground);
+  content: &quot;&quot;;
+  mask: var(--checkmark-image) center / 12px 12px no-repeat;
+}
+
+.form-check-input[type=&quot;radio&quot;] {
+  width: 14px;
+  height: 14px;
+  border-radius: var(--radius-full);
+}
+
+.form-check-input[type=&quot;radio&quot;]:checked {
+  border: 2px solid var(--primary);
+  background:
+    radial-gradient(circle, var(--primary-foreground) 0 2.5px, transparent 3px),
+    var(--primary);
+}
+
+.form-check:not(.form-switch) .form-check-input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled {
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.form-check:not(.form-switch) .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+}
+
+.form-switch .form-check-input:disabled,
+.form-switch .form-check-input:disabled + .form-check-label {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+.form-check-label {
+  color: var(--foreground);
+  cursor: var(--cursor-interaction, default);
+}
+
+.form-switch .form-check-input {
+  position: relative;
+  width: 32px;
+  height: 20px;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--muted);
+  box-shadow: none;
+  transition: background-color 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input::before {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px solid light-dark(var(--primary-foreground), var(--foreground));
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+  box-shadow: var(--shadow-sm);
+  content: &quot;&quot;;
+  transform: translate(2px, -50%);
+  transition: transform 200ms cubic-bezier(0, 0, 0.2, 1);
+}
+
+.form-switch .form-check-input:checked {
+  background: var(--primary);
+}
+
+.form-switch .form-check-input:checked::before {
+  transform: translate(14px, -50%);
+}
+
+.form-switch .form-check-input:focus-visible {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+.form-range {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 28px;
+  flex: 1;
+  margin: 0;
+  padding: 0;
+  outline: none;
+  border: 0;
+  accent-color: var(--primary);
+  background: linear-gradient(
+      color-mix(in srgb, var(--foreground) 7%, transparent),
+      color-mix(in srgb, var(--foreground) 7%, transparent)
+    )
+    center / 100% 2px no-repeat;
+}
+
+.form-range::-webkit-slider-runnable-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-webkit-slider-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range::-moz-range-track {
+  height: 28px;
+  background: transparent;
+}
+
+.form-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  background: light-dark(var(--primary-foreground), var(--foreground));
+}
+
+.form-range:focus-visible::-moz-range-thumb {
+  border-color: var(--ring);
+  box-shadow: inset 0 0 0 1px var(--ring);
+}
+
+.form-range:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+.btn:not(.btn-primary, .viz-tile):is(
+  [aria-pressed=&quot;true&quot;],
+  [aria-selected=&quot;true&quot;],
+  .is-selected
+) {
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+}
+
+.btn.viz-tile:is([aria-pressed=&quot;true&quot;], [aria-selected=&quot;true&quot;], .is-selected) {
+  border-color: var(--primary);
+  box-shadow: inset 0 0 0 1px var(--primary);
+}
+
+.btn:focus-visible,
+.nav-link:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.viz-carousel-controls :is(button, summary):focus-visible {
+  outline: 2px solid var(--ring) !important;
+  outline-offset: 2px !important;
+}
+
+@media (pointer: coarse) {
+  .viz-carousel:has(&gt; .viz-carousel-controls) {
+    min-height: calc(76px + var(--viz-carousel-picker-height, 0px));
+    padding-bottom: 76px;
+  }
+
+  .btn,
+  .nav-link,
+  .viz-carousel-controls button,
+  .viz-carousel-picker &gt; summary,
+  .form-control,
+  .form-select {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  /* Keep small-screen WebKit from zooming when a text field receives focus. */
+  .form-control,
+  .form-select {
+    font-size: max(16px, var(--font-size-normal));
+  }
+
+  .form-control[type=&quot;file&quot;]::file-selector-button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .form-control-color[type=&quot;color&quot;] {
+    width: 44px;
+    height: 44px;
+  }
+
+  .form-control:is(
+    [type=&quot;date&quot;],
+    [type=&quot;datetime-local&quot;],
+    [type=&quot;month&quot;],
+    [type=&quot;time&quot;],
+    [type=&quot;week&quot;]
+  ) {
+    min-width: 0;
+    max-width: 100%;
+    padding-block: 8px;
+  }
+
+  .form-check {
+    min-height: 44px;
+    padding-inline: 15px;
+  }
+
+  .form-check-input {
+    position: relative;
+  }
+
+  .form-check-input::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 44px;
+    height: 44px;
+    content: &quot;&quot;;
+    transform: translate(-50%, -50%);
+  }
+
+  .form-check-label {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+    align-items: center;
+  }
+
+  .form-range {
+    height: 44px;
+    touch-action: pan-y;
+  }
+
+  .form-range::-webkit-slider-runnable-track {
+    height: 44px;
+  }
+
+  .form-range::-moz-range-track {
+    height: 44px;
+  }
+
+  .form-range::-webkit-slider-thumb {
+    margin-top: 12px;
+  }
+}
+
+svg {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+#widget &gt; svg {
+  width: 100%;
+}
+
+/* Model-authored chart rules can otherwise stretch icons after these styles load. */
+svg.lucide {
+  display: block;
+  width: var(--icon-size) !important;
+  height: var(--icon-size) !important;
+  flex: none;
+  margin: 0 !important;
+  stroke-width: 1.6;
+}
+
+.text-warning,
+.text-destructive {
+  color: var(--destructive);
+}
+
+html&gt;body{padding:0}&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;script type=&quot;application/json&quot; id=&quot;codex-visualization-widget-state&quot;&gt;__CODEX_VISUALIZATION_WIDGET_STATE__&lt;/script&gt;
+&lt;script&gt;(() =&gt; {
+  const root = document.documentElement;
+  const mediaQuery = globalThis.matchMedia(&quot;(prefers-color-scheme: dark)&quot;);
+  const apply = Reflect.apply;
+  const isArray = Array.isArray;
+  const hasOwn = Object.hasOwn;
+  const parentWindow = globalThis.parent;
+  const stringify = JSON.stringify;
+  const parse = JSON.parse;
+  const encode = TextEncoder.prototype.encode.bind(new TextEncoder());
+  const initialStateElement = document.getElementById(
+    &quot;codex-visualization-widget-state&quot;,
+  );
+  const initialGlobals = parse(initialStateElement?.textContent ?? &quot;{}&quot;);
+  initialStateElement?.remove();
+  /** @type {Record&lt;string, unknown&gt; | null} */
+  let state = initialGlobals.widgetState ?? null;
+  const statePersistence = initialGlobals.statePersistence ?? &quot;none&quot;;
+  let nextStateRequestId = 0;
+  /** @type {Map&lt;number, { resolve: () =&gt; void; reject: (error: Error) =&gt; void; timeout: ReturnType&lt;typeof globalThis.setTimeout&gt;; serializedState: string }&gt;} */
+  const pendingStateWrites = new Map();
+  const persistenceError = () =&gt;
+    Object.assign(
+      new Error(&quot;The host could not persist the widget state update&quot;),
+      {
+        code: -32000,
+        data: { code: &quot;widget_state_persistence_failed&quot;, retryable: false },
+      },
+    );
+  /**
+   * @param {object} prototype
+   * @param {string} property
+   */
+  const getPrototypeGetter = (prototype, property) =&gt; {
+    // oxlint-disable-next-line typescript/unbound-method -- invoked through captured Reflect.apply
+    const getter = Object.getOwnPropertyDescriptor(prototype, property)?.get;
+    if (getter == null) {
+      throw new Error(`Missing ${property} getter`);
+    }
+    return getter;
+  };
+  const getMessageData = getPrototypeGetter(MessageEvent.prototype, &quot;data&quot;);
+  const getMessagePorts = getPrototypeGetter(MessageEvent.prototype, &quot;ports&quot;);
+  const getMessageSource = getPrototypeGetter(MessageEvent.prototype, &quot;source&quot;);
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const addHostMessageListener = MessagePort.prototype.addEventListener;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const postHostMessage = MessagePort.prototype.postMessage;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const startHostPort = MessagePort.prototype.start;
+  // oxlint-disable-next-line typescript/unbound-method -- captured before the untrusted fragment runs
+  const stopMessagePropagation = Event.prototype.stopImmediatePropagation;
+  /** @type {MessagePort | null} */
+  let hostPort = null;
+  const postToHost = (type, payload) =&gt; {
+    if (hostPort != null) {
+      apply(postHostMessage, hostPort, [{ type, ...payload }]);
+    }
+  };
+  const openExternal = ({ href }) =&gt; {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost(&quot;open-external&quot;, { href });
+    }
+  };
+  const sendFollowUpMessage = ({ context, prompt, title }) =&gt; {
+    if (globalThis.navigator.userActivation?.isActive === true) {
+      postToHost(&quot;follow-up&quot;, { context, prompt, title });
+    }
+    return Promise.resolve();
+  };
+  /**
+   * @param {Record&lt;string, unknown&gt; | ((previous: Record&lt;string, unknown&gt; | null) =&gt; Record&lt;string, unknown&gt;)} next
+   * @returns {Promise&lt;void&gt;}
+   */
+  const setWidgetState = async (next) =&gt; {
+    const nextState = typeof next === &quot;function&quot; ? next(state) : next;
+    if (
+      nextState == null ||
+      typeof nextState !== &quot;object&quot; ||
+      isArray(nextState)
+    ) {
+      throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+    }
+    const inputState = stringify(
+      nextState,
+      (_key, /** @type {unknown} */ value) =&gt; {
+        if (
+          typeof value === &quot;undefined&quot; ||
+          typeof value === &quot;function&quot; ||
+          typeof value === &quot;symbol&quot; ||
+          (typeof value === &quot;number&quot; &amp;&amp; !Number.isFinite(value))
+        ) {
+          throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+        }
+        return value;
+      },
+    );
+    const parsedState = parse(inputState);
+    if (
+      parsedState == null ||
+      typeof parsedState !== &quot;object&quot; ||
+      isArray(parsedState)
+    ) {
+      throw new TypeError(&quot;Widget state must be a JSON object&quot;);
+    }
+    const storedState = {
+      modelContent: null,
+      privateContent: null,
+      ...parsedState,
+    };
+    const serializedState = stringify(storedState);
+    if (encode(serializedState).length &gt; 16 * 1024) {
+      throw new TypeError(
+        &quot;Widget state must be a JSON object of at most 16 KiB&quot;,
+      );
+    }
+    if (
+      hasOwn(storedState, &quot;imageIds&quot;) &amp;&amp;
+      (!isArray(storedState.imageIds) ||
+        storedState.imageIds.some(
+          (/** @type {unknown} */ id) =&gt; typeof id !== &quot;string&quot;,
+        ))
+    ) {
+      throw new TypeError(&quot;Widget state imageIds must be an array of strings&quot;);
+    }
+    if (storedState.imageIds?.length &gt; 0) {
+      throw Object.assign(
+        new TypeError(&quot;Visualization state does not support image attachments&quot;),
+        { code: -32602, data: { code: &quot;images_unsupported&quot; } },
+      );
+    }
+    state = storedState;
+    globalThis.openai.widgetState = state;
+    globalThis.dispatchEvent(
+      new CustomEvent(&quot;openai:set_globals&quot;, {
+        detail: { globals: { widgetState: state } },
+      }),
+    );
+    if (statePersistence === &quot;none&quot;) {
+      throw persistenceError();
+    }
+    const id = ++nextStateRequestId;
+    return new Promise((resolve, reject) =&gt; {
+      const timeout = globalThis.setTimeout(() =&gt; {
+        pendingStateWrites.delete(id);
+        reject(persistenceError());
+      }, 30_000);
+      pendingStateWrites.set(id, { resolve, reject, timeout, serializedState });
+      postToHost(&quot;widget-state-write&quot;, { id, state: serializedState });
+    });
+  };
+  const syncTheme = () =&gt; {
+    const theme = mediaQuery.matches ? &quot;dark&quot; : &quot;light&quot;;
+    root.dataset.theme = theme;
+    globalThis.openai = {
+      ...globalThis.openai,
+      openExternal,
+      sendFollowUpMessage,
+      setWidgetState,
+      theme,
+      visualizationStyleVariables: {},
+      visualizationTheme: theme,
+      widgetState: state,
+      statePersistence,
+      stateModelContext: &quot;none&quot;,
+    };
+    globalThis.dispatchEvent(
+      new CustomEvent(&quot;openai:set_globals&quot;, {
+        detail: { globals: globalThis.openai },
+      }),
+    );
+  };
+  const sendHeight = () =&gt; {
+    postToHost(&quot;height&quot;, {
+      height: Math.ceil(
+        Math.max(
+          document.body.scrollHeight,
+          document.body.getBoundingClientRect().height,
+        ),
+      ),
+    });
+  };
+
+  globalThis.addEventListener(
+    &quot;message&quot;,
+    (event) =&gt; {
+      const data = apply(getMessageData, event, []);
+      const ports = apply(getMessagePorts, event, []);
+      const source = apply(getMessageSource, event, []);
+      if (
+        hostPort != null ||
+        source !== parentWindow ||
+        typeof data !== &quot;object&quot; ||
+        data?.type !== &quot;codex-visualization-initialize&quot; ||
+        !isArray(ports) ||
+        ports.length !== 1
+      ) {
+        return;
+      }
+      apply(stopMessagePropagation, event, []);
+      const nextHostPort = ports[0];
+      try {
+        apply(addHostMessageListener, nextHostPort, [
+          &quot;message&quot;,
+          (event) =&gt; {
+            const data = apply(getMessageData, event, []);
+            if (typeof data === &quot;object&quot; &amp;&amp; data?.type === &quot;measure&quot;) {
+              sendHeight();
+            } else if (
+              typeof data === &quot;object&quot; &amp;&amp;
+              data?.type === &quot;widget-state-result&quot;
+            ) {
+              /** @type {unknown} */
+              const id = data.id;
+              if (typeof id !== &quot;number&quot;) {
+                return;
+              }
+              const pending = pendingStateWrites.get(id);
+              if (pending != null) {
+                pendingStateWrites.delete(id);
+                globalThis.clearTimeout(pending.timeout);
+                if (data.ok === true) {
+                  pending.resolve();
+                } else {
+                  pending.reject(persistenceError());
+                }
+              }
+            }
+          },
+        ]);
+        apply(startHostPort, nextHostPort, []);
+      } catch {
+        return;
+      }
+      hostPort = nextHostPort;
+      for (const [id, { serializedState }] of pendingStateWrites) {
+        postToHost(&quot;widget-state-write&quot;, { id, state: serializedState });
+      }
+      sendHeight();
+    },
+    { capture: true },
+  );
+  document.currentScript?.remove();
+  mediaQuery.addEventListener(&quot;change&quot;, syncTheme);
+  globalThis.addEventListener(&quot;click&quot;, (event) =&gt; {
+    if (event.defaultPrevented) {
+      return;
+    }
+    let element = null;
+    if (event.target instanceof globalThis.Element) {
+      element = event.target;
+    } else if (event.target instanceof globalThis.Node) {
+      element = event.target.parentElement;
+    }
+    const link = element?.closest(&quot;a[href]&quot;);
+    const href = link?.getAttribute(&quot;href&quot;);
+    if (href == null) {
+      return;
+    }
+    if (href.startsWith(&quot;#&quot;)) {
+      let id;
+      try {
+        id = decodeURIComponent(href.slice(1));
+      } catch {
+        return;
+      }
+      const target = id.length === 0 ? root : document.getElementById(id);
+      if (
+        target == null ||
+        globalThis.navigator.userActivation?.isActive !== true
+      ) {
+        return;
+      }
+      event.preventDefault();
+      postToHost(&quot;scroll-to&quot;, {
+        top: target.getBoundingClientRect().top + globalThis.scrollY,
+      });
+      return;
+    }
+    event.preventDefault();
+    openExternal({ href });
+  });
+  new ResizeObserver(sendHeight).observe(document.body);
+  syncTheme();
+})();
+&lt;/script&gt;
+&lt;div id=&quot;skoriki-design-study&quot;&gt;
+  &lt;div class=&quot;viz-controls&quot; aria-label=&quot;Экран приложения&quot;&gt;
+    &lt;button class=&quot;btn btn-primary&quot; type=&quot;button&quot; data-preview-screen=&quot;home&quot; aria-pressed=&quot;true&quot;&gt;Главная&lt;/button&gt;
+    &lt;button class=&quot;btn&quot; type=&quot;button&quot; data-preview-screen=&quot;question&quot; aria-pressed=&quot;false&quot;&gt;Вопрос&lt;/button&gt;
+    &lt;button class=&quot;btn&quot; type=&quot;button&quot; data-preview-screen=&quot;result&quot; aria-pressed=&quot;false&quot;&gt;Результат&lt;/button&gt;
+    &lt;span class=&quot;text-small text-muted&quot;&gt;Дизайн-концепты · примеры ответов&lt;/span&gt;
+  &lt;/div&gt;
+  &lt;div class=&quot;viz-carousel&quot; aria-label=&quot;Два оформления Твоего скоро&quot; data-previous-label=&quot;Предыдущий вариант&quot; data-next-label=&quot;Следующий вариант&quot;&gt;
+    &lt;section data-variant=&quot;Мягкое время&quot; aria-label=&quot;Мягкое время&quot;&gt;
+      &lt;div class=&quot;sk-app sk-soft&quot; data-style=&quot;soft&quot; aria-label=&quot;Мягкое время: оформление приложения&quot;&gt;&lt;/div&gt;
+    &lt;/section&gt;
+    &lt;section data-variant=&quot;Клуб скоро&quot; aria-label=&quot;Клуб скоро&quot; hidden&gt;
+      &lt;div class=&quot;sk-app sk-club&quot; data-style=&quot;club&quot; aria-label=&quot;Клуб скоро: оформление приложения&quot;&gt;&lt;/div&gt;
+    &lt;/section&gt;
+  &lt;/div&gt;
+  &lt;template data-art=&quot;soft-duo&quot;&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 600 330&quot; fill=&quot;none&quot; role=&quot;img&quot; aria-labelledby=&quot;soft-duo-title soft-duo-desc&quot;&gt;
+  &lt;title id=&quot;soft-duo-title&quot;&gt;Два Скорика и их ленты времени&lt;/title&gt;
+  &lt;desc id=&quot;soft-duo-desc&quot;&gt;Небесный и коралловый персонажи с добрыми улыбками держат разные по длине ленты. Оба равноправны.&lt;/desc&gt;
+  &lt;defs&gt;
+    &lt;linearGradient id=&quot;soft-duo-sky&quot; x1=&quot;173&quot; y1=&quot;95&quot; x2=&quot;271&quot; y2=&quot;275&quot; gradientUnits=&quot;userSpaceOnUse&quot;&gt;&lt;stop stop-color=&quot;#AADBF0&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#71BDDA&quot;/&gt;&lt;/linearGradient&gt;
+    &lt;linearGradient id=&quot;soft-duo-peach&quot; x1=&quot;383&quot; y1=&quot;135&quot; x2=&quot;470&quot; y2=&quot;281&quot; gradientUnits=&quot;userSpaceOnUse&quot;&gt;&lt;stop stop-color=&quot;#FFA695&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#EC816E&quot;/&gt;&lt;/linearGradient&gt;
+    &lt;linearGradient id=&quot;soft-duo-sky-ribbon&quot; x1=&quot;45&quot; y1=&quot;218&quot; x2=&quot;480&quot; y2=&quot;104&quot; gradientUnits=&quot;userSpaceOnUse&quot;&gt;&lt;stop stop-color=&quot;#7CC2DF&quot;/&gt;&lt;stop offset=&quot;1&quot; stop-color=&quot;#B2DCEE&quot;/&gt;&lt;/linearGradient&gt;
+  &lt;/defs&gt;
+  &lt;ellipse cx=&quot;215&quot; cy=&quot;299&quot; rx=&quot;83&quot; ry=&quot;12&quot; fill=&quot;#D7CFC1&quot; opacity=&quot;.24&quot;/&gt;
+  &lt;ellipse cx=&quot;422&quot; cy=&quot;299&quot; rx=&quot;90&quot; ry=&quot;12&quot; fill=&quot;#D7CFC1&quot; opacity=&quot;.24&quot;/&gt;
+  &lt;!-- Their two ribbons remain distinct, even when they cross. --&gt;
+  &lt;path d=&quot;M166 218C129 254 61 247 59 211C57 173 115 159 161 175C224 197 307 123 366 118C424 113 471 154 511 132&quot; stroke=&quot;#558EAC&quot; stroke-width=&quot;16&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.16&quot;/&gt;
+  &lt;path d=&quot;M166 212C129 248 61 241 59 205C57 167 115 153 161 169C224 191 307 117 366 112C424 107 471 148 511 126&quot; stroke=&quot;url(#soft-duo-sky-ribbon)&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M165 212C132 239 73 241 70 211&quot; stroke=&quot;#E1F3FA&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.65&quot;/&gt;
+  &lt;path d=&quot;M445 213C487 212 526 195 528 165C530 136 497 108 462 98&quot; stroke=&quot;#C36D61&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.17&quot;/&gt;
+  &lt;path d=&quot;M445 208C487 207 526 190 528 160C530 131 497 103 462 93&quot; stroke=&quot;#F29A88&quot; stroke-width=&quot;14&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M500 187C517 173 518 154 512 143&quot; stroke=&quot;#FFE0D6&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.7&quot;/&gt;
+  &lt;!-- Sky: a tall rounded silhouette, soft folded crown, bent arms. --&gt;
+  &lt;path d=&quot;M179 258L176 286C175 294 185 298 196 295L207 285&quot; stroke=&quot;#73B3CD&quot; stroke-width=&quot;14&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M239 260L243 287C244 294 256 297 266 291L274 284&quot; stroke=&quot;#73B3CD&quot; stroke-width=&quot;14&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M178 88C174 68 183 51 197 58C207 63 205 80 211 82C217 83 218 66 230 67C244 69 241 91 237 103&quot; fill=&quot;#A7D7E8&quot;/&gt;
+  &lt;path d=&quot;M173 100C188 83 219 81 239 94C263 110 279 142 276 174L270 236C268 261 246 276 217 278C188 280 164 263 160 240L152 181C148 148 153 121 173 100Z&quot; fill=&quot;url(#soft-duo-sky)&quot;/&gt;
+  &lt;path d=&quot;M167 124C159 144 158 173 162 187&quot; stroke=&quot;#CFEAF4&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.6&quot;/&gt;
+  &lt;path d=&quot;M263 193L258 237C256 253 244 263 228 267&quot; stroke=&quot;#4E9AB9&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.22&quot;/&gt;
+  &lt;path d=&quot;M164 185C141 188 141 205 158 218&quot; stroke=&quot;#81BED5&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M157 213L166 213M156 215L163 222&quot; stroke=&quot;#B6DDEB&quot; stroke-width=&quot;9&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M267 193C290 201 304 197 317 182&quot; stroke=&quot;#88C3D9&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M314 184L322 175M315 182L325 183&quot; stroke=&quot;#B3DCEB&quot; stroke-width=&quot;9&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;!-- Shared facial grammar avoids a &#x27;good fast / bad slow&#x27; contrast. --&gt;
+  &lt;ellipse cx=&quot;190&quot; cy=&quot;159&quot; rx=&quot;15&quot; ry=&quot;19&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;229&quot; cy=&quot;157&quot; rx=&quot;15&quot; ry=&quot;19&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;194&quot; cy=&quot;160&quot; rx=&quot;6&quot; ry=&quot;9&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;ellipse cx=&quot;233&quot; cy=&quot;158&quot; rx=&quot;6&quot; ry=&quot;9&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;circle cx=&quot;196&quot; cy=&quot;157&quot; r=&quot;2&quot; fill=&quot;#FFFDF8&quot;/&gt;&lt;circle cx=&quot;235&quot; cy=&quot;155&quot; r=&quot;2&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;path d=&quot;M181 131L189 128M226 127L235 129&quot; stroke=&quot;#47798A&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;ellipse cx=&quot;179&quot; cy=&quot;185&quot; rx=&quot;10&quot; ry=&quot;5&quot; fill=&quot;#5FAAC6&quot; opacity=&quot;.35&quot;/&gt;
+  &lt;ellipse cx=&quot;243&quot; cy=&quot;183&quot; rx=&quot;10&quot; ry=&quot;5&quot; fill=&quot;#5FAAC6&quot; opacity=&quot;.35&quot;/&gt;
+  &lt;path d=&quot;M196 187C205 201 221 201 230 185&quot; stroke=&quot;#25454E&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M205 225C212 229 220 229 227 224&quot; stroke=&quot;#E2F4F8&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.65&quot;/&gt;
+  &lt;!-- Coral: a broad, folded bean, carrying its own ribbon. --&gt;
+  &lt;path d=&quot;M385 266L378 287C375 295 384 299 395 294L404 288&quot; stroke=&quot;#DC7B6B&quot; stroke-width=&quot;14&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M439 269L445 289C448 295 460 294 470 288&quot; stroke=&quot;#DC7B6B&quot; stroke-width=&quot;14&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M392 132C372 112 393 100 405 113C407 93 431 91 432 113C446 100 458 112 450 130&quot; fill=&quot;#FAA593&quot;/&gt;
+  &lt;path d=&quot;M367 143C389 122 436 117 459 139C478 157 480 185 479 212C478 247 463 273 437 282C414 290 382 283 365 263C347 242 343 216 345 190C346 170 353 156 367 143Z&quot; fill=&quot;url(#soft-duo-peach)&quot;/&gt;
+  &lt;path d=&quot;M364 166C355 183 354 201 357 216&quot; stroke=&quot;#FFD7C8&quot; stroke-width=&quot;7&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.65&quot;/&gt;
+  &lt;path d=&quot;M465 225C462 248 452 264 435 270&quot; stroke=&quot;#D86456&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.2&quot;/&gt;
+  &lt;path d=&quot;M353 198C334 205 324 204 317 194&quot; stroke=&quot;#EE9380&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M319 197L312 187M318 196L308 196&quot; stroke=&quot;#FFC0AC&quot; stroke-width=&quot;9&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M472 204C488 213 487 228 470 233&quot; stroke=&quot;#EB8F7D&quot; stroke-width=&quot;15&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M474 231L466 224M473 231L463 233&quot; stroke=&quot;#FFC0AC&quot; stroke-width=&quot;9&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;ellipse cx=&quot;387&quot; cy=&quot;182&quot; rx=&quot;15&quot; ry=&quot;19&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;428&quot; cy=&quot;181&quot; rx=&quot;15&quot; ry=&quot;19&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;383&quot; cy=&quot;183&quot; rx=&quot;6&quot; ry=&quot;9&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;ellipse cx=&quot;424&quot; cy=&quot;182&quot; rx=&quot;6&quot; ry=&quot;9&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;circle cx=&quot;385&quot; cy=&quot;180&quot; r=&quot;2&quot; fill=&quot;#FFFDF8&quot;/&gt;&lt;circle cx=&quot;426&quot; cy=&quot;179&quot; r=&quot;2&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;path d=&quot;M378 155L387 153M424 153L433 154&quot; stroke=&quot;#AB6259&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;ellipse cx=&quot;371&quot; cy=&quot;207&quot; rx=&quot;10&quot; ry=&quot;5&quot; fill=&quot;#D97466&quot; opacity=&quot;.3&quot;/&gt;
+  &lt;ellipse cx=&quot;448&quot; cy=&quot;207&quot; rx=&quot;10&quot; ry=&quot;5&quot; fill=&quot;#D97466&quot; opacity=&quot;.3&quot;/&gt;
+  &lt;path d=&quot;M393 211C403 225 418 225 427 211&quot; stroke=&quot;#25454E&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M400 244C408 247 420 247 428 242&quot; stroke=&quot;#FFDECF&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot; opacity=&quot;.65&quot;/&gt;
+  &lt;!-- One small orbit and two hand-drawn accents, no clocks or score. --&gt;
+  &lt;circle cx=&quot;319&quot; cy=&quot;63&quot; r=&quot;22&quot; fill=&quot;#F4D475&quot;/&gt;
+  &lt;path d=&quot;M319 27V20M348 35L353 30M357 64H364&quot; stroke=&quot;#D6B85D&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M106 99L109 87L115 96L127 100L115 105L111 117L107 105L96 101Z&quot; fill=&quot;#C6B7E5&quot;/&gt;
+  &lt;path d=&quot;M536 231L541 222L546 231L555 236L544 238L539 248L537 238L527 233Z&quot; fill=&quot;#C6B7E5&quot;/&gt;
+  &lt;path d=&quot;M302 261C313 255 326 257 332 264&quot; stroke=&quot;#B8AED1&quot; stroke-width=&quot;3&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;circle cx=&quot;119&quot; cy=&quot;270&quot; r=&quot;4&quot; fill=&quot;#C5B6E3&quot;/&gt;&lt;circle cx=&quot;548&quot; cy=&quot;105&quot; r=&quot;3&quot; fill=&quot;#F0CD6D&quot;/&gt;
+&lt;/svg&gt;
+&lt;/template&gt;
+  &lt;template data-art=&quot;soft-pair&quot;&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 240 150&quot; fill=&quot;none&quot; role=&quot;img&quot; aria-labelledby=&quot;soft-pair-title soft-pair-desc&quot;&gt;
+  &lt;title id=&quot;soft-pair-title&quot;&gt;Два Скорика&lt;/title&gt;&lt;desc id=&quot;soft-pair-desc&quot;&gt;Небесный и коралловый Скорики рядом, с разными лентами времени.&lt;/desc&gt;
+  &lt;ellipse cx=&quot;75&quot; cy=&quot;138&quot; rx=&quot;42&quot; ry=&quot;5&quot; fill=&quot;#D7CFC1&quot; opacity=&quot;.25&quot;/&gt;&lt;ellipse cx=&quot;167&quot; cy=&quot;138&quot; rx=&quot;40&quot; ry=&quot;5&quot; fill=&quot;#D7CFC1&quot; opacity=&quot;.25&quot;/&gt;
+  &lt;path d=&quot;M48 103C13 126 13 77 45 79C74 81 102 45 136 48&quot; stroke=&quot;#91CEE5&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M195 98C224 95 228 60 203 51&quot; stroke=&quot;#F29A88&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M54 122L51 136L62 133M87 123L91 135L103 131&quot; stroke=&quot;#75B8D1&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M55 40C48 28 52 16 59 19C66 21 64 30 69 31C75 28 74 22 80 24C88 26 86 38 83 43&quot; fill=&quot;#A7D7E8&quot;/&gt;
+  &lt;path d=&quot;M50 44C63 32 81 34 94 46C108 60 112 77 108 98L105 113C100 129 85 134 70 133C49 131 41 120 38 104L35 73C34 60 40 51 50 44Z&quot; fill=&quot;#91CEE5&quot;/&gt;
+  &lt;path d=&quot;M42 59L40 73&quot; stroke=&quot;#CFEAF4&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M39 88C26 88 28 99 40 103M107 94C120 97 125 92 128 86&quot; stroke=&quot;#91CEE5&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;ellipse cx=&quot;59&quot; cy=&quot;75&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot;/&gt;&lt;ellipse cx=&quot;84&quot; cy=&quot;75&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;61&quot; cy=&quot;76&quot; rx=&quot;3.5&quot; ry=&quot;5.5&quot; fill=&quot;#25454E&quot;/&gt;&lt;ellipse cx=&quot;86&quot; cy=&quot;76&quot; rx=&quot;3.5&quot; ry=&quot;5.5&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;path d=&quot;M62 94C68 101 78 101 84 93&quot; stroke=&quot;#25454E&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M55 58L60 56M82 56L88 58&quot; stroke=&quot;#47798A&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M147 125L143 136L154 132M178 125L183 136L194 131&quot; stroke=&quot;#DC7B6B&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M152 52C140 40 152 33 161 44C160 29 174 30 178 44C187 36 195 43 188 55&quot; fill=&quot;#FAA593&quot;/&gt;
+  &lt;path d=&quot;M140 62C151 49 179 45 194 59C207 72 210 93 202 113C195 133 182 137 164 134C146 132 135 124 132 107C128 89 129 75 140 62Z&quot; fill=&quot;#F49A85&quot;/&gt;
+  &lt;path d=&quot;M139 76L137 88&quot; stroke=&quot;#FFD7C8&quot; stroke-width=&quot;4&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M133 98C123 103 120 93 126 86M201 98C216 103 204 113 198 114&quot; stroke=&quot;#F49A85&quot; stroke-width=&quot;8&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;ellipse cx=&quot;151&quot; cy=&quot;85&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot;/&gt;&lt;ellipse cx=&quot;178&quot; cy=&quot;84&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot;/&gt;
+  &lt;ellipse cx=&quot;149&quot; cy=&quot;86&quot; rx=&quot;3.5&quot; ry=&quot;5.5&quot; fill=&quot;#25454E&quot;/&gt;&lt;ellipse cx=&quot;176&quot; cy=&quot;85&quot; rx=&quot;3.5&quot; ry=&quot;5.5&quot; fill=&quot;#25454E&quot;/&gt;
+  &lt;path d=&quot;M154 104C161 112 171 112 177 103&quot; stroke=&quot;#25454E&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;path d=&quot;M145 69L151 67M176 67L182 69&quot; stroke=&quot;#AB6259&quot; stroke-width=&quot;2.5&quot; stroke-linecap=&quot;round&quot;/&gt;
+  &lt;circle cx=&quot;118&quot; cy=&quot;24&quot; r=&quot;11&quot; fill=&quot;#F4D475&quot;/&gt;&lt;path d=&quot;M216 118L221 124L216 132L211 125Z&quot; fill=&quot;#C6B7E5&quot;/&gt;
+&lt;/svg&gt;
+&lt;/template&gt;
+  &lt;template data-art=&quot;club-duo&quot;&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 600 330&quot; fill=&quot;none&quot; role=&quot;img&quot; aria-labelledby=&quot;club-duo-title club-duo-desc&quot;&gt;
+  &lt;title id=&quot;club-duo-title&quot;&gt;Скорики из клуба «скоро»&lt;/title&gt;
+  &lt;desc id=&quot;club-duo-desc&quot;&gt;Два дружелюбных рисованных персонажа, небесный и коралловый, держат ленты среди солнечных и лиловых стикеров.&lt;/desc&gt;
+  &lt;g stroke=&quot;#292B32&quot; stroke-width=&quot;3.5&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;
+    &lt;!-- Cut-paper shapes let the linework stay playful and deliberate. --&gt;
+    &lt;path d=&quot;M108 89L149 68L190 89L175 131L128 130Z&quot; fill=&quot;#C9B8FA&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M469 234L520 225L540 273L500 298L459 278Z&quot; fill=&quot;#FFD46D&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M468 60L476 79L496 77L485 95L498 110L476 110L468 131L458 112L439 115L448 96L435 83L456 82Z&quot; fill=&quot;#FFD46D&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;!-- Two different ribbon trajectories, not a ranking. --&gt;
+    &lt;path d=&quot;M170 209C127 263 58 240 70 202C81 169 124 164 169 182C214 200 262 173 283 132C303 92 338 89 375 112&quot; stroke=&quot;#292B32&quot; stroke-width=&quot;19&quot;/&gt;
+    &lt;path d=&quot;M170 209C127 263 58 240 70 202C81 169 124 164 169 182C214 200 262 173 283 132C303 92 338 89 375 112&quot; stroke=&quot;#6DC5E9&quot; stroke-width=&quot;13&quot;/&gt;
+    &lt;path d=&quot;M451 211C513 202 550 165 531 130C514 100 494 100 493 113C492 127 516 132 532 123&quot; stroke=&quot;#292B32&quot; stroke-width=&quot;18&quot;/&gt;
+    &lt;path d=&quot;M451 211C513 202 550 165 531 130C514 100 494 100 493 113C492 127 516 132 532 123&quot; stroke=&quot;#FF9078&quot; stroke-width=&quot;12&quot;/&gt;
+    &lt;path d=&quot;M164 232L156 246M89 216L84 210M253 160L246 154M302 107L307 114M496 186L491 180&quot; stroke=&quot;#FFF6E7&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;!-- Same silhouettes as the soft family, with lively ink edges. --&gt;
+    &lt;path d=&quot;M178 260L173 283C166 290 171 297 181 297L202 286&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M239 263L246 288C246 297 256 298 271 285L281 288&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M177 106C170 88 177 64 188 66C200 69 199 88 208 89C216 84 216 75 226 77C239 80 239 97 238 106&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M172 104C189 86 220 87 244 104C269 125 278 151 273 181L269 236C266 263 245 278 216 278C188 280 166 266 160 240L151 183C144 147 151 124 172 104Z&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M165 187C145 183 134 196 154 215L164 208&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M267 191C290 206 305 196 316 179L325 184C315 209 295 216 269 208&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M157 218L161 214M313 186L318 190&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M162 139L165 131M258 234L255 241&quot; stroke=&quot;#FFF6E7&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M175 135L184 130M226 131L237 133&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M177 164C174 142 190 137 198 147C207 160 205 178 194 181C184 184 179 177 177 164Z&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;2.7&quot;/&gt;
+    &lt;path d=&quot;M216 160C215 140 232 138 240 149C247 162 241 179 230 179C220 179 217 170 216 160Z&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;2.7&quot;/&gt;
+    &lt;ellipse cx=&quot;193&quot; cy=&quot;160&quot; rx=&quot;5&quot; ry=&quot;8&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;&lt;ellipse cx=&quot;231&quot; cy=&quot;158&quot; rx=&quot;5&quot; ry=&quot;8&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M185 190C191 194 198 193 201 190M234 188L241 186&quot; stroke=&quot;#3987A9&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M200 191C207 204 221 204 229 190&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M199 243L211 249L222 244L218 256L204 258Z&quot; fill=&quot;#FFD46D&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;!-- Coral has a broader body, same smile and equal visual weight. --&gt;
+    &lt;path d=&quot;M386 265L380 287C373 294 381 301 392 295L407 285&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M440 270L445 292C450 298 462 291 472 284&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M389 143C370 122 393 105 407 127C404 105 426 96 433 124C446 107 460 124 450 143&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M372 148C395 128 435 125 459 146C480 166 483 190 479 219C476 252 463 277 436 284C408 292 379 282 362 261C347 241 342 212 348 184C352 167 361 157 372 148Z&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M350 205C329 210 321 199 318 188L309 193C316 215 329 224 352 218&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M477 208C494 215 489 229 473 237L466 230C478 224 480 220 474 216&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M316 196L321 194M468 228L472 233&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M363 176L358 188M463 244L458 252&quot; stroke=&quot;#FFF6E7&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M376 162L386 159M426 160L437 163&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M373 191C371 172 385 164 396 176C405 190 398 205 388 206C380 208 374 201 373 191Z&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;2.7&quot;/&gt;
+    &lt;path d=&quot;M414 189C413 170 427 169 436 178C447 191 440 204 430 207C420 207 415 200 414 189Z&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;2.7&quot;/&gt;
+    &lt;ellipse cx=&quot;382&quot; cy=&quot;190&quot; rx=&quot;5&quot; ry=&quot;8&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;&lt;ellipse cx=&quot;424&quot; cy=&quot;190&quot; rx=&quot;5&quot; ry=&quot;8&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M367 216L376 219M442 218L450 215&quot; stroke=&quot;#D96652&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M393 219C402 231 418 231 426 218&quot; stroke-width=&quot;3&quot;/&gt;
+    &lt;path d=&quot;M413 253L420 242L430 252L422 263Z&quot; fill=&quot;#C9B8FA&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;!-- Tiny ink gestures replace generic emoji decoration. --&gt;
+    &lt;path d=&quot;M86 119L80 110M100 112L102 99M73 135L60 132&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M319 56C326 44 336 47 334 57C331 71 316 77 315 77C315 77 301 67 302 57C303 46 314 44 319 56Z&quot; fill=&quot;#C9B8FA&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M530 246L543 249M525 260L532 269M522 232L529 225&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M287 285C297 277 310 277 322 284M299 297L299 304&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M115 280L116 274M119 277L111 277&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M536 85L536 79M540 82L532 82&quot; stroke-width=&quot;2.5&quot;/&gt;
+    &lt;path d=&quot;M164 307C198 303 242 306 273 302M368 307C398 303 443 307 473 304&quot; stroke-width=&quot;2.5&quot; opacity=&quot;.28&quot;/&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;
+&lt;/template&gt;
+  &lt;template data-art=&quot;club-pair&quot;&gt;&lt;svg xmlns=&quot;http://www.w3.org/2000/svg&quot; viewBox=&quot;0 0 240 150&quot; fill=&quot;none&quot; role=&quot;img&quot; aria-labelledby=&quot;club-pair-title club-pair-desc&quot;&gt;
+  &lt;title id=&quot;club-pair-title&quot;&gt;Скорики клуба «скоро»&lt;/title&gt;&lt;desc id=&quot;club-pair-desc&quot;&gt;Небесный и коралловый Скорики в рисованном стиле держат ленты.&lt;/desc&gt;
+  &lt;g stroke=&quot;#292B32&quot; stroke-width=&quot;2.2&quot; stroke-linecap=&quot;round&quot; stroke-linejoin=&quot;round&quot;&gt;
+    &lt;path d=&quot;M47 99C14 121 7 84 29 77C48 70 74 87 104 49C116 32 129 35 140 43&quot; stroke-width=&quot;10&quot;/&gt;&lt;path d=&quot;M47 99C14 121 7 84 29 77C48 70 74 87 104 49C116 32 129 35 140 43&quot; stroke=&quot;#6DC5E9&quot; stroke-width=&quot;6&quot;/&gt;
+    &lt;path d=&quot;M198 98C228 89 229 60 206 52&quot; stroke-width=&quot;10&quot;/&gt;&lt;path d=&quot;M198 98C228 89 229 60 206 52&quot; stroke=&quot;#FF9078&quot; stroke-width=&quot;6&quot;/&gt;
+    &lt;path d=&quot;M55 121L49 136L62 131M88 122L92 136L104 131&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M55 42C47 30 52 18 59 20C65 22 65 32 69 32C75 32 74 23 81 25C87 28 87 38 84 43&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M50 44C64 33 84 35 95 47C111 64 111 78 107 104C105 123 88 135 71 133C49 132 40 121 37 104L34 75C32 63 40 51 50 44Z&quot; fill=&quot;#6DC5E9&quot;/&gt;
+    &lt;path d=&quot;M37 90C26 86 26 97 40 104M106 95C119 101 127 92 127 87&quot; stroke-width=&quot;7&quot; stroke=&quot;#6DC5E9&quot;/&gt;
+    &lt;ellipse cx=&quot;59&quot; cy=&quot;76&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;1.7&quot;/&gt;&lt;ellipse cx=&quot;84&quot; cy=&quot;75&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;1.7&quot;/&gt;
+    &lt;ellipse cx=&quot;61&quot; cy=&quot;77&quot; rx=&quot;3&quot; ry=&quot;5&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;&lt;ellipse cx=&quot;86&quot; cy=&quot;76&quot; rx=&quot;3&quot; ry=&quot;5&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M55 60L60 57M82 57L89 59M63 95C69 103 79 103 84 94&quot;/&gt;
+    &lt;path d=&quot;M67 118L72 112L78 116L74 123Z&quot; fill=&quot;#FFD46D&quot; stroke-width=&quot;1.5&quot;/&gt;
+    &lt;path d=&quot;M147 125L141 137L154 131M179 124L183 136L195 130&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M152 53C140 39 151 33 160 45C158 30 174 28 178 46C187 37 197 44 188 56&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M141 62C153 48 179 48 193 60C208 74 209 94 202 114C196 132 179 138 163 134C143 131 134 122 132 106C128 89 130 75 141 62Z&quot; fill=&quot;#FF9078&quot;/&gt;
+    &lt;path d=&quot;M132 98C120 103 120 94 125 86M201 100C215 102 208 109 199 114&quot; stroke-width=&quot;7&quot; stroke=&quot;#FF9078&quot;/&gt;
+    &lt;ellipse cx=&quot;151&quot; cy=&quot;86&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;1.7&quot;/&gt;&lt;ellipse cx=&quot;179&quot; cy=&quot;85&quot; rx=&quot;9&quot; ry=&quot;12&quot; fill=&quot;#FFFDF8&quot; stroke-width=&quot;1.7&quot;/&gt;
+    &lt;ellipse cx=&quot;149&quot; cy=&quot;87&quot; rx=&quot;3&quot; ry=&quot;5&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;&lt;ellipse cx=&quot;177&quot; cy=&quot;86&quot; rx=&quot;3&quot; ry=&quot;5&quot; fill=&quot;#292B32&quot; stroke=&quot;none&quot;/&gt;
+    &lt;path d=&quot;M145 70L151 68M176 68L183 70M154 105C161 113 171 113 178 104&quot;/&gt;
+    &lt;path d=&quot;M166 125L172 116L177 123L172 128Z&quot; fill=&quot;#C9B8FA&quot; stroke-width=&quot;1.5&quot;/&gt;
+    &lt;path d=&quot;M113 17L118 24L127 23L123 31L129 37L119 36L115 44L111 35L103 35L107 27L102 21L111 23Z&quot; fill=&quot;#FFD46D&quot; stroke-width=&quot;1.5&quot;/&gt;
+    &lt;path d=&quot;M213 123L216 117M210 120L219 121M27 56L22 51M18 65L12 63&quot; stroke-width=&quot;1.5&quot;/&gt;
+  &lt;/g&gt;
+&lt;/svg&gt;
+&lt;/template&gt;
+&lt;/div&gt;
+&lt;style&gt;
+#skoriki-design-study .viz-controls { margin-bottom: 14px; }
+#skoriki-design-study .sk-app {
+  --sk-cream: #fff9ed; --sk-ink: #292a42; --sk-muted: #606073;
+  --sk-blue: #a9d9f4; --sk-coral: #ff9986; --sk-lilac: #dfd3ff; --sk-sun: #ffdc75;
+  --sk-paper: #fffefd; --sk-line: #dedbd5; --sk-radius: 28px;
+  color-scheme: light; background: var(--sk-cream); color: var(--sk-ink);
+  font-family: &#x27;Trebuchet MS&#x27;, Arial, sans-serif; font-size: 16px; line-height: 1.5;
+  min-height: 880px; padding: 30px 48px 24px; box-sizing: border-box;
+  border-radius: 24px; width: 100%; position: relative; isolation: isolate;
+}
+#skoriki-design-study .sk-app *, #skoriki-design-study .sk-app *::before, #skoriki-design-study .sk-app *::after { box-sizing: border-box; }
+#skoriki-design-study .sk-app button, #skoriki-design-study .sk-app input { font: inherit; }
+#skoriki-design-study .sk-app button:disabled { cursor: default; opacity: .5; }
+#skoriki-design-study .sk-app h1, #skoriki-design-study .sk-app h2, #skoriki-design-study .sk-app h3, #skoriki-design-study .sk-app p { margin: 0; }
+#skoriki-design-study .sk-app h1 { font-family: &#x27;Arial Rounded MT Bold&#x27;, &#x27;Trebuchet MS&#x27;, Arial, sans-serif; font-weight: 800; font-size: clamp(46px, 5.9vw, 70px); line-height: 1.04; letter-spacing: -3px; }
+#skoriki-design-study .sk-app h2 { font-size: 28px; line-height: 1.18; letter-spacing: -1px; font-weight: 700; }
+#skoriki-design-study .sk-app h3 { font-size: 18px; line-height: 1.3; font-weight: 700; }
+#skoriki-design-study[data-screen=&quot;home&quot;] .sk-app { min-height: 950px; }
+#skoriki-design-study .sk-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+#skoriki-design-study .sk-brand { border: 0; background: transparent; padding: 0; display: flex; gap: 10px; align-items: center; color: var(--sk-ink); font-weight: 800 !important; font-size: 21px !important; letter-spacing: -.8px; min-height: 44px; }
+#skoriki-design-study .sk-brand-symbol { width: 31px; height: 28px; position: relative; display: inline-block; }
+#skoriki-design-study .sk-brand-symbol::before, #skoriki-design-study .sk-brand-symbol::after { content: &#x27;&#x27;; position: absolute; width: 19px; height: 25px; border-radius: 9px 10px 8px 8px; background: var(--sk-blue); transform: rotate(-14deg); left: 0; top: 2px; }
+#skoriki-design-study .sk-brand-symbol::after { background: var(--sk-coral); left: 13px; top: 0; transform: rotate(13deg); }
+#skoriki-design-study .sk-header-note { color: var(--sk-muted); font-size: 13px; }
+#skoriki-design-study .sk-eyebrow { display: flex; align-items: center; gap: 9px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; }
+#skoriki-design-study .sk-eyebrow::before { content: &#x27;&#x27;; display: block; width: 24px; height: 3px; background: var(--sk-coral); border-radius: 3px; }
+#skoriki-design-study .sk-hero { display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; gap: 5px; padding: 68px 0 46px; }
+#skoriki-design-study .sk-hero h1 { margin-top: 20px; }
+#skoriki-design-study .sk-highlight { background: var(--sk-lilac); border-radius: 30% 18% 35% 16%; display: inline-block; padding: 0 .1em .05em; transform: rotate(-3deg); }
+#skoriki-design-study .sk-hero-intro { margin-top: 26px !important; max-width: 360px; font-size: 18px; }
+#skoriki-design-study .sk-hero-detail { color: var(--sk-muted); margin-top: 12px !important; max-width: 350px; font-size: 14px; }
+#skoriki-design-study .sk-primary { border: 0; background: var(--sk-ink); color: var(--sk-cream); border-radius: 100px; min-height: 54px; padding: 14px 24px; display: inline-flex; align-items: center; justify-content: center; gap: 28px; font-weight: 700 !important; }
+#skoriki-design-study .sk-secondary { border: 1px solid var(--sk-line); border-radius: 100px; padding: 12px 22px; background: transparent; color: var(--sk-ink); min-height: 48px; }
+#skoriki-design-study .sk-hero .sk-primary { margin-top: 26px; }
+#skoriki-design-study .sk-facts { margin-top: 14px !important; color: var(--sk-muted); font-size: 12px; display: flex; flex-wrap: wrap; gap: 12px; }
+#skoriki-design-study .sk-hero-art { position: relative; min-width: 0; padding-top: 24px; }
+#skoriki-design-study .sk-duo { width: 112%; margin-left: -6%; display: block; height: auto; }
+#skoriki-design-study .sk-duo svg { width: 100%; height: auto; display: block; }
+#skoriki-design-study .sk-art-caption { margin: -2px 12px 0; text-align: center; font-size: 13px; color: var(--sk-muted); }
+#skoriki-design-study .sk-speech { width: fit-content; margin: 0 auto -8px; border-radius: 22px 22px 22px 4px; background: var(--sk-paper); padding: 12px 22px; font-size: 20px; font-weight: 700; transform: rotate(3deg); }
+#skoriki-design-study .sk-art-values { display: flex; justify-content: center; gap: 44px; margin-top: 0; }
+#skoriki-design-study .sk-art-values span { padding: 5px 14px; border-radius: 100px; background: var(--sk-blue); font-size: 15px; }
+#skoriki-design-study .sk-art-values span:last-child { background: var(--sk-coral); }
+#skoriki-design-study .sk-process { border-top: 1px solid var(--sk-line); padding-top: 26px; }
+#skoriki-design-study .sk-process-heading { display: flex; justify-content: space-between; gap: 14px; align-items: baseline; }
+#skoriki-design-study .sk-process-heading p { color: var(--sk-muted); font-size: 13px; }
+#skoriki-design-study .sk-steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 24px; }
+#skoriki-design-study .sk-step { display: flex; gap: 11px; }
+#skoriki-design-study .sk-step-number { flex: 0 0 26px; color: var(--sk-muted); font-size: 13px; padding-top: 2px; }
+#skoriki-design-study .sk-step p { font-size: 13px; color: var(--sk-muted); margin-top: 7px; }
+#skoriki-design-study .sk-step h3 { font-size: 15px; }
+#skoriki-design-study .sk-footer { color: var(--sk-muted); font-size: 11px; padding-top: 30px; max-width: 700px; }
+#skoriki-design-study .sk-home-hint { border: 0; background: transparent; color: var(--sk-ink); padding: 8px 0; text-decoration: underline; text-underline-offset: 5px; min-height: 44px; font-size: 13px !important; }
+#skoriki-design-study .sk-room-top { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin: 30px auto 20px; max-width: 740px; font-size: 13px; color: var(--sk-muted); }
+#skoriki-design-study .sk-dots { display: flex; gap: 6px; }
+#skoriki-design-study .sk-dot { width: 7px; height: 7px; background: var(--sk-line); border-radius: 50%; }
+#skoriki-design-study .sk-dot.is-current { background: var(--sk-ink); width: 24px; border-radius: 8px; }
+#skoriki-design-study .sk-question-layout { display: grid; grid-template-columns: minmax(0, 1fr) 180px; gap: 34px; margin: 0 auto; max-width: 740px; align-items: center; }
+#skoriki-design-study .sk-question-sheet { background: var(--sk-paper); border-radius: var(--sk-radius); padding: 34px; }
+#skoriki-design-study .sk-question-context { font-size: 14px; color: var(--sk-muted); max-width: 460px; margin-top: 12px !important; }
+#skoriki-design-study .sk-app .sk-quote { font-size: 38px; line-height: 1.15; font-weight: 800; letter-spacing: -1.5px; margin-top: 25px !important; }
+#skoriki-design-study .sk-question-text { margin-top: 16px !important; font-size: 20px; line-height: 1.35; }
+#skoriki-design-study .sk-answer-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 25px; }
+#skoriki-design-study .sk-answer-label { display: block; font-size: 14px; }
+#skoriki-design-study .sk-input-wrap { display: flex; background: var(--sk-cream); border-radius: 16px; padding-right: 14px; align-items: center; border: 1px solid var(--sk-line); margin-top: 8px; }
+#skoriki-design-study .sk-input-wrap input { width: 100%; min-width: 0; padding: 16px; background: transparent; border: 0; border-radius: 16px; color: var(--sk-ink); font-size: 25px; font-weight: 700; }
+#skoriki-design-study .sk-input-wrap span { font-size: 12px; color: var(--sk-muted); }
+#skoriki-design-study .sk-answer-help { color: var(--sk-muted); font-size: 12px; margin-top: 12px !important; }
+#skoriki-design-study .sk-error { color: #a33040; font-size: 13px; margin-top: 10px !important; min-height: 20px; }
+#skoriki-design-study .sk-question-actions { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-top: 22px; }
+#skoriki-design-study .sk-question-companion svg { width: 100%; height: auto; display: block; }
+#skoriki-design-study .sk-companion-speech { font-size: 15px; text-align: center; margin-top: 14px !important; }
+#skoriki-design-study .sk-room-footnote { max-width: 740px; margin: 22px auto 0 !important; color: var(--sk-muted); font-size: 12px; }
+#skoriki-design-study .sk-results { margin-top: 36px; }
+#skoriki-design-study .sk-result-heading { display: grid; grid-template-columns: 1fr 190px; gap: 30px; align-items: center; margin-bottom: 24px; }
+#skoriki-design-study .sk-result-heading h1 { font-size: clamp(36px, 5vw, 52px); max-width: 600px; margin-top: 12px; letter-spacing: -2px; }
+#skoriki-design-study .sk-result-heading p { font-size: 14px; color: var(--sk-muted); margin-top: 12px; }
+#skoriki-design-study .sk-result-heading svg { width: 100%; height: auto; }
+#skoriki-design-study .sk-result-feature { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 30px; background: var(--sk-paper); padding: 28px; border-radius: var(--sk-radius); }
+#skoriki-design-study .sk-result-context { font-size: 13px; color: var(--sk-muted); margin: 10px 0 18px !important; }
+#skoriki-design-study .sk-band-label { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; margin-top: 15px; font-size: 12px; }
+#skoriki-design-study .sk-band-label strong { font-size: 18px; font-weight: 700; white-space: nowrap; }
+#skoriki-design-study .sk-track { position: relative; height: 14px; background: #f0eee8; margin-top: 7px; border-radius: 30px; }
+#skoriki-design-study .sk-band { position: absolute; height: 14px; border-radius: 30px; min-width: 3px; background: var(--sk-blue); }
+#skoriki-design-study .sk-band.is-partner { background: var(--sk-coral); }
+#skoriki-design-study .sk-ticks { position: relative; height: 18px; font-size: 11px; color: var(--sk-muted); margin-top: 8px; }
+#skoriki-design-study .sk-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+#skoriki-design-study .sk-ticks span:first-child { transform: none; }
+#skoriki-design-study .sk-ticks span:last-child { transform: translateX(-100%); }
+#skoriki-design-study .sk-insight { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; padding: 20px; border-radius: 20px; background: var(--sk-lilac); }
+#skoriki-design-study .sk-insight-title { font-size: 12px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+#skoriki-design-study .sk-insight p { font-size: 19px; line-height: 1.4; }
+#skoriki-design-study .sk-insight small { font-size: 12px; }
+#skoriki-design-study .sk-result-more { margin-top: 22px; }
+#skoriki-design-study .sk-result-more summary { font-size: 14px; padding: 12px 0; }
+#skoriki-design-study .sk-comparison-row { padding: 18px 0; border-top: 1px solid var(--sk-line); }
+#skoriki-design-study .sk-comparison-row .sk-result-context { margin-bottom: 8px !important; }
+#skoriki-design-study .sk-row-title { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; }
+#skoriki-design-study .sk-relation { font-size: 12px; color: var(--sk-muted); }
+#skoriki-design-study .sk-result-bottom { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-top: 24px; }
+#skoriki-design-study .sk-result-bottom p { font-size: 13px; max-width: 380px; color: var(--sk-muted); }
+#skoriki-design-study .sk-club { --sk-cream: #fff9e8; --sk-ink: #27243b; --sk-muted: #5f5a71; --sk-lilac: #dac5ff; --sk-line: #d8d0bd; border-radius: 6px; padding: 26px 38px 24px; }
+#skoriki-design-study .sk-club .sk-header { padding-bottom: 16px; border-bottom: 2px solid var(--sk-ink); }
+#skoriki-design-study .sk-club .sk-brand { font-size: 25px !important; letter-spacing: -1.2px; }
+#skoriki-design-study .sk-club .sk-brand-symbol::before, #skoriki-design-study .sk-club .sk-brand-symbol::after { border: 2px solid var(--sk-ink); border-radius: 40% 45% 30% 45%; }
+#skoriki-design-study .sk-club .sk-header-note { background: var(--sk-sun); color: var(--sk-ink); padding: 5px 10px; transform: rotate(2deg); border: 1px solid var(--sk-ink); }
+#skoriki-design-study .sk-club .sk-hero { grid-template-columns: 1fr 1.08fr; padding-top: 45px; padding-bottom: 28px; gap: 10px; }
+#skoriki-design-study .sk-club .sk-hero h1 { font-size: clamp(48px, 6.6vw, 78px); text-transform: uppercase; letter-spacing: -4px; line-height: .98; }
+#skoriki-design-study .sk-club .sk-highlight { background: var(--sk-sun); border-radius: 3px; padding: 0 .08em .03em; transform: rotate(-4deg); }
+#skoriki-design-study .sk-club .sk-eyebrow::before { background: var(--sk-ink); width: 14px; height: 14px; border-radius: 50%; }
+#skoriki-design-study .sk-club .sk-hero-intro { font-size: 18px; margin-top: 20px !important; }
+#skoriki-design-study .sk-club .sk-hero-detail { font-size: 14px; }
+#skoriki-design-study .sk-club .sk-primary { background: var(--sk-lilac); color: var(--sk-ink); border: 2px solid var(--sk-ink); border-radius: 5px; box-shadow: 4px 4px 0 var(--sk-ink); }
+#skoriki-design-study .sk-club .sk-secondary { border: 1.5px solid var(--sk-ink); border-radius: 5px; }
+#skoriki-design-study .sk-club .sk-hero-art { background: var(--sk-lilac); border: 2px solid var(--sk-ink); border-radius: 42% 42% 8% 8%; padding: 38px 8px 22px; transform: rotate(2deg); }
+#skoriki-design-study .sk-club .sk-speech { border: 2px solid var(--sk-ink); background: var(--sk-paper); border-radius: 50%; padding: 10px 20px; transform: rotate(-8deg); box-shadow: 3px 3px 0 var(--sk-ink); margin-top: -12px; }
+#skoriki-design-study .sk-club .sk-art-values { gap: 24px; }
+#skoriki-design-study .sk-club .sk-art-values span { border: 1px solid var(--sk-ink); border-radius: 4px; transform: rotate(-5deg); }
+#skoriki-design-study .sk-club .sk-art-values span:last-child { transform: rotate(4deg); }
+#skoriki-design-study .sk-club .sk-art-caption { color: var(--sk-ink); margin-top: 15px; }
+#skoriki-design-study .sk-club .sk-process { border-top: 2px solid var(--sk-ink); padding-top: 22px; }
+#skoriki-design-study .sk-club .sk-process-heading h2 { font-size: 25px; }
+#skoriki-design-study .sk-club .sk-step-number { flex: 0 0 32px; width: 32px; height: 32px; border: 1px solid var(--sk-ink); color: var(--sk-ink); background: var(--sk-sun); border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+#skoriki-design-study .sk-club .sk-steps { gap: 18px; }
+#skoriki-design-study .sk-club .sk-question-layout { grid-template-columns: 190px minmax(0, 1fr); align-items: start; }
+#skoriki-design-study .sk-club .sk-question-sheet { grid-column: 2; grid-row: 1; background: var(--sk-lilac); border: 2px solid var(--sk-ink); border-radius: 3px 30px 3px 3px; padding: 32px; box-shadow: 6px 6px 0 var(--sk-sun); }
+#skoriki-design-study .sk-club .sk-question-companion { grid-column: 1; grid-row: 1; margin-top: 45px; }
+#skoriki-design-study .sk-club .sk-quote { display: inline-block; background: var(--sk-sun); transform: rotate(-2deg); padding: 3px 8px 8px; font-size: 34px; }
+#skoriki-design-study .sk-club .sk-input-wrap { border: 1.5px solid var(--sk-ink); border-radius: 4px; background: var(--sk-paper); }
+#skoriki-design-study .sk-club .sk-input-wrap input { border-radius: 4px; }
+#skoriki-design-study .sk-club .sk-dots { gap: 5px; }
+#skoriki-design-study .sk-club .sk-dot { border-radius: 2px; width: 15px; height: 8px; background: var(--sk-line); }
+#skoriki-design-study .sk-club .sk-dot.is-current { width: 24px; background: var(--sk-ink); }
+#skoriki-design-study .sk-club .sk-result-heading { grid-template-columns: 190px 1fr; gap: 22px; }
+#skoriki-design-study .sk-club .sk-result-heading .sk-result-intro { grid-column: 2; grid-row: 1; }
+#skoriki-design-study .sk-club .sk-result-heading .sk-result-art { grid-column: 1; grid-row: 1; }
+#skoriki-design-study .sk-club .sk-result-heading h1 { text-transform: uppercase; font-size: clamp(36px, 5.1vw, 54px); line-height: 1; }
+#skoriki-design-study .sk-club .sk-result-feature { border: 2px solid var(--sk-ink); border-radius: 4px; background: var(--sk-paper); padding: 25px; gap: 22px; }
+#skoriki-design-study .sk-club .sk-insight { background: var(--sk-sun); border: 1.5px solid var(--sk-ink); border-radius: 4px; transform: rotate(2deg); padding: 16px; }
+#skoriki-design-study .sk-club .sk-track, #skoriki-design-study .sk-club .sk-band { border-radius: 2px; }
+#skoriki-design-study .sk-club .sk-relation { background: var(--sk-sun); color: var(--sk-ink); padding: 3px 6px; }
+@media(max-width: 760px) {
+  #skoriki-design-study .sk-app { padding: 24px 26px; min-height: 1100px; }
+  #skoriki-design-study[data-screen=&quot;home&quot;] .sk-app { min-height: 1370px; }
+  #skoriki-design-study .sk-app h1 { font-size: 54px; letter-spacing: -2.5px; }
+  #skoriki-design-study .sk-hero { grid-template-columns: 1fr; padding: 36px 0 26px; gap: 20px; }
+  #skoriki-design-study .sk-hero h1 { max-width: 520px; }
+  #skoriki-design-study .sk-hero-intro, #skoriki-design-study .sk-hero-detail { max-width: 500px; }
+  #skoriki-design-study .sk-hero-art { max-width: 480px; width: 100%; margin: auto; padding-top: 0; }
+  #skoriki-design-study .sk-steps { grid-template-columns: 1fr; gap: 18px; }
+  #skoriki-design-study .sk-process-heading { flex-direction: column; gap: 8px; }
+  #skoriki-design-study .sk-question-layout, #skoriki-design-study .sk-club .sk-question-layout { grid-template-columns: 1fr; gap: 22px; }
+  #skoriki-design-study .sk-question-sheet, #skoriki-design-study .sk-club .sk-question-sheet { grid-column: 1; grid-row: 1; padding: 26px; }
+  #skoriki-design-study .sk-question-companion, #skoriki-design-study .sk-club .sk-question-companion { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: 20px; margin: 0; }
+  #skoriki-design-study .sk-question-companion svg { width: 145px; }
+  #skoriki-design-study .sk-companion-speech { max-width: 230px; }
+  #skoriki-design-study .sk-result-heading, #skoriki-design-study .sk-club .sk-result-heading { grid-template-columns: 1fr 120px; gap: 10px; }
+  #skoriki-design-study .sk-club .sk-result-heading .sk-result-intro { grid-column: 1; }
+  #skoriki-design-study .sk-club .sk-result-heading .sk-result-art { grid-column: 2; }
+  #skoriki-design-study .sk-result-heading h1, #skoriki-design-study .sk-club .sk-result-heading h1 { font-size: 39px; }
+  #skoriki-design-study .sk-result-feature { grid-template-columns: 1fr; gap: 20px; padding: 23px; }
+  #skoriki-design-study .sk-result-bottom { flex-direction: column; align-items: flex-start; }
+  #skoriki-design-study .sk-club .sk-hero { grid-template-columns: 1fr; padding-top: 32px; gap: 30px; }
+  #skoriki-design-study .sk-club .sk-hero h1 { font-size: 57px; letter-spacing: -3px; }
+  #skoriki-design-study .sk-club .sk-hero-art { max-width: 410px; padding-top: 24px; }
+}
+@media(max-width: 420px) {
+  #skoriki-design-study .sk-app { padding: 20px 18px; min-height: 1440px; border-radius: 12px; }
+  #skoriki-design-study[data-screen=&quot;home&quot;] .sk-app { min-height: 1550px; }
+  #skoriki-design-study[data-screen=&quot;question&quot;] .sk-app { min-height: 1160px; }
+  #skoriki-design-study .sk-brand { font-size: 19px !important; }
+  #skoriki-design-study .sk-header-note { font-size: 11px; max-width: 95px; text-align: right; }
+  #skoriki-design-study .sk-app h1 { font-size: 45px; }
+  #skoriki-design-study .sk-club .sk-hero h1 { font-size: 49px; }
+  #skoriki-design-study .sk-hero-intro { font-size: 16px; }
+  #skoriki-design-study .sk-primary { padding: 13px 18px; gap: 20px; }
+  #skoriki-design-study .sk-question-sheet, #skoriki-design-study .sk-club .sk-question-sheet { padding: 21px 18px; }
+  #skoriki-design-study .sk-app .sk-quote, #skoriki-design-study .sk-club .sk-quote { font-size: 30px; }
+  #skoriki-design-study .sk-question-text { font-size: 18px; }
+  #skoriki-design-study .sk-answer-fields { gap: 12px; }
+  #skoriki-design-study .sk-input-wrap input { padding: 13px 10px; font-size: 24px; }
+  #skoriki-design-study .sk-question-actions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
+  #skoriki-design-study .sk-question-actions .sk-secondary { padding: 10px; }
+  #skoriki-design-study .sk-question-actions .sk-primary { padding: 12px 10px; gap: 0; }
+  #skoriki-design-study .sk-question-actions .sk-primary span { display: none; }
+  #skoriki-design-study .sk-result-heading, #skoriki-design-study .sk-club .sk-result-heading { grid-template-columns: 1fr; }
+  #skoriki-design-study .sk-result-heading h1, #skoriki-design-study .sk-club .sk-result-heading h1 { font-size: 39px; }
+  #skoriki-design-study .sk-result-art { display: none; }
+  #skoriki-design-study .sk-result-feature, #skoriki-design-study .sk-club .sk-result-feature { padding: 20px 16px; }
+  #skoriki-design-study .sk-band-label { font-size: 11px; }
+  #skoriki-design-study .sk-band-label strong { font-size: 17px; }
+  #skoriki-design-study .sk-row-title { flex-direction: column; gap: 5px; }
+  #skoriki-design-study .sk-question-companion svg { width: 120px; }
+}
+&lt;/style&gt;
+&lt;script&gt;
+(() =&gt; {
+  const root = document.getElementById(&#x27;skoriki-design-study&#x27;);
+  const questions = [{&quot;id&quot;:&quot;call_soon&quot;,&quot;context&quot;:&quot;Вы переписываетесь вечером, вопрос несрочный. Человек пишет: «Скоро перезвоню».&quot;,&quot;text&quot;:&quot;Через сколько минут ты ожидаешь звонка?&quot;,&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:180,&quot;step&quot;:1},{&quot;id&quot;:&quot;late_a_little&quot;,&quot;context&quot;:&quot;Вы договорились встретиться в определённое время. Человек предупреждает: «Немного опоздаю».&quot;,&quot;text&quot;:&quot;На сколько минут позже он, по твоему пониманию, придёт?&quot;,&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:60,&quot;step&quot;:1},{&quot;id&quot;:&quot;short_visit&quot;,&quot;context&quot;:&quot;Друг предлагает после работы зайти в гости: «Зайдём ненадолго».&quot;,&quot;text&quot;:&quot;Сколько минут, по твоему пониманию, продлится визит?&quot;,&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:240,&quot;step&quot;:5},{&quot;id&quot;:&quot;get_ready_quickly&quot;,&quot;context&quot;:&quot;Вы собираетесь выйти на обычную прогулку. Человек говорит: «Я быстро соберусь».&quot;,&quot;text&quot;:&quot;Через сколько минут он будет готов выйти?&quot;,&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:60,&quot;step&quot;:1},{&quot;id&quot;:&quot;free_in_a_bit&quot;,&quot;context&quot;:&quot;Дома человек заканчивает несрочное дело и говорит: «Освобожусь через несколько минут».&quot;,&quot;text&quot;:&quot;Через сколько минут ты ожидаешь, что он освободится?&quot;,&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:60,&quot;step&quot;:1}];
+  const comparisons = [{&quot;questionId&quot;:&quot;call_soon&quot;,&quot;yourRange&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:20},&quot;partnerRange&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:20},&quot;relation&quot;:&quot;identical&quot;,&quot;intersection&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:20}},{&quot;questionId&quot;:&quot;late_a_little&quot;,&quot;yourRange&quot;:{&quot;minMinutes&quot;:5,&quot;maxMinutes&quot;:10},&quot;partnerRange&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:20},&quot;relation&quot;:&quot;overlap&quot;,&quot;intersection&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:10}},{&quot;questionId&quot;:&quot;short_visit&quot;,&quot;yourRange&quot;:{&quot;minMinutes&quot;:30,&quot;maxMinutes&quot;:60},&quot;partnerRange&quot;:{&quot;minMinutes&quot;:90,&quot;maxMinutes&quot;:120},&quot;relation&quot;:&quot;disjoint&quot;,&quot;intersection&quot;:null},{&quot;questionId&quot;:&quot;get_ready_quickly&quot;,&quot;yourRange&quot;:{&quot;minMinutes&quot;:5,&quot;maxMinutes&quot;:15},&quot;partnerRange&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:20},&quot;relation&quot;:&quot;overlap&quot;,&quot;intersection&quot;:{&quot;minMinutes&quot;:10,&quot;maxMinutes&quot;:15}},{&quot;questionId&quot;:&quot;free_in_a_bit&quot;,&quot;yourRange&quot;:{&quot;minMinutes&quot;:3,&quot;maxMinutes&quot;:10},&quot;partnerRange&quot;:{&quot;minMinutes&quot;:0,&quot;maxMinutes&quot;:0},&quot;relation&quot;:&quot;disjoint&quot;,&quot;intersection&quot;:null}];
+  const phrases = questions.map(q =&gt; q.context.match(/«([^»]+)»/)?.[1] || q.text);
+  const state = { screen: &#x27;home&#x27;, question: 0, answers: questions.map(() =&gt; ({ from: &#x27;&#x27;, to: &#x27;&#x27; })) };
+  const surfaces = [...root.querySelectorAll(&#x27;.sk-app&#x27;)];
+  const art = (style, type) =&gt; root.querySelector(`template[data-art=&quot;${style}-${type}&quot;]`).innerHTML;
+  const primary = (label, action) =&gt; `&lt;button class=&quot;sk-primary cursor-interaction&quot; type=&quot;button&quot; data-action=&quot;${action}&quot;&gt;${label}&lt;span aria-hidden=&quot;true&quot;&gt;↗&lt;/span&gt;&lt;/button&gt;`;
+  const footer = &#x27;&lt;p class=&quot;sk-footer&quot;&gt;Комната и ответы доступны 72 часа. Вернуться можно в том же браузере с сохранёнными cookies. После окончания срока данные удаляются из приложения в течение часа.&lt;/p&gt;&#x27;;
+  const header = &#x27;&lt;header class=&quot;sk-header&quot;&gt;&lt;button class=&quot;sk-brand cursor-interaction&quot; type=&quot;button&quot; data-action=&quot;home&quot;&gt;&lt;span class=&quot;sk-brand-symbol&quot; aria-hidden=&quot;true&quot;&gt;&lt;/span&gt;твоё скоро&lt;/button&gt;&lt;span class=&quot;sk-header-note&quot;&gt;у каждого своё время&lt;/span&gt;&lt;/header&gt;&#x27;;
+  function home(style) {
+    return `${header}&lt;main&gt;
+      &lt;section class=&quot;sk-hero&quot;&gt;
+        &lt;div class=&quot;sk-hero-copy&quot;&gt;
+          &lt;p class=&quot;sk-eyebrow&quot;&gt;маленькое открытие о вас&lt;/p&gt;
+          &lt;h1&gt;Твоё &lt;span class=&quot;sk-highlight&quot;&gt;«скоро»&lt;/span&gt;&lt;br&gt;— это сколько?&lt;/h1&gt;
+          &lt;p class=&quot;sk-hero-intro&quot;&gt;Одни слова.&lt;br&gt;Два ощущения времени.&lt;/p&gt;
+          &lt;p class=&quot;sk-hero-detail&quot;&gt;Ответьте вдвоём на пять вопросов и узнайте, что каждый имеет в виду.&lt;/p&gt;
+          ${primary(&#x27;Пригласить друга&#x27;, &#x27;invite&#x27;)}
+          &lt;p class=&quot;sk-facts&quot;&gt;&lt;span&gt;5 вопросов&lt;/span&gt;&lt;span&gt;≈ 3 минуты&lt;/span&gt;&lt;span&gt;Без регистрации&lt;/span&gt;&lt;/p&gt;
+          &lt;button class=&quot;sk-home-hint cursor-interaction&quot; type=&quot;button&quot; data-action=&quot;example&quot;&gt;Сначала посмотреть пример&lt;/button&gt;
+        &lt;/div&gt;
+        &lt;div class=&quot;sk-hero-art&quot; role=&quot;img&quot; aria-label=&quot;Два Скорика с разными лентами времени. Пример: Скоро буду — для одного 20–30, для другого 5–10 минут.&quot;&gt;
+          &lt;div class=&quot;sk-speech&quot; aria-hidden=&quot;true&quot;&gt;«Скоро буду»&lt;/div&gt;
+          &lt;div class=&quot;sk-duo&quot; aria-hidden=&quot;true&quot;&gt;${art(style, &#x27;duo&#x27;)}&lt;/div&gt;
+          &lt;div class=&quot;sk-art-values&quot; aria-hidden=&quot;true&quot;&gt;&lt;span&gt;20–30 мин&lt;/span&gt;&lt;span&gt;5–10 мин&lt;/span&gt;&lt;/div&gt;
+          &lt;p class=&quot;sk-art-caption&quot; aria-hidden=&quot;true&quot;&gt;Наше «скоро» немного растянулось.&lt;/p&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+      &lt;section class=&quot;sk-process&quot;&gt;
+        &lt;div class=&quot;sk-process-heading&quot;&gt;&lt;h2&gt;Пять вопросов. Одно «а-а-а, вот как!»&lt;/h2&gt;&lt;p&gt;У каждого может быть свой ответ.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;sk-steps&quot;&gt;
+          &lt;div class=&quot;sk-step&quot;&gt;&lt;span class=&quot;sk-step-number&quot;&gt;1&lt;/span&gt;&lt;div&gt;&lt;h3&gt;Отправьте ссылку&lt;/h3&gt;&lt;p&gt;Другу, партнёру или тому, с кем хочется лучше понимать друг друга.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;sk-step&quot;&gt;&lt;span class=&quot;sk-step-number&quot;&gt;2&lt;/span&gt;&lt;div&gt;&lt;h3&gt;Ответьте каждый за себя&lt;/h3&gt;&lt;p&gt;Ответы скрыты, пока вы оба не закончите. Можно проходить в разное время.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+          &lt;div class=&quot;sk-step&quot;&gt;&lt;span class=&quot;sk-step-number&quot;&gt;3&lt;/span&gt;&lt;div&gt;&lt;h3&gt;Откройте ваше время&lt;/h3&gt;&lt;p&gt;Сравните диапазоны. Здесь нет правильного «скоро».&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
+        &lt;/div&gt;
+      &lt;/section&gt;
+      ${footer}
+    &lt;/main&gt;`;
+  }
+  function question(style) {
+    const q = questions[state.question];
+    const answer = state.answers[state.question];
+    return `${header}&lt;main&gt;
+      &lt;div class=&quot;sk-room-top&quot;&gt;&lt;span&gt;Вопрос ${state.question + 1} из 5&lt;/span&gt;&lt;div class=&quot;sk-dots&quot; aria-hidden=&quot;true&quot;&gt;${questions.map((_, index) =&gt; `&lt;span class=&quot;sk-dot ${index === state.question ? &#x27;is-current&#x27; : &#x27;&#x27;}&quot;&gt;&lt;/span&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;&lt;span&gt;Каждый отвечает за себя&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;sk-question-layout&quot;&gt;
+        &lt;section class=&quot;sk-question-sheet&quot;&gt;
+          &lt;p class=&quot;sk-eyebrow&quot;&gt;представь ситуацию&lt;/p&gt;
+          &lt;p class=&quot;sk-question-context&quot;&gt;${q.context}&lt;/p&gt;
+          &lt;h1 class=&quot;sk-quote&quot;&gt;«${phrases[state.question]}»&lt;/h1&gt;
+          &lt;p class=&quot;sk-question-text&quot;&gt;${q.text}&lt;/p&gt;
+          &lt;div class=&quot;sk-answer-fields&quot;&gt;
+            &lt;label class=&quot;sk-answer-label&quot; for=&quot;${style}-from&quot;&gt;От&lt;div class=&quot;sk-input-wrap&quot;&gt;&lt;input id=&quot;${style}-from&quot; data-field=&quot;from&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot; min=&quot;${q.minMinutes}&quot; max=&quot;${q.maxMinutes}&quot; step=&quot;${q.step}&quot; placeholder=&quot;—&quot; value=&quot;${answer.from}&quot; aria-describedby=&quot;${style}-help ${style}-error&quot;&gt;&lt;span&gt;мин&lt;/span&gt;&lt;/div&gt;&lt;/label&gt;
+            &lt;label class=&quot;sk-answer-label&quot; for=&quot;${style}-to&quot;&gt;До&lt;div class=&quot;sk-input-wrap&quot;&gt;&lt;input id=&quot;${style}-to&quot; data-field=&quot;to&quot; type=&quot;number&quot; inputmode=&quot;numeric&quot; min=&quot;${q.minMinutes}&quot; max=&quot;${q.maxMinutes}&quot; step=&quot;${q.step}&quot; placeholder=&quot;—&quot; value=&quot;${answer.to}&quot; aria-describedby=&quot;${style}-help ${style}-error&quot;&gt;&lt;span&gt;мин&lt;/span&gt;&lt;/div&gt;&lt;/label&gt;
+          &lt;/div&gt;
+          &lt;p class=&quot;sk-answer-help&quot; id=&quot;${style}-help&quot;&gt;От ${q.minMinutes} до ${q.maxMinutes} минут${q.step &gt; 1 ? `, шаг ${q.step} минут` : &#x27;&#x27;}. Можно указать одно число в обоих полях.&lt;/p&gt;
+          &lt;p class=&quot;sk-error&quot; id=&quot;${style}-error&quot; role=&quot;alert&quot;&gt;&lt;/p&gt;
+          &lt;div class=&quot;sk-question-actions&quot;&gt;&lt;button class=&quot;sk-secondary cursor-interaction&quot; type=&quot;button&quot; data-action=&quot;back&quot;&gt;${state.question === 0 ? &#x27;На главную&#x27; : &#x27;Назад&#x27;}&lt;/button&gt;${primary(state.question === 4 ? &#x27;Результат&#x27; : &#x27;Дальше&#x27;, &#x27;next&#x27;)}&lt;/div&gt;
+        &lt;/section&gt;
+        &lt;aside class=&quot;sk-question-companion&quot;&gt;&lt;div aria-hidden=&quot;true&quot;&gt;${art(style, &#x27;pair&#x27;)}&lt;/div&gt;&lt;p class=&quot;sk-companion-speech&quot;&gt;Переводим с твоего&lt;br&gt;«скоро» на минуты.&lt;/p&gt;&lt;/aside&gt;
+      &lt;/div&gt;
+      &lt;p class=&quot;sk-room-footnote&quot;&gt;Ответы другого участника откроются, когда вы оба отправите все пять ответов.&lt;/p&gt;
+      &lt;p class=&quot;sk-room-footnote&quot; data-preview-status aria-live=&quot;polite&quot;&gt;&lt;/p&gt;
+      ${footer}
+    &lt;/main&gt;`;
+  }
+  function bands(c, q, full) {
+    return `&lt;div role=&quot;img&quot; aria-label=&quot;Шкала от 0 до ${q.maxMinutes} минут. Вы: ${c.yourRange.minMinutes}–${c.yourRange.maxMinutes} минут. Другой участник: ${c.partnerRange.minMinutes}–${c.partnerRange.maxMinutes} минут.&quot;&gt;&lt;div class=&quot;sk-band-label&quot;&gt;&lt;span&gt;Вы&lt;/span&gt;&lt;strong&gt;${c.yourRange.minMinutes}–${c.yourRange.maxMinutes} мин&lt;/strong&gt;&lt;/div&gt;
+      &lt;div class=&quot;sk-track&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;sk-band&quot; style=&quot;left:${c.yourRange.minMinutes / q.maxMinutes * 100}%;width:${(c.yourRange.maxMinutes - c.yourRange.minMinutes) / q.maxMinutes * 100}%&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;sk-band-label&quot;&gt;&lt;span&gt;Другой участник&lt;/span&gt;&lt;strong&gt;${c.partnerRange.minMinutes}–${c.partnerRange.maxMinutes} мин&lt;/strong&gt;&lt;/div&gt;
+      &lt;div class=&quot;sk-track&quot; aria-hidden=&quot;true&quot;&gt;&lt;span class=&quot;sk-band is-partner&quot; style=&quot;left:${c.partnerRange.minMinutes / q.maxMinutes * 100}%;width:${(c.partnerRange.maxMinutes - c.partnerRange.minMinutes) / q.maxMinutes * 100}%&quot;&gt;&lt;/span&gt;&lt;/div&gt;
+      &lt;div class=&quot;sk-ticks&quot; aria-hidden=&quot;true&quot;&gt;${(full ? [0, 60, 120, 180, 240] : [0, q.maxMinutes / 2, q.maxMinutes]).map(v =&gt; `&lt;span style=&quot;left:${v / q.maxMinutes * 100}%&quot;&gt;${v === q.maxMinutes ? v + &#x27; мин&#x27; : v}&lt;/span&gt;`).join(&#x27;&#x27;)}&lt;/div&gt;&lt;/div&gt;`;
+  }
+  function relation(c) {
+    if (c.relation === &#x27;identical&#x27;) return &#x27;Одинаковые диапазоны&#x27;;
+    if (c.relation === &#x27;disjoint&#x27;) return &#x27;Нет пересечения&#x27;;
+    if (c.intersection.minMinutes === c.intersection.maxMinutes) return `Общая точка: ${c.intersection.minMinutes} мин`;
+    return `Пересечение: ${c.intersection.minMinutes}–${c.intersection.maxMinutes} мин`;
+  }
+  function result(style) {
+    const c = comparisons[2], q = questions[2];
+    return `${header}&lt;main class=&quot;sk-results&quot;&gt;
+      &lt;div class=&quot;sk-result-heading&quot;&gt;
+        &lt;div class=&quot;sk-result-intro&quot;&gt;&lt;p class=&quot;sk-eyebrow&quot;&gt;ваше маленькое открытие&lt;/p&gt;&lt;h1&gt;Одно «ненадолго».&lt;br&gt;Два времени.&lt;/h1&gt;&lt;p&gt;Пример сравнения на вымышленных ответах.&lt;/p&gt;&lt;/div&gt;
+        &lt;div class=&quot;sk-result-art&quot; aria-hidden=&quot;true&quot;&gt;${art(style, &#x27;pair&#x27;)}&lt;/div&gt;
+      &lt;/div&gt;
+      &lt;section class=&quot;sk-result-feature&quot; aria-label=&quot;Пример сравнения: Зайдём ненадолго&quot;&gt;
+        &lt;div&gt;&lt;div class=&quot;sk-row-title&quot;&gt;&lt;h2&gt;«Зайдём ненадолго»&lt;/h2&gt;&lt;/div&gt;&lt;p class=&quot;sk-result-context&quot;&gt;${q.context}&lt;/p&gt;${bands(c, q, true)}&lt;p class=&quot;sk-relation&quot; style=&quot;margin-top:12px&quot;&gt;${relation(c)}&lt;/p&gt;&lt;/div&gt;
+        &lt;aside class=&quot;sk-insight&quot;&gt;&lt;span class=&quot;sk-insight-title&quot;&gt;Похоже, было о чём поговорить&lt;/span&gt;&lt;p&gt;Для вас — до часа.&lt;br&gt;Для другого участника — от полутора до двух.&lt;/p&gt;&lt;small&gt;Это разные ответы на одну ситуацию. Ни один из них не «правильнее».&lt;/small&gt;&lt;/aside&gt;
+      &lt;/section&gt;
+      &lt;details class=&quot;sk-result-more&quot;&gt;&lt;summary class=&quot;cursor-interaction&quot;&gt;Остальные четыре ситуации&lt;/summary&gt;${comparisons.map((item, index) =&gt; index === 2 ? &#x27;&#x27; : `&lt;section class=&quot;sk-comparison-row&quot;&gt;&lt;div class=&quot;sk-row-title&quot;&gt;&lt;h3&gt;«${phrases[index]}»&lt;/h3&gt;&lt;span class=&quot;sk-relation&quot;&gt;${relation(item)}&lt;/span&gt;&lt;/div&gt;&lt;p class=&quot;sk-result-context&quot;&gt;${questions[index].context}&lt;/p&gt;${bands(item, questions[index], false)}&lt;/section&gt;`).join(&#x27;&#x27;)}&lt;/details&gt;
+      &lt;div class=&quot;sk-result-bottom&quot;&gt;&lt;p&gt;Что вас удивило?&lt;br&gt;Обсудите, какое время каждый имел в виду.&lt;/p&gt;${primary(&#x27;Сравнить с другим человеком&#x27;, &#x27;invite&#x27;)}&lt;/div&gt;
+      ${footer}
+    &lt;/main&gt;`;
+  }
+  function save() {
+    if (window.openai?.setWidgetState) window.openai.setWidgetState({ modelContent: { screen: state.screen }, privateContent: { question: state.question, answers: state.answers } }).catch(() =&gt; {});
+  }
+  function render() {
+    root.dataset.screen = state.screen;
+    root.querySelectorAll(&#x27;[data-preview-screen]&#x27;).forEach(button =&gt; {
+      const active = button.dataset.previewScreen === state.screen;
+      button.classList.toggle(&#x27;btn-primary&#x27;, active); button.setAttribute(&#x27;aria-pressed&#x27;, String(active));
+    });
+    surfaces.forEach(surface =&gt; {
+      const style = surface.dataset.style;
+      surface.innerHTML = state.screen === &#x27;home&#x27; ? home(style) : state.screen === &#x27;question&#x27; ? question(style) : result(style);
+    });
+  }
+  function setScreen(screen) { state.screen = screen; render(); save(); }
+  function restore(saved) {
+    const screen = saved?.modelContent?.screen;
+    if ([&#x27;home&#x27;, &#x27;question&#x27;, &#x27;result&#x27;].includes(screen)) state.screen = screen;
+    const questionIndex = saved?.privateContent?.question;
+    if (Number.isInteger(questionIndex) &amp;&amp; questionIndex &gt;= 0 &amp;&amp; questionIndex &lt; questions.length) state.question = questionIndex;
+    const answers = saved?.privateContent?.answers;
+    if (Array.isArray(answers) &amp;&amp; answers.length === questions.length &amp;&amp; answers.every(a =&gt; a &amp;&amp; [&#x27;from&#x27;, &#x27;to&#x27;].every(k =&gt; typeof a[k] === &#x27;string&#x27; &amp;&amp; /^\d{0,3}$/.test(a[k])))) state.answers = answers;
+    render();
+  }
+  root.addEventListener(&#x27;click&#x27;, event =&gt; {
+    const screenButton = event.target.closest(&#x27;[data-preview-screen]&#x27;);
+    if (screenButton) { setScreen(screenButton.dataset.previewScreen); return; }
+    const button = event.target.closest(&#x27;[data-action]&#x27;);
+    if (!button) return;
+    const action = button.dataset.action;
+    if (action === &#x27;home&#x27;) { setScreen(&#x27;home&#x27;); return; }
+    if (action === &#x27;example&#x27;) { setScreen(&#x27;result&#x27;); return; }
+    if (action === &#x27;invite&#x27;) { state.question = 0; state.answers = questions.map(() =&gt; ({ from: &#x27;&#x27;, to: &#x27;&#x27; })); setScreen(&#x27;question&#x27;); return; }
+    if (action === &#x27;back&#x27;) { if (state.question === 0) setScreen(&#x27;home&#x27;); else { state.question--; render(); save(); } return; }
+    if (action === &#x27;next&#x27;) {
+      const surface = button.closest(&#x27;.sk-app&#x27;);
+      const from = surface.querySelector(&#x27;[data-field=&quot;from&quot;]&#x27;).value;
+      const to = surface.querySelector(&#x27;[data-field=&quot;to&quot;]&#x27;).value;
+      const q = questions[state.question];
+      const valid = from !== &#x27;&#x27; &amp;&amp; to !== &#x27;&#x27; &amp;&amp; [from, to].every(v =&gt; Number.isInteger(Number(v)) &amp;&amp; Number(v) &gt;= q.minMinutes &amp;&amp; Number(v) &lt;= q.maxMinutes &amp;&amp; Number(v) % q.step === 0) &amp;&amp; Number(from) &lt;= Number(to);
+      if (!valid) { surface.querySelector(&#x27;.sk-error&#x27;).textContent = `Укажи оба значения от ${q.minMinutes} до ${q.maxMinutes}${q.step &gt; 1 ? ` с шагом ${q.step}` : &#x27;&#x27;}. «От» не может быть больше «До».`; return; }
+      state.answers[state.question] = { from, to };
+      if (state.question &lt; questions.length - 1) { state.question++; render(); save(); }
+      else { setScreen(&#x27;result&#x27;); }
+    }
+  });
+  root.addEventListener(&#x27;input&#x27;, event =&gt; {
+    if (!event.target.matches(&#x27;[data-field]&#x27;)) return;
+    const field = event.target.dataset.field;
+    state.answers[state.question][field] = event.target.value;
+    surfaces.forEach(surface =&gt; { const input = surface.querySelector(`[data-field=&quot;${field}&quot;]`); if (input &amp;&amp; input !== event.target) input.value = event.target.value; });
+    event.target.closest(&#x27;.sk-app&#x27;).querySelector(&#x27;.sk-error&#x27;).textContent = &#x27;&#x27;;
+    save();
+  });
+  restore(window.openai?.widgetState);
+  window.addEventListener(&#x27;openai:set_globals&#x27;, event =&gt; {
+    if (event.detail?.globals?.widgetState) restore(event.detail.globals.widgetState);
+  });
+  if (globalThis.Tweak) {
+    surfaces.forEach(surface =&gt; {
+      const options = { cream: surface.dataset.style === &#x27;soft&#x27; ? &#x27;#fff9ed&#x27; : &#x27;#fff9e8&#x27;, accent: surface.dataset.style === &#x27;soft&#x27; ? &#x27;#dfd3ff&#x27; : &#x27;#dac5ff&#x27; };
+      const tweak = new Tweak({ container: surface, onChange: () =&gt; { surface.style.setProperty(&#x27;--sk-cream&#x27;, options.cream); surface.style.setProperty(&#x27;--sk-lilac&#x27;, options.accent); } });
+      tweak.addColorPicker(options, &#x27;cream&#x27;, { label: &#x27;Сливочный фон&#x27;, reference: &#x27;--sk-cream&#x27; });
+      tweak.addColorPicker(options, &#x27;accent&#x27;, { label: &#x27;Лиловый акцент&#x27;, reference: &#x27;--sk-lilac&#x27; });
+    });
+  }
+})();
+&lt;/script&gt;
+
+&lt;script src=&quot;https://unpkg.com/@floating-ui/core@1.7.3/dist/floating-ui.core.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script src=&quot;https://unpkg.com/@floating-ui/dom@1.7.4/dist/floating-ui.dom.umd.min.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  if (window.FloatingUIDOM == null) {
+    return;
+  }
+  const { autoUpdate, computePosition, flip, offset, shift, size } =
+    window.FloatingUIDOM;
+  const tooltipPlacements = new Set([&quot;top&quot;, &quot;right&quot;, &quot;bottom&quot;, &quot;left&quot;]);
+  const tooltipId = `codex-visualization-tooltip-${
+    window.crypto?.randomUUID?.() ?? Date.now().toString(36)
+  }`;
+  const tooltipGap = 5;
+  const hoverDelay = 700;
+  const skipDelay = 300;
+  let activeTrigger = null;
+  let pendingTrigger = null;
+  let tooltip = null;
+  let openTimeout = null;
+  let autoUpdateCleanup = null;
+  let positionRequest = 0;
+  let skipDelayUntil = 0;
+  let lastPointerWasTouch = false;
+  let pinnedByTouch = false;
+
+  const getTrigger = (event) =&gt; {
+    for (const target of event.composedPath()) {
+      if (target?.nodeType === Node.ELEMENT_NODE) {
+        const trigger = target.closest(&quot;[data-tooltip]&quot;);
+        if (trigger) return trigger;
+      }
+    }
+    return null;
+  };
+  const containsTarget = (trigger, target) =&gt;
+    target?.nodeType != null &amp;&amp; trigger.contains(target);
+  const getContent = (trigger) =&gt;
+    trigger.getAttribute(&quot;data-tooltip&quot;)?.trim() ?? &quot;&quot;;
+  const getPlacement = (trigger) =&gt; {
+    const placement = trigger.getAttribute(&quot;data-tooltip-placement&quot;);
+    return tooltipPlacements.has(placement) ? placement : &quot;top&quot;;
+  };
+  const getTooltip = () =&gt; {
+    if (tooltip == null) {
+      tooltip = document.createElement(&quot;div&quot;);
+      tooltip.id = tooltipId;
+      tooltip.className = &quot;tooltip&quot;;
+      tooltip.setAttribute(&quot;role&quot;, &quot;tooltip&quot;);
+    }
+    return tooltip;
+  };
+  const setDescribedBy = (trigger, described) =&gt; {
+    const ids = new Set(
+      (trigger.getAttribute(&quot;aria-describedby&quot;) ?? &quot;&quot;)
+        .split(/\s+/)
+        .filter(Boolean),
+    );
+    if (described) {
+      ids.add(tooltipId);
+    } else {
+      ids.delete(tooltipId);
+    }
+    if (ids.size === 0) {
+      trigger.removeAttribute(&quot;aria-describedby&quot;);
+    } else {
+      trigger.setAttribute(&quot;aria-describedby&quot;, [...ids].join(&quot; &quot;));
+    }
+  };
+  const clearOpenTimeout = () =&gt; {
+    if (openTimeout != null) {
+      window.clearTimeout(openTimeout);
+      openTimeout = null;
+    }
+    pendingTrigger = null;
+  };
+  const closeTooltip = (activateSkipDelay = true) =&gt; {
+    clearOpenTimeout();
+    pinnedByTouch = false;
+    positionRequest += 1;
+    autoUpdateCleanup?.();
+    autoUpdateCleanup = null;
+    if (activeTrigger == null) {
+      return;
+    }
+    setDescribedBy(activeTrigger, false);
+    activeTrigger = null;
+    tooltip?.remove();
+    if (activateSkipDelay) {
+      skipDelayUntil = Date.now() + skipDelay;
+    }
+  };
+  const updatePosition = (trigger, floating) =&gt; {
+    const request = ++positionRequest;
+    void computePosition(trigger, floating, {
+      middleware: [
+        offset(tooltipGap),
+        flip({ padding: tooltipGap }),
+        shift({ padding: tooltipGap }),
+        size({
+          padding: tooltipGap,
+          apply({ availableHeight, availableWidth, elements }) {
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-width&quot;,
+              `${Math.max(0, availableWidth)}px`,
+            );
+            elements.floating.style.setProperty(
+              &quot;--tooltip-available-height&quot;,
+              `${Math.max(0, availableHeight)}px`,
+            );
+          },
+        }),
+      ],
+      placement: getPlacement(trigger),
+      strategy: &quot;fixed&quot;,
+    })
+      .then(({ x, y }) =&gt; {
+        if (activeTrigger !== trigger || request !== positionRequest) {
+          return;
+        }
+        const scale = window.devicePixelRatio || 1;
+        floating.style.transform = `translate(${Math.round(x * scale) / scale}px, ${Math.round(y * scale) / scale}px)`;
+        floating.style.visibility = &quot;visible&quot;;
+      })
+      .catch(() =&gt; {
+        if (activeTrigger === trigger &amp;&amp; request === positionRequest) {
+          closeTooltip(false);
+        }
+      });
+  };
+  const openTooltip = (trigger) =&gt; {
+    const content = getContent(trigger);
+    if (!trigger.isConnected || content.length === 0) {
+      return;
+    }
+    clearOpenTimeout();
+    if (activeTrigger === trigger) {
+      return;
+    }
+    closeTooltip();
+    const floating = getTooltip();
+    floating.textContent = content;
+    floating.style.visibility = &quot;hidden&quot;;
+    floating.style.transform = &quot;translate(0, 0)&quot;;
+    document.body.appendChild(floating);
+    activeTrigger = trigger;
+    setDescribedBy(trigger, true);
+    autoUpdateCleanup = autoUpdate(trigger, floating, () =&gt; {
+      updatePosition(trigger, floating);
+    });
+  };
+  const requestOpen = (trigger, immediate = false) =&gt; {
+    if (
+      getContent(trigger).length === 0 ||
+      activeTrigger === trigger ||
+      pendingTrigger === trigger
+    ) {
+      return;
+    }
+    clearOpenTimeout();
+    pendingTrigger = trigger;
+    const delay =
+      immediate || activeTrigger != null || Date.now() &lt; skipDelayUntil
+        ? 0
+        : hoverDelay;
+    if (delay === 0) {
+      openTooltip(trigger);
+      return;
+    }
+    openTimeout = window.setTimeout(() =&gt; {
+      openTimeout = null;
+      pendingTrigger = null;
+      openTooltip(trigger);
+    }, delay);
+  };
+  const handlePointerOpen = (event) =&gt; {
+    if (event.pointerType === &quot;touch&quot;) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    requestOpen(trigger);
+  };
+  const handlePointer = (event) =&gt; {
+    lastPointerWasTouch =
+      event.type === &quot;pointerdown&quot; &amp;&amp; event.pointerType === &quot;touch&quot;;
+  };
+  const handleTouchClick = (event) =&gt; {
+    const isTouch = event.pointerType === &quot;touch&quot; || lastPointerWasTouch;
+    lastPointerWasTouch = false;
+    if (!isTouch || event.detail === 0) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (
+      trigger == null ||
+      !trigger.isConnected ||
+      getContent(trigger).length === 0 ||
+      (pinnedByTouch &amp;&amp; activeTrigger === trigger)
+    ) {
+      if (pinnedByTouch) {
+        closeTooltip();
+      }
+      return;
+    }
+    openTooltip(trigger);
+    pinnedByTouch = activeTrigger === trigger;
+    window.setTimeout(() =&gt; {
+      if (activeTrigger === trigger &amp;&amp; !trigger.isConnected) {
+        closeTooltip(false);
+      }
+    }, 0);
+  };
+  const handleLeave = (event) =&gt; {
+    if (pinnedByTouch) {
+      return;
+    }
+    const trigger = getTrigger(event);
+    if (trigger == null || containsTarget(trigger, event.relatedTarget)) {
+      return;
+    }
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handleFocusIn = (event) =&gt; {
+    const trigger = getTrigger(event);
+    if (trigger?.matches(&quot;:focus-visible&quot;)) {
+      requestOpen(trigger, true);
+    }
+  };
+  const handleKeyDown = (event) =&gt; {
+    if (event.key === &quot;Escape&quot;) {
+      closeTooltip();
+    }
+  };
+  const handleContextMenu = (event) =&gt; {
+    lastPointerWasTouch = false;
+    const trigger = getTrigger(event);
+    if (activeTrigger === trigger || pendingTrigger === trigger) {
+      closeTooltip();
+    }
+  };
+  const handlers = {
+    pointerover: handlePointerOpen,
+    pointerdown: handlePointer,
+    pointercancel: handlePointer,
+    click: handleTouchClick,
+    pointerout: handleLeave,
+    focusin: handleFocusIn,
+    focusout: handleLeave,
+    keydown: handleKeyDown,
+    contextmenu: handleContextMenu,
+  };
+  const roots = new Map();
+  const handledEvents = new WeakSet();
+  const handleEvent = (event) =&gt; {
+    if (handledEvents.has(event)) return;
+    handledEvents.add(event);
+    handlers[event.type](event);
+  };
+  const discoverRoots = (node) =&gt; {
+    if (node.shadowRoot) listen(node.shadowRoot);
+    for (const element of node.querySelectorAll(&quot;*&quot;)) {
+      if (element.shadowRoot) listen(element.shadowRoot);
+    }
+  };
+  const listen = (root) =&gt; {
+    if (roots.has(root)) return;
+    for (const type of Object.keys(handlers)) root.addEventListener(type, handleEvent);
+    const observer = new window.MutationObserver((records) =&gt; {
+      for (const { addedNodes } of records) {
+        for (const node of addedNodes) {
+          if (node.nodeType === Node.ELEMENT_NODE) discoverRoots(node);
+        }
+      }
+      for (const [root, cleanup] of roots) {
+        if (root.host &amp;&amp; !root.host.isConnected) {
+          cleanup();
+          roots.delete(root);
+        }
+      }
+      if (activeTrigger &amp;&amp; !activeTrigger.isConnected) closeTooltip(false);
+    });
+    observer.observe(root, { childList: true, subtree: true });
+    roots.set(root, () =&gt; {
+      observer.disconnect();
+      for (const type of Object.keys(handlers)) root.removeEventListener(type, handleEvent);
+    });
+    discoverRoots(root);
+  };
+  const destroy = () =&gt; {
+    closeTooltip(false);
+    lastPointerWasTouch = false;
+    for (const cleanup of roots.values()) cleanup();
+    roots.clear();
+    tooltip = null;
+  };
+
+  // Events between children of one shadow root never reach the document.
+  listen(document);
+  window.addEventListener(&quot;pagehide&quot;, destroy, { once: true });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-tabs&quot;&gt;
+(() =&gt; {
+  const selector = &#x27;.nav[role=&quot;tablist&quot;] [role=&quot;tab&quot;]&#x27;;
+  const disabled = &#x27;:disabled,[aria-disabled=&quot;true&quot;]&#x27;;
+  const selectTab = (selected) =&gt; {
+    const panelId = selected.getAttribute(&quot;aria-controls&quot;);
+    for (const tab of selected.closest(&#x27;[role=&quot;tablist&quot;]&#x27;).querySelectorAll(&#x27;[role=&quot;tab&quot;]&#x27;)) {
+      const active = tab === selected;
+      tab.classList.toggle(&quot;active&quot;, active);
+      tab.setAttribute(&quot;aria-selected&quot;, String(active));
+      const id = tab.getAttribute(&quot;aria-controls&quot;);
+      const panel = id &amp;&amp; document.getElementById(id);
+      if (panel != null) {
+        panel.hidden = id !== panelId;
+        if (!panel.hidden &amp;&amp; selected.id) {
+          panel.setAttribute(&quot;aria-labelledby&quot;, selected.id);
+        }
+      }
+    }
+  };
+  const interact = (event) =&gt; {
+    const tab = event.target?.closest?.(selector);
+    if (event.defaultPrevented || tab == null || tab.matches(disabled)) {
+      return;
+    }
+    if (event.type === &quot;click&quot;) {
+      selectTab(tab);
+      return;
+    }
+    const tabs = Array.from(
+      tab.closest(&#x27;[role=&quot;tablist&quot;]&#x27;).querySelectorAll(&#x27;[role=&quot;tab&quot;]&#x27;),
+    ).filter((candidate) =&gt; !candidate.matches(disabled));
+    const current = tabs.indexOf(tab);
+    let next;
+    if (event.key === &quot;ArrowRight&quot; || event.key === &quot;ArrowDown&quot;) {
+      next = (current + 1) % tabs.length;
+    } else if (event.key === &quot;ArrowLeft&quot; || event.key === &quot;ArrowUp&quot;) {
+      next = (current + tabs.length - 1) % tabs.length;
+    } else if (event.key === &quot;Home&quot;) {
+      next = 0;
+    } else if (event.key === &quot;End&quot;) {
+      next = tabs.length - 1;
+    } else {
+      return;
+    }
+    event.preventDefault();
+    tabs[next].focus();
+    selectTab(tabs[next]);
+  };
+
+  for (const list of document.querySelectorAll(&#x27;.nav[role=&quot;tablist&quot;]&#x27;)) {
+    const selected =
+      list.querySelector(&#x27;[role=&quot;tab&quot;][aria-selected=&quot;true&quot;]&#x27;) ??
+      list.querySelector(&#x27;[role=&quot;tab&quot;].active&#x27;) ??
+      list.querySelector(&#x27;[role=&quot;tab&quot;]&#x27;);
+    if (selected != null) {
+      selectTab(selected);
+    }
+  }
+  document.addEventListener(&quot;click&quot;, interact);
+  document.addEventListener(&quot;keydown&quot;, interact);
+  window.addEventListener(&quot;pagehide&quot;, () =&gt; {
+    document.removeEventListener(&quot;click&quot;, interact);
+    document.removeEventListener(&quot;keydown&quot;, interact);
+  }, { once: true });
+})();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-carousel&quot;&gt;
+  (() =&gt; {
+    for (const root of document.querySelectorAll(&quot;.viz-carousel&quot;)) {
+      const panels = Array.from(
+        root.querySelectorAll(&quot;:scope &gt; [data-variant]&quot;),
+      );
+      if (panels.length === 0) {
+        continue;
+      }
+      root.setAttribute(&quot;role&quot;, &quot;group&quot;);
+      panels.forEach((panel, index) =&gt; {
+        panel.hidden = index !== 0;
+        panel.setAttribute(&quot;role&quot;, &quot;group&quot;);
+        if (!panel.hasAttribute(&quot;aria-label&quot;)) {
+          panel.setAttribute(&quot;aria-label&quot;, panel.dataset.variant);
+        }
+      });
+      root.dataset.activeVariant = panels[0].dataset.variant;
+      if (panels.length === 1) {
+        continue;
+      }
+
+      const controls = document.createElement(&quot;div&quot;);
+      controls.className = &quot;viz-carousel-controls&quot;;
+      // Portable copy of the settings dropdown&#x27;s legacy glyph; no 14px icon-package preset matches it.
+      // https://github.com/openai/openai/blob/master/codex/codex-apps/webview/src/icons/chevron.svg
+      controls.innerHTML = `
+      &lt;button type=&quot;button&quot; class=&quot;viz-carousel-previous cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;chevron-left&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;
+      &lt;details class=&quot;viz-carousel-picker&quot;&gt;
+        &lt;summary class=&quot;cursor-interaction&quot;&gt;
+          &lt;span class=&quot;viz-carousel-count tabular-nums&quot;&gt;&lt;/span&gt;
+          &lt;span class=&quot;viz-carousel-name&quot;&gt;&lt;/span&gt;
+          &lt;svg class=&quot;viz-carousel-caret&quot; width=&quot;14&quot; height=&quot;14&quot; viewBox=&quot;0 0 20 21&quot; fill=&quot;none&quot; aria-hidden=&quot;true&quot; focusable=&quot;false&quot;&gt;
+            &lt;path d=&quot;M15.2793 7.71101C15.539 7.45131 15.961 7.45131 16.2207 7.71101C16.4804 7.97071 16.4804 8.39272 16.2207 8.65242L10.4707 14.4024C10.211 14.6621 9.78902 14.6621 9.52932 14.4024L3.77932 8.65242L3.69436 8.54792C3.52385 8.28979 3.55205 7.93828 3.77932 7.71101C4.00659 7.48374 4.3581 7.45554 4.61623 7.62605L4.72073 7.71101L10 12.9903L15.2793 7.71101Z&quot; fill=&quot;currentColor&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;0.6&quot; /&gt;
+          &lt;/svg&gt;
+        &lt;/summary&gt;
+        &lt;div class=&quot;viz-carousel-options&quot;&gt;&lt;/div&gt;
+      &lt;/details&gt;
+      &lt;button type=&quot;button&quot; class=&quot;viz-carousel-next cursor-interaction&quot;&gt;&lt;i data-lucide=&quot;chevron-right&quot; aria-hidden=&quot;true&quot;&gt;&lt;/i&gt;&lt;/button&gt;`;
+      const previous = controls.querySelector(&quot;.viz-carousel-previous&quot;);
+      const next = controls.querySelector(&quot;.viz-carousel-next&quot;);
+      const picker = controls.querySelector(&quot;.viz-carousel-picker&quot;);
+      const summary = picker.querySelector(&quot;summary&quot;);
+      const count = controls.querySelector(&quot;.viz-carousel-count&quot;);
+      const name = controls.querySelector(&quot;.viz-carousel-name&quot;);
+      const options = controls.querySelector(&quot;.viz-carousel-options&quot;);
+      const status = document.createElement(&quot;span&quot;);
+      status.className = &quot;sr-only&quot;;
+      status.setAttribute(&quot;role&quot;, &quot;status&quot;);
+      status.setAttribute(&quot;aria-live&quot;, &quot;polite&quot;);
+      status.setAttribute(&quot;aria-atomic&quot;, &quot;true&quot;);
+      previous.setAttribute(
+        &quot;aria-label&quot;,
+        root.dataset.previousLabel ?? &quot;Previous variant&quot;,
+      );
+      next.setAttribute(&quot;aria-label&quot;, root.dataset.nextLabel ?? &quot;Next variant&quot;);
+
+      let active = 0;
+      let mousePointerId = null;
+      let summaryPointerHandled = false;
+      summary.addEventListener(&quot;pointerdown&quot;, (event) =&gt; {
+        summaryPointerHandled =
+          event.pointerType === &quot;mouse&quot; &amp;&amp; event.button === 0 &amp;&amp; !event.ctrlKey;
+        if (!summaryPointerHandled) {
+          return;
+        }
+        event.preventDefault();
+        summary.focus({ preventScroll: true });
+        picker.open = !picker.open;
+        mousePointerId = picker.open ? event.pointerId : null;
+      });
+      summary.addEventListener(&quot;click&quot;, (event) =&gt; {
+        if (summaryPointerHandled &amp;&amp; event.detail &gt; 0) {
+          event.preventDefault();
+        }
+      });
+      const choices = panels.map((panel, index) =&gt; {
+        const choice = document.createElement(&quot;button&quot;);
+        choice.type = &quot;button&quot;;
+        choice.className = &quot;cursor-interaction&quot;;
+        choice.textContent = panel.dataset.variant;
+        choice.addEventListener(&quot;click&quot;, () =&gt; {
+          select(index);
+          summary.focus();
+        });
+        choice.addEventListener(&quot;pointerup&quot;, (event) =&gt; {
+          if (
+            picker.open &amp;&amp;
+            event.pointerType === &quot;mouse&quot; &amp;&amp;
+            event.button === 0 &amp;&amp;
+            event.pointerId === mousePointerId
+          ) {
+            choice.click();
+          }
+        });
+        options.appendChild(choice);
+        return choice;
+      });
+      const select = (index) =&gt; {
+        const changed = active !== index;
+        active = index;
+        panels.forEach((panel, position) =&gt; {
+          panel.hidden = position !== active;
+          choices[position].setAttribute(
+            &quot;aria-current&quot;,
+            String(position === active),
+          );
+        });
+        root.dataset.activeVariant = panels[active].dataset.variant;
+        count.textContent = `${active + 1} / ${panels.length}`;
+        name.textContent = panels[active].dataset.variant;
+        picker.open = false;
+        mousePointerId = null;
+        if (changed) {
+          status.textContent = `${count.textContent}: ${name.textContent}`;
+        }
+      };
+      previous.addEventListener(&quot;click&quot;, () =&gt;
+        select((active + panels.length - 1) % panels.length),
+      );
+      next.addEventListener(&quot;click&quot;, () =&gt;
+        select((active + 1) % panels.length),
+      );
+      picker.addEventListener(&quot;keydown&quot;, (event) =&gt; {
+        if (event.key === &quot;Escape&quot; &amp;&amp; picker.open) {
+          event.preventDefault();
+          picker.open = false;
+          mousePointerId = null;
+          summary.focus();
+          return;
+        }
+        if (event.altKey || event.ctrlKey || event.metaKey) {
+          return;
+        }
+        const index = choices.indexOf(document.activeElement);
+        let nextIndex;
+        if (event.key === &quot;ArrowDown&quot;) {
+          nextIndex = index &lt; 0 ? active : (index + 1) % choices.length;
+        } else if (event.key === &quot;ArrowUp&quot;) {
+          nextIndex = index &lt; 0 ? active : (index + choices.length - 1) % choices.length;
+        } else if (picker.open &amp;&amp; event.key === &quot;Home&quot;) {
+          nextIndex = 0;
+        } else if (picker.open &amp;&amp; event.key === &quot;End&quot;) {
+          nextIndex = choices.length - 1;
+        } else {
+          return;
+        }
+        event.preventDefault();
+        picker.open = true;
+        choices[nextIndex].focus();
+      });
+      picker.addEventListener(&quot;focusout&quot;, (event) =&gt; {
+        if (!picker.contains(event.relatedTarget)) {
+          picker.open = false;
+          mousePointerId = null;
+        }
+      });
+      const dismiss = (event) =&gt; {
+        if (!summary.contains(event.target)) {
+          mousePointerId = null;
+        }
+        if (!picker.contains(event.target)) {
+          picker.open = false;
+        }
+      };
+      const endPointerSelection = () =&gt; {
+        mousePointerId = null;
+      };
+      const sizePicker = () =&gt; {
+        root.style.setProperty(
+          &quot;--viz-carousel-picker-height&quot;,
+          `${picker.open ? options.offsetHeight : 0}px`,
+        );
+      };
+      picker.addEventListener(&quot;toggle&quot;, sizePicker);
+      window.addEventListener(&quot;resize&quot;, sizePicker);
+      document.addEventListener(&quot;pointerdown&quot;, dismiss);
+      document.addEventListener(&quot;pointerup&quot;, endPointerSelection);
+      document.addEventListener(&quot;pointercancel&quot;, endPointerSelection);
+      window.addEventListener(&quot;blur&quot;, endPointerSelection);
+      window.addEventListener(
+        &quot;pagehide&quot;,
+        () =&gt; {
+          document.removeEventListener(&quot;pointerdown&quot;, dismiss);
+          document.removeEventListener(&quot;pointerup&quot;, endPointerSelection);
+          document.removeEventListener(&quot;pointercancel&quot;, endPointerSelection);
+          window.removeEventListener(&quot;blur&quot;, endPointerSelection);
+          window.removeEventListener(&quot;resize&quot;, sizePicker);
+        },
+        { once: true },
+      );
+      root.append(controls, status);
+      select(0);
+    }
+  })();
+&lt;/script&gt;
+&lt;script id=&quot;codex-visualization-lucide&quot; async src=&quot;https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js&quot;&gt;&lt;/script&gt;
+&lt;script&gt;
+(() =&gt; {
+  const initialize = () =&gt; {
+    globalThis.lucide?.createIcons({ attrs: { width: 16, height: 16 } });
+  };
+  if (globalThis.lucide != null) {
+    initialize();
+    return;
+  }
+  document
+    .getElementById(&quot;codex-visualization-lucide&quot;)
+    ?.addEventListener(&quot;load&quot;, initialize, { once: true });
+})();
+&lt;/script&gt;
+
+&lt;/body&gt;
+&lt;/html&gt;
+"></iframe>
+<script>(() => {
+  const frame = document.getElementById("codex-visualization");
+  if (!(frame instanceof HTMLIFrameElement)) {
+    return;
+  }
+  let viewportHeight = globalThis.innerHeight;
+  const storageKey = `codex:visualization-widget-state-v2:${JSON.stringify([
+    globalThis.location.pathname,
+    globalThis.location.search,
+  ])}`;
+  const parseState = (serializedState) => {
+    if (
+      typeof serializedState !== "string" ||
+      new TextEncoder().encode(serializedState).length > 16 * 1024
+    ) {
+      throw new TypeError(
+        "Widget state must be a JSON object of at most 16 KiB",
+      );
+    }
+    /** @type {unknown} */
+    const state = JSON.parse(serializedState);
+    if (
+      state == null ||
+      typeof state !== "object" ||
+      Array.isArray(state) ||
+      ("imageIds" in state &&
+        (!Array.isArray(state.imageIds) || state.imageIds.length > 0))
+    ) {
+      throw new TypeError("Widget state must be a JSON object");
+    }
+    const storedState = { modelContent: null, privateContent: null, ...state };
+    const canonicalState = JSON.stringify(
+      storedState,
+      (_key, /** @type {unknown} */ value) => {
+        if (typeof value === "number" && !Number.isFinite(value)) {
+          throw new TypeError("Widget state must contain finite numbers");
+        }
+        return value;
+      },
+    );
+    if (new TextEncoder().encode(canonicalState).length > 16 * 1024) {
+      throw new TypeError(
+        "Widget state must be a JSON object of at most 16 KiB",
+      );
+    }
+    return storedState;
+  };
+  let storage = null;
+  let state = null;
+  try {
+    const localStorage = globalThis.localStorage;
+    const probeKey = `${storageKey}:probe`;
+    localStorage.setItem(probeKey, "1");
+    localStorage.removeItem(probeKey);
+    storage = localStorage;
+    const savedState = storage.getItem(storageKey);
+    if (savedState != null) {
+      try {
+        state = parseState(savedState);
+      } catch {
+        // Invalid saved state does not disable future writes.
+      }
+    }
+  } catch {
+    storage = null;
+  }
+  const initialGlobals = {
+    widgetState: state,
+    statePersistence: storage == null ? "none" : "local",
+  };
+
+  const channel = new MessageChannel();
+  channel.port1.addEventListener("message", (event) => {
+    const data = event.data;
+    if (typeof data !== "object" || data == null) {
+      return;
+    }
+    if (data.type === "widget-state-write") {
+      if (!Number.isSafeInteger(data.id) || data.id <= 0) {
+        return;
+      }
+      let ok = false;
+      try {
+        if (storage != null) {
+          const state = parseState(data.state);
+          storage.setItem(storageKey, JSON.stringify(state));
+          ok = true;
+        }
+      } catch {
+        // Storage denial, quota limits, and invalid state return a failed receipt.
+      }
+      channel.port1.postMessage({
+        type: "widget-state-result",
+        id: data.id,
+        ok,
+      });
+      return;
+    }
+    if (data.type === "height") {
+      const height = data.height;
+      if (
+        typeof height === "number" &&
+        Number.isFinite(height) &&
+        height >= 0 &&
+        height <= 10_000
+      ) {
+        frame.style.height = Math.ceil(height) + "px";
+      }
+      return;
+    }
+    if (data.type === "scroll-to") {
+      const top = data.top;
+      if (
+        typeof top === "number" &&
+        Number.isFinite(top) &&
+        top >= 0 &&
+        globalThis.navigator.userActivation?.isActive === true
+      ) {
+        globalThis.scrollTo({
+          top: Math.ceil(
+            globalThis.scrollY + frame.getBoundingClientRect().top + top,
+          ),
+        });
+      }
+      return;
+    }
+    if (data.type === "open-external") {
+      const rawHref = data.href;
+      if (typeof rawHref !== "string") {
+        return;
+      }
+      let href;
+      try {
+        const url = new URL(rawHref, document.baseURI);
+        if (url.protocol !== "https:") {
+          return;
+        }
+        href = url.href;
+      } catch {
+        return;
+      }
+      if (globalThis.navigator.userActivation?.isActive === true) {
+        const anchor = document.createElement("a");
+        anchor.href = href;
+        anchor.rel = "noopener noreferrer";
+        anchor.target = "_blank";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+      }
+      return;
+    }
+    if (data.type === "follow-up") {
+      const prompt = data.prompt;
+      if (
+        typeof prompt !== "string" ||
+        globalThis.navigator.userActivation?.isActive !== true
+      ) {
+        return;
+      }
+      const title = data.title;
+      globalThis.prompt(typeof title === "string" ? title : prompt, prompt);
+    }
+  });
+  channel.port1.start();
+  const srcdoc = frame.dataset.srcdoc;
+  if (srcdoc == null) {
+    return;
+  }
+  globalThis.addEventListener("resize", () => {
+    const height = Number.parseFloat(frame.style.height);
+    if (!Number.isFinite(height) || height <= viewportHeight) {
+      frame.style.removeProperty("height");
+    }
+    viewportHeight = globalThis.innerHeight;
+    channel.port1.postMessage({ type: "measure" });
+  });
+  frame.addEventListener(
+    "load",
+    () => {
+      frame.contentWindow?.postMessage(
+        { type: "codex-visualization-initialize" },
+        "*",
+        [channel.port2],
+      );
+    },
+    { once: true },
+  );
+  // Match the trusted bootstrap element, not the same text in an authored title.
+  frame.srcdoc = srcdoc.replace(
+    '<script type="application/json" id="codex-visualization-widget-state">__CODEX_VISUALIZATION_WIDGET_STATE__<\/script>',
+    () =>
+      '<script type="application/json" id="codex-visualization-widget-state">' +
+      JSON.stringify(initialGlobals).replaceAll("<", "\\u003c") +
+      "<\/script>",
+  );
+  delete frame.dataset.srcdoc;
+})();
+</script>
+</body>
+</html>

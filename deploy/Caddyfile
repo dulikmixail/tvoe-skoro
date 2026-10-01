@@ -1,0 +1,5 @@
+{$DOMAIN} {
+    # Access logging intentionally disabled: invitation URLs are credentials.
+    reverse_proxy app:3000
+    header Referrer-Policy "no-referrer"
+}

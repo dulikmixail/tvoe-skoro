@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Скорики из клуба «скоро»</title>
+  <desc id="desc">Два дружелюбных рисованных персонажа, небесный и коралловый, держат ленты среди солнечных и лиловых стикеров.</desc>
+  <g stroke="#292B32" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <!-- Cut-paper shapes let the linework stay playful and deliberate. -->
+    <path d="M108 89L149 68L190 89L175 131L128 130Z" fill="#C9B8FA" stroke="none"/>
+    <path d="M469 234L520 225L540 273L500 298L459 278Z" fill="#FFD46D" stroke="none"/>
+    <path d="M468 60L476 79L496 77L485 95L498 110L476 110L468 131L458 112L439 115L448 96L435 83L456 82Z" fill="#FFD46D" stroke-width="2.5"/>
+    <!-- Two different ribbon trajectories, not a ranking. -->
+    <path d="M170 209C127 263 58 240 70 202C81 169 124 164 169 182C214 200 262 173 283 132C303 92 338 89 375 112" stroke="#292B32" stroke-width="19"/>
+    <path d="M170 209C127 263 58 240 70 202C81 169 124 164 169 182C214 200 262 173 283 132C303 92 338 89 375 112" stroke="#6DC5E9" stroke-width="13"/>
+    <path d="M451 211C513 202 550 165 531 130C514 100 494 100 493 113C492 127 516 132 532 123" stroke="#292B32" stroke-width="18"/>
+    <path d="M451 211C513 202 550 165 531 130C514 100 494 100 493 113C492 127 516 132 532 123" stroke="#FF9078" stroke-width="12"/>
+    <path d="M164 232L156 246M89 216L84 210M253 160L246 154M302 107L307 114M496 186L491 180" stroke="#FFF6E7" stroke-width="2.5"/>
+    <!-- Same silhouettes as the soft family, with lively ink edges. -->
+    <path d="M178 260L173 283C166 290 171 297 181 297L202 286" fill="#6DC5E9"/>
+    <path d="M239 263L246 288C246 297 256 298 271 285L281 288" fill="#6DC5E9"/>
+    <path d="M177 106C170 88 177 64 188 66C200 69 199 88 208 89C216 84 216 75 226 77C239 80 239 97 238 106" fill="#6DC5E9"/>
+    <path d="M172 104C189 86 220 87 244 104C269 125 278 151 273 181L269 236C266 263 245 278 216 278C188 280 166 266 160 240L151 183C144 147 151 124 172 104Z" fill="#6DC5E9"/>
+    <path d="M165 187C145 183 134 196 154 215L164 208" fill="#6DC5E9"/>
+    <path d="M267 191C290 206 305 196 316 179L325 184C315 209 295 216 269 208" fill="#6DC5E9"/>
+    <path d="M157 218L161 214M313 186L318 190" stroke-width="2.5"/>
+    <path d="M162 139L165 131M258 234L255 241" stroke="#FFF6E7" stroke-width="3"/>
+    <path d="M175 135L184 130M226 131L237 133" stroke-width="3"/>
+    <path d="M177 164C174 142 190 137 198 147C207 160 205 178 194 181C184 184 179 177 177 164Z" fill="#FFFDF8" stroke-width="2.7"/>
+    <path d="M216 160C215 140 232 138 240 149C247 162 241 179 230 179C220 179 217 170 216 160Z" fill="#FFFDF8" stroke-width="2.7"/>
+    <ellipse cx="193" cy="160" rx="5" ry="8" fill="#292B32" stroke="none"/><ellipse cx="231" cy="158" rx="5" ry="8" fill="#292B32" stroke="none"/>
+    <path d="M185 190C191 194 198 193 201 190M234 188L241 186" stroke="#3987A9" stroke-width="3"/>
+    <path d="M200 191C207 204 221 204 229 190" stroke-width="3"/>
+    <path d="M199 243L211 249L222 244L218 256L204 258Z" fill="#FFD46D" stroke-width="2.5"/>
+    <!-- Coral has a broader body, same smile and equal visual weight. -->
+    <path d="M386 265L380 287C373 294 381 301 392 295L407 285" fill="#FF9078"/>
+    <path d="M440 270L445 292C450 298 462 291 472 284" fill="#FF9078"/>
+    <path d="M389 143C370 122 393 105 407 127C404 105 426 96 433 124C446 107 460 124 450 143" fill="#FF9078"/>
+    <path d="M372 148C395 128 435 125 459 146C480 166 483 190 479 219C476 252 463 277 436 284C408 292 379 282 362 261C347 241 342 212 348 184C352 167 361 157 372 148Z" fill="#FF9078"/>
+    <path d="M350 205C329 210 321 199 318 188L309 193C316 215 329 224 352 218" fill="#FF9078"/>
+    <path d="M477 208C494 215 489 229 473 237L466 230C478 224 480 220 474 216" fill="#FF9078"/>
+    <path d="M316 196L321 194M468 228L472 233" stroke-width="2.5"/>
+    <path d="M363 176L358 188M463 244L458 252" stroke="#FFF6E7" stroke-width="3"/>
+    <path d="M376 162L386 159M426 160L437 163" stroke-width="3"/>
+    <path d="M373 191C371 172 385 164 396 176C405 190 398 205 388 206C380 208 374 201 373 191Z" fill="#FFFDF8" stroke-width="2.7"/>
+    <path d="M414 189C413 170 427 169 436 178C447 191 440 204 430 207C420 207 415 200 414 189Z" fill="#FFFDF8" stroke-width="2.7"/>
+    <ellipse cx="382" cy="190" rx="5" ry="8" fill="#292B32" stroke="none"/><ellipse cx="424" cy="190" rx="5" ry="8" fill="#292B32" stroke="none"/>
+    <path d="M367 216L376 219M442 218L450 215" stroke="#D96652" stroke-width="3"/>
+    <path d="M393 219C402 231 418 231 426 218" stroke-width="3"/>
+    <path d="M413 253L420 242L430 252L422 263Z" fill="#C9B8FA" stroke-width="2.5"/>
+    <!-- Tiny ink gestures replace generic emoji decoration. -->
+    <path d="M86 119L80 110M100 112L102 99M73 135L60 132" stroke-width="2.5"/>
+    <path d="M319 56C326 44 336 47 334 57C331 71 316 77 315 77C315 77 301 67 302 57C303 46 314 44 319 56Z" fill="#C9B8FA" stroke-width="2.5"/>
+    <path d="M530 246L543 249M525 260L532 269M522 232L529 225" stroke-width="2.5"/>
+    <path d="M287 285C297 277 310 277 322 284M299 297L299 304" stroke-width="2.5"/>
+    <path d="M115 280L116 274M119 277L111 277" stroke-width="2.5"/>
+    <path d="M536 85L536 79M540 82L532 82" stroke-width="2.5"/>
+    <path d="M164 307C198 303 242 306 273 302M368 307C398 303 443 307 473 304" stroke-width="2.5" opacity=".28"/>
+  </g>
+</svg>

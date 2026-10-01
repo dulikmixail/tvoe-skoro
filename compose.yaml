@@ -1,0 +1,19 @@
+name: tvoe-skoro
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: soon
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soon_local}
+      POSTGRES_DB: soon
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+    volumes:
+      - soon_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U soon -d soon"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  soon_data:

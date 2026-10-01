@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Два Скорика</title><desc id="desc">Небесный и коралловый Скорики рядом, с разными лентами времени.</desc>
+  <ellipse cx="75" cy="138" rx="42" ry="5" fill="#D7CFC1" opacity=".25"/><ellipse cx="167" cy="138" rx="40" ry="5" fill="#D7CFC1" opacity=".25"/>
+  <path d="M48 103C13 126 13 77 45 79C74 81 102 45 136 48" stroke="#91CEE5" stroke-width="8" stroke-linecap="round"/>
+  <path d="M195 98C224 95 228 60 203 51" stroke="#F29A88" stroke-width="8" stroke-linecap="round"/>
+  <path d="M54 122L51 136L62 133M87 123L91 135L103 131" stroke="#75B8D1" stroke-width="8" stroke-linecap="round"/>
+  <path d="M55 40C48 28 52 16 59 19C66 21 64 30 69 31C75 28 74 22 80 24C88 26 86 38 83 43" fill="#A7D7E8"/>
+  <path d="M50 44C63 32 81 34 94 46C108 60 112 77 108 98L105 113C100 129 85 134 70 133C49 131 41 120 38 104L35 73C34 60 40 51 50 44Z" fill="#91CEE5"/>
+  <path d="M42 59L40 73" stroke="#CFEAF4" stroke-width="4" stroke-linecap="round"/>
+  <path d="M39 88C26 88 28 99 40 103M107 94C120 97 125 92 128 86" stroke="#91CEE5" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="59" cy="75" rx="9" ry="12" fill="#FFFDF8"/><ellipse cx="84" cy="75" rx="9" ry="12" fill="#FFFDF8"/>
+  <ellipse cx="61" cy="76" rx="3.5" ry="5.5" fill="#25454E"/><ellipse cx="86" cy="76" rx="3.5" ry="5.5" fill="#25454E"/>
+  <path d="M62 94C68 101 78 101 84 93" stroke="#25454E" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M55 58L60 56M82 56L88 58" stroke="#47798A" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M147 125L143 136L154 132M178 125L183 136L194 131" stroke="#DC7B6B" stroke-width="8" stroke-linecap="round"/>
+  <path d="M152 52C140 40 152 33 161 44C160 29 174 30 178 44C187 36 195 43 188 55" fill="#FAA593"/>
+  <path d="M140 62C151 49 179 45 194 59C207 72 210 93 202 113C195 133 182 137 164 134C146 132 135 124 132 107C128 89 129 75 140 62Z" fill="#F49A85"/>
+  <path d="M139 76L137 88" stroke="#FFD7C8" stroke-width="4" stroke-linecap="round"/>
+  <path d="M133 98C123 103 120 93 126 86M201 98C216 103 204 113 198 114" stroke="#F49A85" stroke-width="8" stroke-linecap="round"/>
+  <ellipse cx="151" cy="85" rx="9" ry="12" fill="#FFFDF8"/><ellipse cx="178" cy="84" rx="9" ry="12" fill="#FFFDF8"/>
+  <ellipse cx="149" cy="86" rx="3.5" ry="5.5" fill="#25454E"/><ellipse cx="176" cy="85" rx="3.5" ry="5.5" fill="#25454E"/>
+  <path d="M154 104C161 112 171 112 177 103" stroke="#25454E" stroke-width="2.5" stroke-linecap="round"/>
+  <path d="M145 69L151 67M176 67L182 69" stroke="#AB6259" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="118" cy="24" r="11" fill="#F4D475"/><path d="M216 118L221 124L216 132L211 125Z" fill="#C6B7E5"/>
+</svg>

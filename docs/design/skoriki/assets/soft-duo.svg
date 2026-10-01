@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 330" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">Два Скорика и их ленты времени</title>
+  <desc id="desc">Небесный и коралловый персонажи с добрыми улыбками держат разные по длине ленты. Оба равноправны.</desc>
+  <defs>
+    <linearGradient id="sky" x1="173" y1="95" x2="271" y2="275" gradientUnits="userSpaceOnUse"><stop stop-color="#AADBF0"/><stop offset="1" stop-color="#71BDDA"/></linearGradient>
+    <linearGradient id="peach" x1="383" y1="135" x2="470" y2="281" gradientUnits="userSpaceOnUse"><stop stop-color="#FFA695"/><stop offset="1" stop-color="#EC816E"/></linearGradient>
+    <linearGradient id="sky-ribbon" x1="45" y1="218" x2="480" y2="104" gradientUnits="userSpaceOnUse"><stop stop-color="#7CC2DF"/><stop offset="1" stop-color="#B2DCEE"/></linearGradient>
+  </defs>
+  <ellipse cx="215" cy="299" rx="83" ry="12" fill="#D7CFC1" opacity=".24"/>
+  <ellipse cx="422" cy="299" rx="90" ry="12" fill="#D7CFC1" opacity=".24"/>
+  <!-- Their two ribbons remain distinct, even when they cross. -->
+  <path d="M166 218C129 254 61 247 59 211C57 173 115 159 161 175C224 197 307 123 366 118C424 113 471 154 511 132" stroke="#558EAC" stroke-width="16" stroke-linecap="round" opacity=".16"/>
+  <path d="M166 212C129 248 61 241 59 205C57 167 115 153 161 169C224 191 307 117 366 112C424 107 471 148 511 126" stroke="url(#sky-ribbon)" stroke-width="15" stroke-linecap="round"/>
+  <path d="M165 212C132 239 73 241 70 211" stroke="#E1F3FA" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+  <path d="M445 213C487 212 526 195 528 165C530 136 497 108 462 98" stroke="#C36D61" stroke-width="15" stroke-linecap="round" opacity=".17"/>
+  <path d="M445 208C487 207 526 190 528 160C530 131 497 103 462 93" stroke="#F29A88" stroke-width="14" stroke-linecap="round"/>
+  <path d="M500 187C517 173 518 154 512 143" stroke="#FFE0D6" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+  <!-- Sky: a tall rounded silhouette, soft folded crown, bent arms. -->
+  <path d="M179 258L176 286C175 294 185 298 196 295L207 285" stroke="#73B3CD" stroke-width="14" stroke-linecap="round"/>
+  <path d="M239 260L243 287C244 294 256 297 266 291L274 284" stroke="#73B3CD" stroke-width="14" stroke-linecap="round"/>
+  <path d="M178 88C174 68 183 51 197 58C207 63 205 80 211 82C217 83 218 66 230 67C244 69 241 91 237 103" fill="#A7D7E8"/>
+  <path d="M173 100C188 83 219 81 239 94C263 110 279 142 276 174L270 236C268 261 246 276 217 278C188 280 164 263 160 240L152 181C148 148 153 121 173 100Z" fill="url(#sky)"/>
+  <path d="M167 124C159 144 158 173 162 187" stroke="#CFEAF4" stroke-width="7" stroke-linecap="round" opacity=".6"/>
+  <path d="M263 193L258 237C256 253 244 263 228 267" stroke="#4E9AB9" stroke-width="8" stroke-linecap="round" opacity=".22"/>
+  <path d="M164 185C141 188 141 205 158 218" stroke="#81BED5" stroke-width="15" stroke-linecap="round"/>
+  <path d="M157 213L166 213M156 215L163 222" stroke="#B6DDEB" stroke-width="9" stroke-linecap="round"/>
+  <path d="M267 193C290 201 304 197 317 182" stroke="#88C3D9" stroke-width="15" stroke-linecap="round"/>
+  <path d="M314 184L322 175M315 182L325 183" stroke="#B3DCEB" stroke-width="9" stroke-linecap="round"/>
+  <!-- Shared facial grammar avoids a 'good fast / bad slow' contrast. -->
+  <ellipse cx="190" cy="159" rx="15" ry="19" fill="#FFFDF8"/>
+  <ellipse cx="229" cy="157" rx="15" ry="19" fill="#FFFDF8"/>
+  <ellipse cx="194" cy="160" rx="6" ry="9" fill="#25454E"/>
+  <ellipse cx="233" cy="158" rx="6" ry="9" fill="#25454E"/>
+  <circle cx="196" cy="157" r="2" fill="#FFFDF8"/><circle cx="235" cy="155" r="2" fill="#FFFDF8"/>
+  <path d="M181 131L189 128M226 127L235 129" stroke="#47798A" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="179" cy="185" rx="10" ry="5" fill="#5FAAC6" opacity=".35"/>
+  <ellipse cx="243" cy="183" rx="10" ry="5" fill="#5FAAC6" opacity=".35"/>
+  <path d="M196 187C205 201 221 201 230 185" stroke="#25454E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M205 225C212 229 220 229 227 224" stroke="#E2F4F8" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  <!-- Coral: a broad, folded bean, carrying its own ribbon. -->
+  <path d="M385 266L378 287C375 295 384 299 395 294L404 288" stroke="#DC7B6B" stroke-width="14" stroke-linecap="round"/>
+  <path d="M439 269L445 289C448 295 460 294 470 288" stroke="#DC7B6B" stroke-width="14" stroke-linecap="round"/>
+  <path d="M392 132C372 112 393 100 405 113C407 93 431 91 432 113C446 100 458 112 450 130" fill="#FAA593"/>
+  <path d="M367 143C389 122 436 117 459 139C478 157 480 185 479 212C478 247 463 273 437 282C414 290 382 283 365 263C347 242 343 216 345 190C346 170 353 156 367 143Z" fill="url(#peach)"/>
+  <path d="M364 166C355 183 354 201 357 216" stroke="#FFD7C8" stroke-width="7" stroke-linecap="round" opacity=".65"/>
+  <path d="M465 225C462 248 452 264 435 270" stroke="#D86456" stroke-width="8" stroke-linecap="round" opacity=".2"/>
+  <path d="M353 198C334 205 324 204 317 194" stroke="#EE9380" stroke-width="15" stroke-linecap="round"/>
+  <path d="M319 197L312 187M318 196L308 196" stroke="#FFC0AC" stroke-width="9" stroke-linecap="round"/>
+  <path d="M472 204C488 213 487 228 470 233" stroke="#EB8F7D" stroke-width="15" stroke-linecap="round"/>
+  <path d="M474 231L466 224M473 231L463 233" stroke="#FFC0AC" stroke-width="9" stroke-linecap="round"/>
+  <ellipse cx="387" cy="182" rx="15" ry="19" fill="#FFFDF8"/>
+  <ellipse cx="428" cy="181" rx="15" ry="19" fill="#FFFDF8"/>
+  <ellipse cx="383" cy="183" rx="6" ry="9" fill="#25454E"/>
+  <ellipse cx="424" cy="182" rx="6" ry="9" fill="#25454E"/>
+  <circle cx="385" cy="180" r="2" fill="#FFFDF8"/><circle cx="426" cy="179" r="2" fill="#FFFDF8"/>
+  <path d="M378 155L387 153M424 153L433 154" stroke="#AB6259" stroke-width="4" stroke-linecap="round"/>
+  <ellipse cx="371" cy="207" rx="10" ry="5" fill="#D97466" opacity=".3"/>
+  <ellipse cx="448" cy="207" rx="10" ry="5" fill="#D97466" opacity=".3"/>
+  <path d="M393 211C403 225 418 225 427 211" stroke="#25454E" stroke-width="4" stroke-linecap="round"/>
+  <path d="M400 244C408 247 420 247 428 242" stroke="#FFDECF" stroke-width="4" stroke-linecap="round" opacity=".65"/>
+  <!-- One small orbit and two hand-drawn accents, no clocks or score. -->
+  <circle cx="319" cy="63" r="22" fill="#F4D475"/>
+  <path d="M319 27V20M348 35L353 30M357 64H364" stroke="#D6B85D" stroke-width="3" stroke-linecap="round"/>
+  <path d="M106 99L109 87L115 96L127 100L115 105L111 117L107 105L96 101Z" fill="#C6B7E5"/>
+  <path d="M536 231L541 222L546 231L555 236L544 238L539 248L537 238L527 233Z" fill="#C6B7E5"/>
+  <path d="M302 261C313 255 326 257 332 264" stroke="#B8AED1" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="119" cy="270" r="4" fill="#C5B6E3"/><circle cx="548" cy="105" r="3" fill="#F0CD6D"/>
+</svg>
