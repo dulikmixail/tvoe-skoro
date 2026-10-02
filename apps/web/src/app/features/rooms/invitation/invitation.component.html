@@ -1,0 +1,66 @@
+<section class="narrow-page invitation-page service-panel">
+  @if (loading()) {
+    <div class="loading-state" role="status">
+      <span class="loader"></span>
+      <p>Проверяем приглашение…</p>
+    </div>
+  } @else if (terminal()) {
+    <div class="state-symbol state-mascots" aria-hidden="true">
+      <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+    </div>
+    <p class="eyebrow">ПРИГЛАШЕНИЕ</p>
+    <h1>{{ full() ? 'В комнате уже двое' : 'Эта ссылка недоступна' }}</h1>
+    <p class="lead">
+      {{
+        full()
+          ? 'Второе место занял другой браузер. Попросите отправителя создать новое приглашение.'
+          : 'Ссылка могла истечь. Комната доступна 72 часа; вернуться к своему участию можно только в том же браузере.'
+      }}
+    </p>
+    <a class="button primary" routerLink="/">На главную <span aria-hidden="true">↗</span></a>
+  } @else if (invitation(); as invite) {
+    <div class="state-symbol state-mascots" aria-hidden="true">
+      <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+    </div>
+    <p class="eyebrow">ПРИГЛАШЕНИЕ ДЛЯ ДВОИХ</p>
+    <h1>Узнаем, что для вас <span class="hero-highlight">«скоро»?</span></h1>
+    <p class="lead">
+      Кто-то хочет чуть лучше понимать ваше время. Ответьте на пять вопросов — и сравните, что вы
+      имеете в виду.
+    </p>
+    <div class="info-card">
+      <div>
+        <span class="info-icon" aria-hidden="true">◷</span>
+        <p>
+          <strong>В своём темпе</strong
+          ><span>Около 3 минут. Быть онлайн одновременно не нужно.</span>
+        </p>
+      </div>
+      <div>
+        <span class="info-icon" aria-hidden="true">◈</span>
+        <p>
+          <strong>Сначала каждый за себя</strong
+          ><span>Чужие ответы появятся, когда вы оба закончите.</span>
+        </p>
+      </div>
+    </div>
+    <p class="expires-line">
+      Комната доступна до {{ invite.expiresAt | date: 'd MMMM, HH:mm' : '' : 'ru' }}
+    </p>
+    <button type="button" class="button primary full-width" (click)="join()" [disabled]="busy()">
+      {{ busy() ? 'Присоединяемся…' : 'Присоединиться' }} <span aria-hidden="true">↗</span>
+    </button>
+    <p class="privacy-note">
+      Откройте ссылку в браузере, которым будете пользоваться дальше. После смены устройства или
+      удаления cookies восстановить доступ не получится.
+    </p>
+  }
+  @if (error() && !terminal()) {
+    <div class="notice error" role="alert">
+      <p>{{ error() }}</p>
+      @if (!invitation()) {
+        <button class="text-button" type="button" (click)="load()">Повторить проверку</button>
+      }
+    </div>
+  }
+</section>

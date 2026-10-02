@@ -1,8 +1,16 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const answers = [[10, 20], [5, 10], [30, 60], [5, 15], [3, 10]];
+const answers = [
+  [10, 20],
+  [5, 10],
+  [30, 60],
+  [5, 15],
+  [3, 10],
+];
 
-async function createRoom(page: Page): Promise<{ roomUrl: string; sessionId: string; draftKey: string }> {
+async function createRoom(
+  page: Page,
+): Promise<{ roomUrl: string; sessionId: string; draftKey: string }> {
   await page.goto('/');
   await page.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
   await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
@@ -15,12 +23,17 @@ async function reviewAnswers(page: Page): Promise<void> {
   for (let index = 0; index < answers.length; index++) {
     await page.getByLabel('От', { exact: true }).fill(String(answers[index][0]));
     await page.getByLabel('До', { exact: true }).fill(String(answers[index][1]));
-    await page.getByRole('button', { name: index === 4 ? 'Проверить ответы' : 'Далее', exact: true }).click();
+    await page
+      .getByRole('button', { name: index === 4 ? 'Проверить ответы' : 'Далее', exact: true })
+      .click();
   }
   await expect(page.getByRole('heading', { name: 'Всё так?', exact: true })).toBeVisible();
 }
 
-test('offline edits survive closing the tab and reopening the saved room', async ({ page, context }) => {
+test('offline edits survive closing the tab and reopening the saved room', async ({
+  page,
+  context,
+}) => {
   const { roomUrl } = await createRoom(page);
   await context.setOffline(true);
   await expect(page.getByText('Сейчас нет сети.', { exact: false })).toBeVisible();
@@ -41,15 +54,17 @@ test('offline edits survive closing the tab and reopening the saved room', async
   await expect(reopened.getByLabel('До', { exact: true })).toHaveValue('21');
 });
 
-test('a lost submit response preserves the draft until the server confirms the saved answers', async ({ page }) => {
+test('a lost submit response preserves the draft until the server confirms the saved answers', async ({
+  page,
+}) => {
   const { sessionId, draftKey } = await createRoom(page);
   await reviewAnswers(page);
-  const draftBefore = await page.evaluate(key => localStorage.getItem(key), draftKey);
+  const draftBefore = await page.evaluate((key) => localStorage.getItem(key), draftKey);
   expect(draftBefore).not.toBeNull();
   const stateUrl = `**/api/sessions/${sessionId}`;
   let submitRequests = 0;
-  await page.route(stateUrl, route => route.abort('failed'));
-  await page.route(`**/api/sessions/${sessionId}/submit`, async route => {
+  await page.route(stateUrl, (route) => route.abort('failed'));
+  await page.route(`**/api/sessions/${sessionId}/submit`, async (route) => {
     submitRequests++;
     // Commit to the real API, then lose only the response seen by the browser.
     const committed = await route.fetch();
@@ -58,20 +73,31 @@ test('a lost submit response preserves the draft until the server confirms the s
   });
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Проверить отправку', exact: true })).toBeEnabled();
-  await expect(page.getByRole('button', { name: 'Проверяем отправку…', exact: true })).toBeDisabled();
-  await expect(page.getByRole('heading', { name: 'Ваше время сохранено', exact: true })).toHaveCount(0);
-  expect(await page.evaluate(key => localStorage.getItem(key), draftKey)).toBe(draftBefore);
+  await expect(
+    page.getByRole('button', { name: 'Проверяем отправку…', exact: true }),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+  ).toHaveCount(0);
+  expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBe(draftBefore);
 
   await page.unroute(stateUrl);
   await page.getByRole('button', { name: 'Проверить отправку', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ваше время сохранено', exact: true })).toBeVisible();
-  await expect(page.getByText('Отправка подтверждена. Ваши ответы сохранены.', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText('Отправка подтверждена. Ваши ответы сохранены.', { exact: true }),
+  ).toBeVisible();
   await expect(page.locator('.own-answers .answer-summary').first()).toContainText('10–20 мин');
-  expect(await page.evaluate(key => localStorage.getItem(key), draftKey)).toBeNull();
+  expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBeNull();
   expect(submitRequests).toBe(1);
 });
 
-test('another tab accepts server answers and locks its stale editor after submission', async ({ page, context }) => {
+test('another tab accepts server answers and locks its stale editor after submission', async ({
+  page,
+  context,
+}) => {
   const { roomUrl, draftKey } = await createRoom(page);
   const second = await context.newPage();
   await second.goto(roomUrl);
@@ -79,27 +105,45 @@ test('another tab accepts server answers and locks its stale editor after submis
   await second.getByLabel('До', { exact: true }).fill('90');
   await reviewAnswers(page);
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ваше время сохранено', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+  ).toBeVisible();
 
   await second.bringToFront();
-  await expect(second.getByRole('heading', { name: 'Ваше время сохранено', exact: true })).toBeVisible();
-  await expect(second.getByText('Ответы отправлены из другой вкладки. Показываем сохранённую версию.', { exact: true })).toBeVisible();
+  await expect(
+    second.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+  ).toBeVisible();
+  await expect(
+    second.getByText('Ответы отправлены из другой вкладки. Показываем сохранённую версию.', {
+      exact: true,
+    }),
+  ).toBeVisible();
   await expect(second.getByLabel('От', { exact: true })).toHaveCount(0);
   await expect(second.locator('.own-answers .answer-summary').first()).toContainText('10–20 мин');
-  expect(await second.evaluate(key => localStorage.getItem(key), draftKey)).toBeNull();
+  expect(await second.evaluate((key) => localStorage.getItem(key), draftKey)).toBeNull();
 });
 
-test('blocked local storage explains the limitation while allowing completion on the open page', async ({ page }) => {
+test('blocked local storage explains the limitation while allowing completion on the open page', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'localStorage', {
-      get() { throw new DOMException('Storage is blocked', 'SecurityError'); },
+      get() {
+        throw new DOMException('Storage is blocked', 'SecurityError');
+      },
     });
   });
   await createRoom(page);
-  await expect(page.getByText('Браузер не разрешает локальное сохранение.', { exact: false })).toBeVisible();
+  await expect(
+    page.getByText('Браузер не разрешает локальное сохранение.', { exact: false }),
+  ).toBeVisible();
   await reviewAnswers(page);
-  await expect(page.getByText('Черновик хранится только на открытой странице', { exact: true })).toBeVisible();
+  await expect(
+    page.getByText('Черновик хранится только на открытой странице', { exact: true }),
+  ).toBeVisible();
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ваше время сохранено', exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+  ).toBeVisible();
   await expect(page.locator('.own-answers .answer-summary')).toHaveCount(5);
 });

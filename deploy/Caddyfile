@@ -1,3 +1,16 @@
+{
+    # Proxy errors also include request URLs by default, even without access logs.
+    log default {
+        format filter {
+            wrap json
+            fields {
+                request delete
+                resp_headers delete
+            }
+        }
+    }
+}
+
 {$DOMAIN} {
     # Access logging intentionally disabled: invitation URLs are credentials.
     reverse_proxy app:3000

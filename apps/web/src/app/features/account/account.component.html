@@ -1,0 +1,106 @@
+<section class="account-page">
+  <a class="back-link" routerLink="/">← На главную</a>
+  <p class="eyebrow">ТВОЁ МЕСТО В КЛУБЕ СКОРО</p>
+  <h1>Мои <span class="hero-highlight">ответы.</span></h1>
+  @if ((!accounts.known() && !error()) || loading()) {
+    <div class="loading-state" role="status">
+      <span class="loader"></span>
+      <p>Открываем личные ответы…</p>
+    </div>
+  } @else if (accounts.account(); as account) {
+    <div class="account-toolbar">
+      <p class="account-email">{{ account.email }}</p>
+      <button type="button" class="text-button" (click)="logout()" [disabled]="busy()">
+        {{ busy() && !confirmDelete() ? 'Выходим…' : 'Выйти' }}
+      </button>
+    </div>
+    <p class="lead">
+      Здесь только твои ответы, которые ты сам решил сохранить. Они доступны с любого устройства
+      после входа.
+    </p>
+    @if (entries().length) {
+      <div class="archive-list">
+        @for (entry of entries(); track entry.id) {
+          <a class="archive-card" [routerLink]="['/account/answers', entry.id]"
+            ><span class="archive-mark" aria-hidden="true">◷</span>
+            <div>
+              <h2>Моё «скоро»</h2>
+              <p>Раунд {{ entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
+              <span class="small muted">5 личных ответов</span>
+            </div>
+            <span aria-hidden="true">↗</span></a
+          >
+        }
+      </div>
+    } @else if (!error()) {
+      <div class="account-empty">
+        <img src="assets/skoriki/club-pair.svg" alt="" aria-hidden="true" />
+        <h2>У твоего времени<br />ещё всё впереди.</h2>
+        <p>
+          После общего результата можно отдельно сохранить свои пять ответов. Вход сам по себе не
+          добавляет комнаты в этот раздел.
+        </p>
+        <a routerLink="/" class="button primary"
+          >Пригласить друга <span aria-hidden="true">↗</span></a
+        >
+      </div>
+    }
+    <p class="privacy-note">
+      Личные записи хранятся до твоего удаления. Общая комната, сравнение и ответы другого участника
+      доступны только 72 часа после создания комнаты.
+    </p>
+    <section class="account-deletion">
+      <h2>Твои данные — твоё решение</h2>
+      @if (confirmDelete()) {
+        <div class="delete-confirmation" role="group" aria-label="Подтверждение удаления аккаунта">
+          <p>
+            <strong>Удалить аккаунт и все личные ответы?</strong> Все устройства выйдут из аккаунта.
+            Гостевые ответы в общей комнате останутся до прежнего окончания её 72 часов.
+          </p>
+          <div class="account-actions">
+            <button
+              type="button"
+              class="button danger"
+              (click)="deleteAccount()"
+              [disabled]="busy()"
+            >
+              {{ busy() ? 'Удаляем…' : 'Да, удалить аккаунт' }}</button
+            ><button
+              type="button"
+              class="button secondary"
+              (click)="confirmDelete.set(false)"
+              [disabled]="busy()"
+            >
+              Оставить аккаунт
+            </button>
+          </div>
+        </div>
+      } @else {
+        <button
+          type="button"
+          class="text-button danger-link"
+          (click)="confirmDelete.set(true)"
+          [disabled]="busy()"
+        >
+          Удалить аккаунт и мои личные ответы
+        </button>
+      }
+    </section>
+  } @else {
+    <div class="account-empty">
+      <h2>Войди, чтобы открыть<br />свои ответы.</h2>
+      <p>Новый и существующий аккаунт входят одинаково: по коду на email.</p>
+      <a routerLink="/login" [queryParams]="{ returnTo: '/account' }" class="button primary"
+        >Войти по email <span aria-hidden="true">↗</span></a
+      >
+    </div>
+  }
+  @if (error()) {
+    <div class="notice error" role="alert">
+      <p>{{ error() }}</p>
+      @if (!busy()) {
+        <button type="button" class="text-button" (click)="retry()">Повторить проверку</button>
+      }
+    </div>
+  }
+</section>

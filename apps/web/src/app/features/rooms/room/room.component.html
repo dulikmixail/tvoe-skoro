@@ -1,0 +1,423 @@
+@if (room.loading()) {
+  <div class="loading-state service-panel" role="status">
+    <span class="loader"></span>
+    <p>Открываем вашу комнату…</p>
+  </div>
+} @else if (room.terminal()) {
+  <section class="narrow-page service-panel">
+    <div class="state-symbol state-mascots" aria-hidden="true">
+      <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+    </div>
+    <p class="eyebrow">У КАЖДОЙ КОМНАТЫ СВОЁ ВРЕМЯ</p>
+    <h1>{{ room.expired() ? 'Время комнаты истекло' : 'Комната недоступна' }}</h1>
+    <p class="lead">
+      {{
+        room.expired()
+          ? 'С момента создания прошло 72 часа. Можно создать новую комнату и начать ещё один разговор.'
+          : 'Открой раунд в браузере, где отвечал. Если раньше сохранял эти ответы в аккаунт, войди в него: это вернёт доступ до окончания срока комнаты.'
+      }}
+    </p>
+    <a routerLink="/" class="button primary">На главную <span aria-hidden="true">↗</span></a>
+    @if (!room.expired()) {
+      <a
+        routerLink="/login"
+        [queryParams]="{ returnTo: '/s/' + id }"
+        class="button secondary room-login-link"
+        >Войти по email</a
+      >
+    }
+  </section>
+} @else {
+  @if (room.offline()) {
+    <div class="notice offline-notice" role="status">
+      Сейчас нет сети. Вы можете заполнять черновик; для отправки понадобится подключение.
+    </div>
+  }
+  @if (room.notice()) {
+    <p class="notice success" role="status">{{ room.notice() }}</p>
+  }
+  @if (room.error()) {
+    <div class="notice error" role="alert">
+      <p>{{ room.error() }}</p>
+      <button
+        type="button"
+        class="text-button"
+        [disabled]="room.checking() || room.busy() || room.rateLimited()"
+        (click)="room.uncertain() ? room.reconcile() : room.refresh()"
+      >
+        {{
+          room.checking()
+            ? 'Проверяем…'
+            : room.uncertain()
+              ? 'Проверить отправку'
+              : 'Повторить проверку'
+        }}
+      </button>
+    </div>
+  }
+  @if (room.state(); as session) {
+    @if (room.results(); as result) {
+      <section class="results-page">
+        <div class="results-intro">
+          <div class="results-heading-copy">
+            <p class="eyebrow">ВАШЕ ВРЕМЯ РЯДОМ</p>
+            <h1>Теперь <span class="hero-highlight">понятнее.</span></h1>
+            <p class="lead">
+              Одни и те же слова могут означать разное.<br />Вот как это получилось у вас двоих.
+            </p>
+            <div class="results-legend">
+              <span><i class="legend-dot you-dot"></i> Вы</span
+              ><span><i class="legend-dot partner-dot"></i> Другой участник</span>
+            </div>
+          </div>
+          <div class="results-mascots" aria-hidden="true">
+            <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+          </div>
+        </div>
+        <div class="results-grid">
+          @for (comparison of result.comparisons; track comparison.questionId; let i = $index) {
+            @if (comparisonQuestion(comparison.questionId); as question) {
+              <article
+                class="comparison-card"
+                [class.featured]="featuredComparison()?.questionId === comparison.questionId"
+              >
+                <div class="comparison-heading">
+                  <span class="question-number">0{{ i + 1 }}</span
+                  ><span
+                    class="relation-tag"
+                    [class.disjoint]="comparison.relation === 'disjoint'"
+                    >{{ relationLabel(comparison) }}</span
+                  >
+                </div>
+                <div class="comparison-inner">
+                  <div class="comparison-ranges">
+                    <h2>{{ phrase(question.id) }}</h2>
+                    <p class="comparison-context">{{ question.context }} {{ question.text }}</p>
+                    <div class="range-row">
+                      <div class="range-label">
+                        <span><i class="legend-dot you-dot"></i> Вы</span
+                        ><strong>{{ format(comparison.yourRange) }}</strong>
+                      </div>
+                      <div class="range-track" aria-hidden="true">
+                        <span
+                          class="range-fill you-fill"
+                          [style.left.%]="barLeft(comparison.yourRange, question)"
+                          [style.width.%]="barWidth(comparison.yourRange, question)"
+                        ></span>
+                      </div>
+                    </div>
+                    <div class="range-row">
+                      <div class="range-label">
+                        <span><i class="legend-dot partner-dot"></i> Другой участник</span
+                        ><strong>{{ format(comparison.partnerRange) }}</strong>
+                      </div>
+                      <div class="range-track" aria-hidden="true">
+                        <span
+                          class="range-fill partner-fill"
+                          [style.left.%]="barLeft(comparison.partnerRange, question)"
+                          [style.width.%]="barWidth(comparison.partnerRange, question)"
+                        ></span>
+                      </div>
+                    </div>
+                    <div class="scale-labels" aria-hidden="true">
+                      <span>{{ question.minMinutes }} мин</span
+                      ><span>{{ question.maxMinutes }} мин</span>
+                    </div>
+                    <p class="intersection-text">
+                      @if (comparison.intersection) {
+                        {{
+                          comparison.intersection.minMinutes === comparison.intersection.maxMinutes
+                            ? 'Общая точка'
+                            : 'Общий участок'
+                        }}: <strong>{{ format(comparison.intersection) }}</strong>
+                      } @else {
+                        Здесь вы понимаете время по-разному.
+                      }
+                    </p>
+                  </div>
+                  @if (featuredComparison()?.questionId === comparison.questionId) {
+                    <aside class="comparison-insight result-discovery">
+                      <p class="eyebrow">МАЛЕНЬКОЕ ОТКРЫТИЕ</p>
+                      <h3>{{ discoveryTitle(comparison) }}</h3>
+                      <p>{{ comparisonObservation(comparison) }}</p>
+                      <p class="small muted">Ни один ответ не «правильнее» другого.</p>
+                    </aside>
+                  }
+                </div>
+              </article>
+            }
+          }
+        </div>
+        <aside class="discussion-card">
+          <span class="discussion-mark" aria-hidden="true">“</span>
+          <div>
+            <h2>Что вас удивило?</h2>
+            <p>
+              Можно начать с этого вопроса в вашем мессенджере. Общий участок показывает совпадение
+              ответов, но ещё не означает договорённость.
+            </p>
+          </div>
+        </aside>
+        <aside class="save-result-card">
+          <div>
+            <p class="eyebrow">ТВОЁ ВРЕМЯ МОЖНО ВЗЯТЬ С СОБОЙ</p>
+            <h2>Оставим своё «скоро»?</h2>
+            <p>
+              Сохрани только свои пять ответов в личном разделе и открывай их с любого устройства.
+              Регистрация — по желанию; сравнение уже целиком перед тобой.
+            </p>
+          </div>
+          <a class="button primary" [routerLink]="['/save', session.sessionId]"
+            >Сохранить мои ответы <span aria-hidden="true">↗</span></a
+          >
+        </aside>
+        <p class="privacy-note">
+          Общее сравнение доступно до {{ session.expiresAt | date: 'd MMMM, HH:mm' : '' : 'ru' }}.
+          Аккаунт не продлевает этот срок. Здесь нет оценки совместимости и правильного значения
+          слова.
+        </p>
+        <a class="text-button" routerLink="/">← На главную</a>
+      </section>
+    } @else {
+      <div class="room-layout">
+        <aside class="room-sidebar">
+          <a class="back-link" routerLink="/">← На главную</a>
+          <p class="eyebrow">ВАША КОМНАТА</p>
+          <h2>У каждого<br />своё <span class="hero-highlight">«скоро».</span></h2>
+          <div class="room-mascots" aria-hidden="true">
+            <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+          </div>
+          <p class="companion-caption companion-speech">
+            Переводим с вашего<br />«скоро» на минуты.
+          </p>
+          <div class="room-expiry">
+            <span aria-hidden="true">◷</span>
+            <p>
+              Доступна до<br /><strong>{{
+                session.expiresAt | date: 'd MMMM, HH:mm' : '' : 'ru'
+              }}</strong>
+            </p>
+          </div>
+          @if (session.inviteUrl) {
+            <div class="share-card">
+              <h3>Пригласите другого участника</h3>
+              <p>Отправьте ссылку лично. Отвечать можно уже сейчас.</p>
+              <input
+                #inviteLink
+                class="invite-input"
+                aria-label="Ссылка приглашения"
+                [value]="session.inviteUrl"
+                readonly
+                (click)="inviteLink.select()"
+              />
+              <button type="button" class="button secondary compact" (click)="copy(inviteLink)">
+                Скопировать ссылку <span aria-hidden="true">↗</span>
+              </button>
+              <p class="copy-message" role="status">{{ copyMessage() }}</p>
+            </div>
+          }
+        </aside>
+        <section class="room-main">
+          @if (session.self.status === 'submitted') {
+            <div class="waiting-panel">
+              <div class="waiting-icon state-mascots" aria-hidden="true">
+                <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+              </div>
+              <p class="eyebrow">ВАША ЧАСТЬ ГОТОВА</p>
+              <h1>Ваше время сохранено</h1>
+              <p class="lead">
+                Осталось дождаться другого участника. Когда вы оба закончите, здесь появится
+                сравнение.
+              </p>
+              <div class="partner-status">
+                <span class="status-circle" aria-hidden="true"></span>
+                <div>
+                  <strong>Другой участник</strong><span>{{ partnerLabel() }}</span>
+                </div>
+                @if (room.checking()) {
+                  <span class="small-loader" aria-label="Проверяем статус"></span>
+                }
+              </div>
+              <p class="muted small">
+                Можно закрыть вкладку и вернуться позже в этом же браузере. Пока вы здесь, статус
+                обновляется автоматически.
+              </p>
+            </div>
+            <section class="own-answers">
+              <h2>Ваши ответы</h2>
+              @for (question of session.questions; track question.id; let i = $index) {
+                <div class="answer-summary">
+                  <span class="answer-number">0{{ i + 1 }}</span
+                  ><span>{{ phrase(question.id) }}</span
+                  ><strong>{{ savedAnswer(question.id) }}</strong>
+                </div>
+              }
+            </section>
+          } @else if (editor.review()) {
+            <section class="review-panel">
+              <p class="eyebrow">ПОСЛЕДНИЙ ВЗГЛЯД</p>
+              <h1>Всё так?</h1>
+              <p class="lead">
+                Это ваше понимание привычных слов. Проверьте ответы перед отправкой.
+              </p>
+              <div class="review-list">
+                @for (item of editor.allAnswers(); track item.question.id; let i = $index) {
+                  <div class="review-answer">
+                    <span class="answer-number">0{{ i + 1 }}</span>
+                    <div>
+                      <h2>{{ phrase(item.question.id) }}</h2>
+                      <strong>{{ draftRange(item.answer) }}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      class="text-button"
+                      (click)="editor.edit(i)"
+                      [disabled]="room.busy() || room.uncertain()"
+                      [attr.aria-label]="'Изменить ответ ' + (i + 1)"
+                    >
+                      Изменить
+                    </button>
+                  </div>
+                }
+              </div>
+              <div class="final-warning">
+                <span aria-hidden="true">↗</span>
+                <p>
+                  <strong>После отправки ответы изменить нельзя.</strong><br />Сравнение откроется,
+                  когда вы оба закончите.
+                </p>
+              </div>
+              <button
+                type="button"
+                class="button primary full-width"
+                (click)="submit()"
+                [disabled]="
+                  room.busy() ||
+                  room.checking() ||
+                  room.uncertain() ||
+                  room.offline() ||
+                  room.rateLimited()
+                "
+              >
+                {{
+                  room.busy()
+                    ? 'Отправляем ответы…'
+                    : room.uncertain()
+                      ? 'Проверяем отправку…'
+                      : 'Отправить ответы'
+                }}
+                <span aria-hidden="true">↗</span>
+              </button>
+              <p class="save-note">
+                {{
+                  storage.unavailable()
+                    ? 'Черновик хранится только на открытой странице'
+                    : 'Черновик сохранён в этом браузере'
+                }}
+              </p>
+            </section>
+          } @else if (editor.current(); as question) {
+            <section class="question-panel">
+              <div class="question-progress">
+                <span
+                  >Вопрос
+                  <strong>{{ editor.index() + 1 }} из {{ session.questions.length }}</strong></span
+                ><span>{{ editor.completedCount() }} заполнено</span>
+              </div>
+              <div class="progress-segments" aria-hidden="true">
+                @for (item of session.questions; track item.id; let i = $index) {
+                  <span
+                    [class.active]="i === editor.index()"
+                    [class.complete]="i < editor.index()"
+                  ></span>
+                }
+              </div>
+              <div class="question-sheet">
+                <p class="eyebrow question-eyebrow">ПРЕДСТАВЬТЕ СИТУАЦИЮ</p>
+                <p class="question-context">{{ question.context }}</p>
+                <h1>{{ phrase(question.id) }}</h1>
+                <h2 class="question-text">{{ question.text }}</h2>
+                <form [formGroup]="editor.form" (ngSubmit)="editor.next()" novalidate>
+                  <fieldset [disabled]="room.busy() || room.uncertain()">
+                    <legend class="sr-only">Ваш диапазон в минутах</legend>
+                    <div class="range-fields">
+                      <div class="number-field">
+                        <label for="range-min">От</label>
+                        <div class="number-input">
+                          <input
+                            id="range-min"
+                            type="number"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            formControlName="minMinutes"
+                            [min]="question.minMinutes"
+                            [max]="question.maxMinutes"
+                            [step]="question.step"
+                            placeholder="—"
+                            aria-describedby="range-help range-error"
+                            [attr.aria-invalid]="editor.attempted() && editor.form.invalid"
+                          /><span aria-hidden="true">мин</span>
+                        </div>
+                      </div>
+                      <span class="range-dash" aria-hidden="true">—</span>
+                      <div class="number-field">
+                        <label for="range-max">До</label>
+                        <div class="number-input">
+                          <input
+                            id="range-max"
+                            type="number"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            formControlName="maxMinutes"
+                            [min]="question.minMinutes"
+                            [max]="question.maxMinutes"
+                            [step]="question.step"
+                            placeholder="—"
+                            aria-describedby="range-help range-error"
+                            [attr.aria-invalid]="editor.attempted() && editor.form.invalid"
+                          /><span aria-hidden="true">мин</span>
+                        </div>
+                      </div>
+                    </div>
+                    <p id="range-help" class="input-help">
+                      От {{ question.minMinutes }} до {{ question.maxMinutes }} минут · шаг
+                      {{ question.step }} мин<br />Для точного числа укажите одинаковые значения.
+                    </p>
+                    <p id="range-error" class="field-error" aria-live="polite">
+                      {{ editor.attempted() ? editor.fieldError() : '' }}
+                    </p>
+                    <div class="question-actions">
+                      <button
+                        type="button"
+                        class="button secondary"
+                        (click)="editor.back()"
+                        [disabled]="editor.index() === 0"
+                      >
+                        ← Назад</button
+                      ><button type="submit" class="button primary">
+                        {{
+                          editor.index() === session.questions.length - 1
+                            ? 'Проверить ответы'
+                            : 'Далее'
+                        }}
+                        <span aria-hidden="true">→</span>
+                      </button>
+                    </div>
+                  </fieldset>
+                </form>
+                <p class="save-note">
+                  <span aria-hidden="true">{{ storage.unavailable() ? '!' : '✓' }}</span>
+                  {{
+                    storage.unavailable()
+                      ? 'Черновик хранится только на открытой странице'
+                      : 'Ответы сохраняются в этом браузере'
+                  }}
+                </p>
+              </div>
+            </section>
+          }
+        </section>
+      </div>
+    }
+  }
+}

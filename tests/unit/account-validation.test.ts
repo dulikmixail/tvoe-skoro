@@ -11,26 +11,57 @@ import {
 
 describe('account input boundaries', () => {
   it('normalizes a single email without dropping plus addressing', () => {
-    assert.deepEqual(validateEmailRequest({ email: '  Test.User+soon@Example.COM  ' }), { email: 'test.user+soon@example.com' });
+    assert.deepEqual(validateEmailRequest({ email: '  Test.User+soon@Example.COM  ' }), {
+      email: 'test.user+soon@example.com',
+    });
   });
 
   it('rejects invalid recipients, header injection and oversized addresses', () => {
-    for (const email of ['', 'a', 'a@localhost', 'a@@example.com', '.a@example.com', 'a.@example.com',
-      'a..b@example.com', 'a@example..com', 'a@-example.com', 'a@example-.com', 'a@example.com,other@example.com',
-      'a@example.com\r\nBcc: other@example.com', 'a'.repeat(65) + '@example.com', 'я@example.com',
-      'a@' + 'b'.repeat(250) + '.com', 'a@' + 'b'.repeat(64) + '.com']) {
+    for (const email of [
+      '',
+      'a',
+      'a@localhost',
+      'a@@example.com',
+      '.a@example.com',
+      'a.@example.com',
+      'a..b@example.com',
+      'a@example..com',
+      'a@-example.com',
+      'a@example-.com',
+      'a@example.com,other@example.com',
+      'a@example.com\r\nBcc: other@example.com',
+      'a'.repeat(65) + '@example.com',
+      'я@example.com',
+      'a@' + 'b'.repeat(250) + '.com',
+      'a@' + 'b'.repeat(64) + '.com',
+    ]) {
       assert.throws(() => validateEmailRequest({ email }), ValidationError);
     }
   });
 
   it('requires exactly six code digits and an opaque challenge id', () => {
     const challengeId = randomUUID();
-    assert.deepEqual(validateCodeRequest({ challengeId, code: '000123' }), { challengeId, code: '000123' });
-    for (const code of ['12345', '1234567', '123 456', ' 123456', '123456 ', 'abcdef', 123456, null]) {
+    assert.deepEqual(validateCodeRequest({ challengeId, code: '000123' }), {
+      challengeId,
+      code: '000123',
+    });
+    for (const code of [
+      '12345',
+      '1234567',
+      '123 456',
+      ' 123456',
+      '123456 ',
+      'abcdef',
+      123456,
+      null,
+    ]) {
       assert.throws(() => validateCodeRequest({ challengeId, code }), ValidationError);
     }
     for (const invalidId of ['', 'known@example.com', 'not-an-id', 42, null]) {
-      assert.throws(() => validateCodeRequest({ challengeId: invalidId, code: '123456' }), ValidationError);
+      assert.throws(
+        () => validateCodeRequest({ challengeId: invalidId, code: '123456' }),
+        ValidationError,
+      );
     }
   });
 
@@ -54,7 +85,8 @@ describe('account input boundaries', () => {
     ];
     for (const { validate, valid } of examples) {
       assert.throws(() => validate({ ...valid, accountId: randomUUID() }), ValidationError);
-      for (const body of [null, [], 'text', 3, undefined]) assert.throws(() => validate(body), ValidationError);
+      for (const body of [null, [], 'text', 3, undefined])
+        assert.throws(() => validate(body), ValidationError);
     }
   });
 });

@@ -26,10 +26,10 @@
 
 ```sh
 node --import tsx docs/design/registration/build-preview.mjs
-python3 /Users/dulik/.codex/plugins/cache/openai-bundled/visualize/1.0.45/skills/visualize/scripts/render.py "$PWD/docs/design/registration/registration-flow.html" "$PWD/docs/design/registration/index.html" --force
+python3 "$SOON_VISUALIZE_SKILL_DIR/scripts/render.py" "$PWD/docs/design/registration/registration-flow.html" "$PWD/docs/design/registration/index.html" --force
 ```
 
-Вторая команда использует установленный навык `visualize`; путь относится к текущей машине. Сгенерированные файлы вручную не править.
+Для второй команды задайте `SOON_VISUALIZE_SKILL_DIR` как путь к каталогу установленного навыка `visualize` в своём окружении. Сгенерированные файлы вручную не править.
 
 ## Проверка
 

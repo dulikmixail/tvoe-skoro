@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+.local/
+test-results/
+playwright-report/
+coverage/
+docs/design/
+package-lock.json
+*.md
+*.svg
+.env*

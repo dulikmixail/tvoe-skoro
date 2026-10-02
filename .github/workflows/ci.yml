@@ -1,0 +1,56 @@
+name: Project checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17.11-alpine
+        env:
+          POSTGRES_USER: soon
+          POSTGRES_PASSWORD: isolated-ci-only
+          POSTGRES_DB: soon_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U soon -d soon_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      mail:
+        image: axllent/mailpit:v1.31.3
+        ports:
+          - 11025:1025
+          - 18025:8025
+    env:
+      TEST_DATABASE_URL: postgresql://soon:isolated-ci-only@127.0.0.1:55432/soon_test
+      TEST_MAILPIT_URL: http://127.0.0.1:18025
+      TEST_SMTP_PORT: 11025
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run check
+      - run: npm run test:integration
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e:isolated
+      - run: npm run test:ops

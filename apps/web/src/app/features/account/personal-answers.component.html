@@ -1,0 +1,86 @@
+<section class="account-page personal-detail">
+  <a class="back-link" routerLink="/account">← Все мои ответы</a>
+  @if ((!accounts.known() && !error()) || loading()) {
+    <div class="loading-state" role="status">
+      <span class="loader"></span>
+      <p>Открываем твой раунд…</p>
+    </div>
+  } @else if (!accounts.account()) {
+    <h1>Твои ответы —<br />в твоём аккаунте.</h1>
+    <p class="lead">Войди по email, чтобы открыть личные записи.</p>
+    <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: '/account' }"
+      >Войти по email</a
+    >
+  } @else if (entry(); as saved) {
+    <p class="eyebrow">ПЯТЬ ЛИЧНЫХ ОЩУЩЕНИЙ ВРЕМЕНИ</p>
+    <h1>Моё <span class="hero-highlight">«скоро».</span></h1>
+    <p class="lead">Раунд {{ saved.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}.</p>
+    <p class="small muted">Сохранено {{ saved.savedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
+    <div class="personal-answer-list detail-answer-list">
+      @for (question of saved.questions; track question.id; let i = $index) {
+        <article class="personal-answer-row">
+          <span class="answer-number">0{{ i + 1 }}</span>
+          <div>
+            <h2>{{ phrase(question.id) }}</h2>
+            <p>{{ question.context }}</p>
+            <p>{{ question.text }}</p>
+          </div>
+          <strong>{{ answer(question.id) }}</strong>
+        </article>
+      }
+    </div>
+    @if (roomActive()) {
+      <a class="button secondary" [routerLink]="['/s', saved.sourceSessionId]"
+        >Открыть общее сравнение <span aria-hidden="true">↗</span></a
+      >
+      <p class="privacy-note">
+        Общая комната доступна до {{ saved.roomExpiresAt | date: 'd MMMM, HH:mm' : '' : 'ru' }}. В
+        личной записи сохранены только твои ответы.
+      </p>
+    } @else {
+      <p class="privacy-note">
+        Срок общей комнаты уже закончился. Твои личные ответы остаются здесь до удаления. Ответов
+        другого участника и сравнения в этой записи нет.
+      </p>
+    }
+    <section class="account-deletion">
+      @if (confirmDelete()) {
+        <div
+          class="delete-confirmation"
+          role="group"
+          aria-label="Подтверждение удаления личной записи"
+        >
+          <h2>Удалить эти пять ответов?</h2>
+          <p>
+            Запись исчезнет из аккаунта. Общая гостевая комната останется до прежнего окончания её
+            срока. Повторно сохранить эту запись из той же комнаты нельзя.
+          </p>
+          <div class="account-actions">
+            <button type="button" class="button danger" (click)="remove()" [disabled]="busy()">
+              {{ busy() ? 'Удаляем…' : 'Да, удалить запись' }}</button
+            ><button
+              type="button"
+              class="button secondary"
+              (click)="confirmDelete.set(false)"
+              [disabled]="busy()"
+            >
+              Оставить ответы
+            </button>
+          </div>
+        </div>
+      } @else {
+        <button type="button" class="text-button danger-link" (click)="confirmDelete.set(true)">
+          Удалить эту личную запись
+        </button>
+      }
+    </section>
+  }
+  @if (error()) {
+    <div class="notice error" role="alert">
+      <p>{{ error() }}</p>
+      <button type="button" class="text-button" (click)="retry()" [disabled]="busy()">
+        Повторить проверку
+      </button>
+    </div>
+  }
+</section>

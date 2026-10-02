@@ -10,17 +10,61 @@ export interface Question {
 }
 
 export const QUESTIONS: readonly Question[] = [
-  { id: 'call_soon', context: 'Вы переписываетесь вечером, вопрос несрочный. Человек пишет: «Скоро перезвоню».', text: 'Через сколько минут ты ожидаешь звонка?', minMinutes: 0, maxMinutes: 180, step: 1 },
-  { id: 'late_a_little', context: 'Вы договорились встретиться в определённое время. Человек предупреждает: «Немного опоздаю».', text: 'На сколько минут позже он, по твоему пониманию, придёт?', minMinutes: 0, maxMinutes: 60, step: 1 },
-  { id: 'short_visit', context: 'Друг предлагает после работы зайти в гости: «Зайдём ненадолго».', text: 'Сколько минут, по твоему пониманию, продлится визит?', minMinutes: 0, maxMinutes: 240, step: 5 },
-  { id: 'get_ready_quickly', context: 'Вы собираетесь выйти на обычную прогулку. Человек говорит: «Я быстро соберусь».', text: 'Через сколько минут он будет готов выйти?', minMinutes: 0, maxMinutes: 60, step: 1 },
-  { id: 'free_in_a_bit', context: 'Дома человек заканчивает несрочное дело и говорит: «Освобожусь через несколько минут».', text: 'Через сколько минут ты ожидаешь, что он освободится?', minMinutes: 0, maxMinutes: 60, step: 1 },
+  {
+    id: 'call_soon',
+    context: 'Вы переписываетесь вечером, вопрос несрочный. Человек пишет: «Скоро перезвоню».',
+    text: 'Через сколько минут ты ожидаешь звонка?',
+    minMinutes: 0,
+    maxMinutes: 180,
+    step: 1,
+  },
+  {
+    id: 'late_a_little',
+    context:
+      'Вы договорились встретиться в определённое время. Человек предупреждает: «Немного опоздаю».',
+    text: 'На сколько минут позже он, по твоему пониманию, придёт?',
+    minMinutes: 0,
+    maxMinutes: 60,
+    step: 1,
+  },
+  {
+    id: 'short_visit',
+    context: 'Друг предлагает после работы зайти в гости: «Зайдём ненадолго».',
+    text: 'Сколько минут, по твоему пониманию, продлится визит?',
+    minMinutes: 0,
+    maxMinutes: 240,
+    step: 5,
+  },
+  {
+    id: 'get_ready_quickly',
+    context: 'Вы собираетесь выйти на обычную прогулку. Человек говорит: «Я быстро соберусь».',
+    text: 'Через сколько минут он будет готов выйти?',
+    minMinutes: 0,
+    maxMinutes: 60,
+    step: 1,
+  },
+  {
+    id: 'free_in_a_bit',
+    context:
+      'Дома человек заканчивает несрочное дело и говорит: «Освобожусь через несколько минут».',
+    text: 'Через сколько минут ты ожидаешь, что он освободится?',
+    minMinutes: 0,
+    maxMinutes: 60,
+    step: 1,
+  },
 ];
 
 // Keep previous sets until all rooms pinned to them have expired.
-export const QUESTION_SETS: Readonly<Record<string, readonly Question[]>> = { [QUESTION_SET_VERSION]: QUESTIONS };
-export interface MinuteRange { minMinutes: number; maxMinutes: number }
-export interface Answer extends MinuteRange { questionId: string }
+export const QUESTION_SETS: Readonly<Record<string, readonly Question[]>> = {
+  [QUESTION_SET_VERSION]: QUESTIONS,
+};
+export interface MinuteRange {
+  minMinutes: number;
+  maxMinutes: number;
+}
+export interface Answer extends MinuteRange {
+  questionId: string;
+}
 export type Relation = 'identical' | 'overlap' | 'disjoint';
 export interface Comparison {
   questionId: string;
@@ -51,12 +95,22 @@ export interface SessionResults {
   questions: Question[];
   comparisons: Comparison[];
 }
-export interface Submission { questionSetVersion: string; answers: Answer[] }
-export interface ApiError { code: string; message: string; fieldErrors?: Record<string, string> }
+export interface Submission {
+  questionSetVersion: string;
+  answers: Answer[];
+}
+export interface ApiError {
+  code: string;
+  message: string;
+  fieldErrors?: Record<string, string>;
+}
 
 export class ValidationError extends Error {
   readonly code = 'VALIDATION_ERROR';
-  constructor(public readonly fieldErrors: Record<string, string>, message = 'Проверьте ответы на все пять вопросов.') {
+  constructor(
+    public readonly fieldErrors: Record<string, string>,
+    message = 'Проверьте ответы на все пять вопросов.',
+  ) {
     super(message);
     this.name = 'ValidationError';
   }
@@ -70,47 +124,93 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 export function validateSubmission(body: unknown, version = QUESTION_SET_VERSION): Answer[] {
   const errors: Record<string, string> = {};
   const questions = QUESTION_SETS[version];
-  if (!questions || !isRecord(body)) throw new ValidationError({ body: 'Некорректный набор ответов.' });
-  if (Object.keys(body).some(key => !['questionSetVersion', 'answers'].includes(key))) errors.body = 'Неизвестные поля запроса.';
-  if (body.questionSetVersion !== version) errors.questionSetVersion = 'Версия вопросов не совпадает с комнатой.';
-  if (!Array.isArray(body.answers) || body.answers.length !== questions.length) errors.answers = 'Нужны ответы ровно на все пять вопросов.';
+  if (!questions || !isRecord(body))
+    throw new ValidationError({ body: 'Некорректный набор ответов.' });
+  if (Object.keys(body).some((key) => !['questionSetVersion', 'answers'].includes(key)))
+    errors.body = 'Неизвестные поля запроса.';
+  if (body.questionSetVersion !== version)
+    errors.questionSetVersion = 'Версия вопросов не совпадает с комнатой.';
+  if (!Array.isArray(body.answers) || body.answers.length !== questions.length)
+    errors.answers = 'Нужны ответы ровно на все пять вопросов.';
   const found = new Map<string, Answer>();
   if (Array.isArray(body.answers)) {
     body.answers.forEach((value: unknown, index: number) => {
       const path = `answers.${index}`;
-      if (!isRecord(value)) { errors[path] = 'Ожидается ответ.'; return; }
-      if (Object.keys(value).some(key => !['questionId', 'minMinutes', 'maxMinutes'].includes(key))) errors[path] = 'Неизвестные поля ответа.';
-      const question = questions.find(q => q.id === value.questionId);
-      if (!question) { errors[`${path}.questionId`] = 'Неизвестный вопрос.'; return; }
+      if (!isRecord(value)) {
+        errors[path] = 'Ожидается ответ.';
+        return;
+      }
+      if (
+        Object.keys(value).some((key) => !['questionId', 'minMinutes', 'maxMinutes'].includes(key))
+      )
+        errors[path] = 'Неизвестные поля ответа.';
+      const question = questions.find((q) => q.id === value.questionId);
+      if (!question) {
+        errors[`${path}.questionId`] = 'Неизвестный вопрос.';
+        return;
+      }
       if (found.has(question.id)) errors[`${path}.questionId`] = 'Вопрос повторяется.';
       const min = value.minMinutes;
       const max = value.maxMinutes;
-      for (const [name, number] of [['minMinutes', min], ['maxMinutes', max]] as const) {
-        if (typeof number !== 'number' || !Number.isInteger(number) || number < question.minMinutes || number > question.maxMinutes || number % question.step !== 0) {
-          errors[`${question.id}.${name}`] = `Введите целое число от ${question.minMinutes} до ${question.maxMinutes} с шагом ${question.step}.`;
+      for (const [name, number] of [
+        ['minMinutes', min],
+        ['maxMinutes', max],
+      ] as const) {
+        if (
+          typeof number !== 'number' ||
+          !Number.isInteger(number) ||
+          number < question.minMinutes ||
+          number > question.maxMinutes ||
+          number % question.step !== 0
+        ) {
+          errors[`${question.id}.${name}`] =
+            `Введите целое число от ${question.minMinutes} до ${question.maxMinutes} с шагом ${question.step}.`;
         }
       }
-      if (typeof min === 'number' && typeof max === 'number' && min > max) errors[question.id] = 'Значение «От» не может быть больше «До».';
-      found.set(question.id, { questionId: question.id, minMinutes: min as number, maxMinutes: max as number });
+      if (typeof min === 'number' && typeof max === 'number' && min > max)
+        errors[question.id] = 'Значение «От» не может быть больше «До».';
+      found.set(question.id, {
+        questionId: question.id,
+        minMinutes: min as number,
+        maxMinutes: max as number,
+      });
     });
   }
-  for (const question of questions) if (!found.has(question.id)) errors[question.id] = 'Ответьте на этот вопрос.';
+  for (const question of questions)
+    if (!found.has(question.id)) errors[question.id] = 'Ответьте на этот вопрос.';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  return questions.map(question => found.get(question.id)!);
+  return questions.map((question) => found.get(question.id)!);
 }
 
-export function compareRanges(a: MinuteRange, b: MinuteRange): { relation: Relation; intersection: MinuteRange | null } {
+export function compareRanges(
+  a: MinuteRange,
+  b: MinuteRange,
+): { relation: Relation; intersection: MinuteRange | null } {
   const minMinutes = Math.max(a.minMinutes, b.minMinutes);
   const maxMinutes = Math.min(a.maxMinutes, b.maxMinutes);
   return {
-    relation: a.minMinutes === b.minMinutes && a.maxMinutes === b.maxMinutes ? 'identical' : minMinutes <= maxMinutes ? 'overlap' : 'disjoint',
+    relation:
+      a.minMinutes === b.minMinutes && a.maxMinutes === b.maxMinutes
+        ? 'identical'
+        : minMinutes <= maxMinutes
+          ? 'overlap'
+          : 'disjoint',
     intersection: minMinutes <= maxMinutes ? { minMinutes, maxMinutes } : null,
   };
 }
 
-export interface Account { id: string; email: string }
-export interface AccountState { account: Account | null }
-export interface EmailChallenge { challengeId: string; expiresAt: string; resendAt: string }
+export interface Account {
+  id: string;
+  email: string;
+}
+export interface AccountState {
+  account: Account | null;
+}
+export interface EmailChallenge {
+  challengeId: string;
+  expiresAt: string;
+  resendAt: string;
+}
 export interface PersonalAnswersSummary {
   id: string;
   questionSetVersion: string;
@@ -119,15 +219,20 @@ export interface PersonalAnswersSummary {
   sourceSessionId: string;
   roomExpiresAt: string;
 }
-export interface PersonalAnswers extends PersonalAnswersSummary { questions: Question[]; answers: Answer[] }
-export interface PersonalAnswersList { entries: PersonalAnswersSummary[] }
+export interface PersonalAnswers extends PersonalAnswersSummary {
+  questions: Question[];
+  answers: Answer[];
+}
+export interface PersonalAnswersList {
+  entries: PersonalAnswersSummary[];
+}
 export interface PersonalAnswersState {
   status: 'available' | 'saved' | 'deleted' | 'unavailable';
   entryId?: string;
 }
 
 function inputRecord(body: unknown, keys: readonly string[]): Record<string, unknown> {
-  if (!isRecord(body) || Object.keys(body).some(key => !keys.includes(key))) {
+  if (!isRecord(body) || Object.keys(body).some((key) => !keys.includes(key))) {
     throw new ValidationError({ body: 'Некорректные поля запроса.' }, 'Проверь данные формы.');
   }
   return body;
@@ -137,27 +242,53 @@ export function validateEmailRequest(body: unknown): { email: string } {
   const email = typeof value.email === 'string' ? value.email.trim().toLowerCase() : '';
   // The email address is also used as a single SMTP recipient, never as a header.
   const parts = email.split('@');
-  if (email.length > 254 || parts.length !== 2 || parts[0].length > 64
-    || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)
-    || parts[0].startsWith('.') || parts[0].endsWith('.') || parts[0].includes('..')
-    || parts[1].split('.').some(label => label.length > 63)) {
-    throw new ValidationError({ email: 'Введи адрес почты, например name@example.com.' }, 'Проверь адрес почты.');
+  if (
+    email.length > 254 ||
+    parts.length !== 2 ||
+    parts[0].length > 64 ||
+    !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(
+      email,
+    ) ||
+    parts[0].startsWith('.') ||
+    parts[0].endsWith('.') ||
+    parts[0].includes('..') ||
+    parts[1].split('.').some((label) => label.length > 63)
+  ) {
+    throw new ValidationError(
+      { email: 'Введи адрес почты, например name@example.com.' },
+      'Проверь адрес почты.',
+    );
   }
   return { email };
 }
 export function validateCodeRequest(body: unknown): { challengeId: string; code: string } {
   const value = inputRecord(body, ['challengeId', 'code']);
-  if (typeof value.challengeId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.challengeId)
-    || typeof value.code !== 'string' || !/^\d{6}$/.test(value.code)) {
-    throw new ValidationError({ code: 'Введи все шесть цифр из письма.' }, 'Проверь код из письма.');
+  if (
+    typeof value.challengeId !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.challengeId) ||
+    typeof value.code !== 'string' ||
+    !/^\d{6}$/.test(value.code)
+  ) {
+    throw new ValidationError(
+      { code: 'Введи все шесть цифр из письма.' },
+      'Проверь код из письма.',
+    );
   }
   return { challengeId: value.challengeId, code: value.code };
 }
 export function validateSaveConsent(body: unknown): void {
   const value = inputRecord(body, ['consent']);
-  if (value.consent !== true) throw new ValidationError({ consent: 'Подтверди сохранение только своих пяти ответов.' }, 'Нужно согласие на сохранение.');
+  if (value.consent !== true)
+    throw new ValidationError(
+      { consent: 'Подтверди сохранение только своих пяти ответов.' },
+      'Нужно согласие на сохранение.',
+    );
 }
 export function validateAccountDeletion(body: unknown): void {
   const value = inputRecord(body, ['confirmation']);
-  if (value.confirmation !== 'delete-account') throw new ValidationError({ confirmation: 'Подтверди удаление аккаунта.' }, 'Нужно подтверждение удаления.');
+  if (value.confirmation !== 'delete-account')
+    throw new ValidationError(
+      { confirmation: 'Подтверди удаление аккаунта.' },
+      'Нужно подтверждение удаления.',
+    );
 }

@@ -1,0 +1,10 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "allowJs": true,
+    "types": ["node"]
+  },
+  "include": ["unit/**/*.ts", "integration/**/*.ts", "e2e/**/*.ts", "support/**/*.ts"]
+}

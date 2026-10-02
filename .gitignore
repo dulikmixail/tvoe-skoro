@@ -3,7 +3,10 @@ dist/
 .angular/
 .env
 .env.*
+*.env
+*.env.*
 !.env.example
+!*.env.example
 coverage/
 playwright-report/
 test-results/
@@ -13,3 +16,24 @@ test-results/
 .idea/
 .vscode/
 *.iml
+*.tsbuildinfo
+
+# Private keys, database backups, release archives and browser sessions.
+*.pem
+*.key
+*.p12
+*.pfx
+*.dump
+*.dump.json
+*.backup
+*.sql.gz
+*.db
+*.sqlite
+*.sqlite3
+*.tar
+*.tar.gz
+*.tgz
+*.zip
+.auth/
+storage-state*.json
+auth-state*.json

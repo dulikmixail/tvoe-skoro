@@ -4,8 +4,8 @@ services:
     image: axllent/mailpit:v1.31.3
     profiles: [mail]
     ports:
-      - "127.0.0.1:${MAIL_SMTP_PORT:-11025}:1025"
-      - "127.0.0.1:${MAIL_UI_PORT:-18025}:8025"
+      - '127.0.0.1:${MAIL_SMTP_PORT:-11025}:1025'
+      - '127.0.0.1:${MAIL_UI_PORT:-18025}:8025'
     environment:
       MP_MAX_MESSAGES: 100
   db:
@@ -15,11 +15,11 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soon_local}
       POSTGRES_DB: soon
     ports:
-      - "127.0.0.1:${POSTGRES_PORT:-55432}:5432"
+      - '127.0.0.1:${POSTGRES_PORT:-55432}:5432'
     volumes:
       - soon_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U soon -d soon"]
+      test: ['CMD-SHELL', 'pg_isready -U soon -d soon']
       interval: 3s
       timeout: 3s
       retries: 20

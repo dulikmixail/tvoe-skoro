@@ -10,14 +10,19 @@ export class TestApiProcess {
   async start(): Promise<void> {
     if (this.child) throw new Error('Test API is already running.');
     const url = new URL(process.env.TEST_API_URL!);
-    if (process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL || new URL(process.env.TEST_DATABASE_URL!).pathname !== '/soon_test') {
+    if (
+      process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL ||
+      new URL(process.env.TEST_DATABASE_URL!).pathname !== '/soon_test'
+    ) {
       throw new Error('The managed API must use the dedicated soon_test database.');
     }
     // Fail without touching an existing service when the requested port is occupied.
     const probe = createServer();
     await new Promise<void>((resolve, reject) => {
       probe.once('error', reject);
-      probe.listen(Number(url.port), '0.0.0.0', () => probe.close(error => error ? reject(error) : resolve()));
+      probe.listen(Number(url.port), '0.0.0.0', () =>
+        probe.close((error) => (error ? reject(error) : resolve())),
+      );
     });
     let output = '';
     const child = spawn(process.execPath, ['dist/apps/api/src/main.js'], {
@@ -25,17 +30,28 @@ export class TestApiProcess {
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.child = child;
-    child.stdout?.on('data', chunk => { output = (output + chunk.toString()).slice(-4000); });
-    child.stderr?.on('data', chunk => { output = (output + chunk.toString()).slice(-4000); });
+    child.stdout?.on('data', (chunk) => {
+      output = (output + chunk.toString()).slice(-4000);
+    });
+    child.stderr?.on('data', (chunk) => {
+      output = (output + chunk.toString()).slice(-4000);
+    });
     let spawnError: Error | undefined;
-    child.on('error', error => { spawnError = error; });
-    this.exited = new Promise(resolve => child.once('exit', () => resolve()));
+    child.on('error', (error) => {
+      spawnError = error;
+    });
+    this.exited = new Promise((resolve) => child.once('exit', () => resolve()));
     for (let attempt = 0; attempt < 100; attempt++) {
-      if (spawnError || child.exitCode !== null || child.signalCode !== null) throw new Error(`Isolated API failed to start. ${output}`);
+      if (spawnError || child.exitCode !== null || child.signalCode !== null)
+        throw new Error(`Isolated API failed to start. ${output}`);
       try {
-        const response = await fetch(new URL('/api/health', url), { signal: AbortSignal.timeout(500) });
+        const response = await fetch(new URL('/api/health', url), {
+          signal: AbortSignal.timeout(500),
+        });
         if (response.ok) return;
-      } catch { /* Wait until this process is ready. */ }
+      } catch {
+        /* Wait until this process is ready. */
+      }
       await delay(100);
     }
     throw new Error(`Isolated API did not become healthy. ${output}`);
@@ -46,7 +62,10 @@ export class TestApiProcess {
     if (!child) return;
     if (child.exitCode === null && child.signalCode === null) {
       child.kill('SIGTERM');
-      const exited = await Promise.race([this.exited!.then(() => true), delay(5000).then(() => false)]);
+      const exited = await Promise.race([
+        this.exited!.then(() => true),
+        delay(5000).then(() => false),
+      ]);
       if (!exited) {
         child.kill('SIGKILL');
         await this.exited;

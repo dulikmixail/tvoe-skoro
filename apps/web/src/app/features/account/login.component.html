@@ -1,0 +1,120 @@
+<section class="account-form-page">
+  <a class="back-link" [routerLink]="returnTo"
+    >← {{ returnTo.startsWith('/save/') ? 'Вернуться к ответам' : 'Без входа' }}</a
+  >
+  <div class="account-sheet">
+    <p class="eyebrow">ТВОЁ МЕСТО В КЛУБЕ СКОРО</p>
+    @if (challenge(); as request) {
+      <h1>Письмо уже<br /><span class="hero-highlight">в пути.</span></h1>
+      <p class="lead">
+        Введи шесть цифр из письма на <strong class="account-email">{{ email() }}</strong
+        >.
+      </p>
+      <p class="small muted">Код действует 10 минут. Если письмо не видно, проверь папку «Спам».</p>
+      <form [formGroup]="codeForm" (ngSubmit)="verify()" novalidate>
+        <label class="account-field-label" for="email-code">Код из письма</label>
+        <input
+          id="email-code"
+          class="account-input code-input"
+          type="text"
+          inputmode="numeric"
+          autocomplete="one-time-code"
+          maxlength="6"
+          formControlName="code"
+          aria-describedby="login-error"
+          [attr.aria-invalid]="!!fieldError()"
+          [readonly]="busy() || uncertain()"
+        />
+        <p id="login-error" class="field-error" aria-live="polite">{{ fieldError() }}</p>
+        <button
+          type="submit"
+          class="button primary full-width"
+          [disabled]="busy() || uncertain() || verificationSeconds() > 0"
+        >
+          {{
+            busy()
+              ? 'Проверяем код…'
+              : verificationSeconds() > 0
+                ? 'Проверить через ' + verificationSeconds() + ' с'
+                : 'Войти'
+          }}
+          <span aria-hidden="true">↗</span>
+        </button>
+      </form>
+      <div class="account-form-links">
+        <button
+          type="button"
+          class="text-button"
+          (click)="resend()"
+          [disabled]="busy() || uncertain() || seconds() > 0"
+        >
+          {{ seconds() > 0 ? 'Новый код через ' + seconds() + ' с' : 'Отправить новый код' }}
+        </button>
+        <button
+          type="button"
+          class="text-button"
+          (click)="changeEmail()"
+          [disabled]="busy() || uncertain()"
+        >
+          Другой email
+        </button>
+      </div>
+    } @else {
+      <h1>Оставим твоё<br /><span class="hero-highlight">«скоро»?</span></h1>
+      <p class="lead">
+        Войди по email, чтобы открывать свои сохранённые ответы с любого устройства.
+      </p>
+      <p class="small muted">
+        Если аккаунта ещё нет, он появится после проверки кода. Сохранение ответов — отдельный шаг:
+        другие комнаты и черновики не добавляются автоматически.
+      </p>
+      <form [formGroup]="emailForm" (ngSubmit)="send()" novalidate>
+        <label class="account-field-label" for="login-email">Твой email</label>
+        <input
+          id="login-email"
+          class="account-input"
+          type="email"
+          autocomplete="email"
+          maxlength="254"
+          formControlName="email"
+          placeholder="name@example.com"
+          aria-describedby="login-error"
+          [attr.aria-invalid]="!!fieldError()"
+          [readonly]="busy()"
+        />
+        <p id="login-error" class="field-error" aria-live="polite">{{ fieldError() }}</p>
+        <button
+          type="submit"
+          class="button primary full-width"
+          [disabled]="busy() || seconds() > 0"
+        >
+          {{
+            busy()
+              ? 'Отправляем письмо…'
+              : seconds() > 0
+                ? 'Можно повторить через ' + seconds() + ' с'
+                : 'Получить код'
+          }}
+          <span aria-hidden="true">↗</span>
+        </button>
+      </form>
+    }
+    @if (error()) {
+      <div class="notice error" role="alert">
+        <p>{{ error() }}</p>
+        @if (uncertain()) {
+          <button type="button" class="text-button" (click)="reconcile()" [disabled]="busy()">
+            Проверить вход
+          </button>
+        }
+      </div>
+    }
+    @if (notice()) {
+      <p class="notice success" role="status">{{ notice() }}</p>
+    }
+    <p class="account-footnote">
+      Вход действует 30 дней или до выхода. Можно закрыть форму и продолжить без аккаунта. Ответы и
+      черновики останутся на месте.
+    </p>
+  </div>
+</section>

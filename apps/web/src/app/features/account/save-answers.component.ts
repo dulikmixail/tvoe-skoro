@@ -1,0 +1,185 @@
+import { DatePipe } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnDestroy,
+  OnInit,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import type { PersonalAnswersState, SessionState } from '@soon/shared';
+import { AccountService } from '../../core/account/account.service';
+import { accountError } from '../../core/account/account-errors';
+import { RoomApiService } from '../rooms/data-access/room-api.service';
+import { ambiguousSubmission, retryDelay } from '../../core/http/request-errors';
+import { formatRange, phrase } from '../../shared/time/time-format';
+
+@Component({
+  selector: 'app-save-answers',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  templateUrl: './save-answers.component.html',
+})
+export class SaveAnswersComponent implements OnInit, OnDestroy {
+  protected readonly accounts = inject(AccountService);
+  private readonly api = inject(RoomApiService);
+  private readonly route = inject(ActivatedRoute);
+  protected readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
+  protected readonly room = signal<SessionState | null>(null);
+  protected readonly claim = signal<PersonalAnswersState | null>(null);
+  protected readonly consent = new FormControl(false, { nonNullable: true });
+  protected readonly loading = signal(true);
+  protected readonly busy = signal(false);
+  protected readonly uncertain = signal(false);
+  protected readonly coolingDown = signal(false);
+  protected readonly error = signal('');
+  protected readonly phrase = phrase;
+  private destroyed = false;
+  private operation = 0;
+  private cooldown: ReturnType<typeof setTimeout> | null = null;
+  private initialized = false;
+
+  constructor() {
+    effect(() => {
+      this.accounts.identityVersion();
+      if (!this.initialized) return;
+      untracked(() => {
+        this.operation += 1;
+        this.room.set(null);
+        this.claim.set(null);
+        this.consent.reset(false);
+        this.uncertain.set(false);
+        void this.load();
+      });
+    });
+  }
+  ngOnInit(): void {
+    this.initialized = true;
+    void this.load();
+  }
+  ngOnDestroy(): void {
+    this.destroyed = true;
+    this.operation += 1;
+    if (this.cooldown) clearTimeout(this.cooldown);
+  }
+  private current(operation: number, accountId: string | undefined): boolean {
+    return (
+      !this.destroyed && operation === this.operation && accountId === this.accounts.account()?.id
+    );
+  }
+  private pause(error: unknown): void {
+    const delay = retryDelay(error);
+    if (delay === null) return;
+    this.coolingDown.set(true);
+    if (this.cooldown) clearTimeout(this.cooldown);
+    this.cooldown = setTimeout(() => this.coolingDown.set(false), delay);
+  }
+  async load(): Promise<void> {
+    if (this.coolingDown() || this.destroyed) return;
+    const operation = ++this.operation;
+    this.loading.set(true);
+    this.error.set('');
+    try {
+      await this.accounts.refresh();
+      if (this.destroyed || operation !== this.operation) return;
+      const accountId = this.accounts.account()?.id;
+      if (!accountId) {
+        this.room.set(null);
+        this.claim.set(null);
+        return;
+      }
+      const claim = await this.accounts.claimState(this.id);
+      if (!this.current(operation, accountId)) return;
+      this.claim.set(claim);
+      if (claim.status === 'available') {
+        const room = await this.api.state(this.id);
+        if (!this.current(operation, accountId)) return;
+        if (room.status === 'ready' && room.self.answers?.length === 5) this.room.set(room);
+      } else this.room.set(null);
+    } catch (error) {
+      if (this.destroyed || operation !== this.operation) return;
+      this.room.set(null);
+      this.claim.set(null);
+      this.error.set(accountError(error));
+      this.pause(error);
+    } finally {
+      if (!this.destroyed && operation === this.operation) this.loading.set(false);
+    }
+  }
+  answer(questionId: string): string {
+    const answer = this.room()?.self.answers?.find((value) => value.questionId === questionId);
+    return answer ? formatRange(answer) : '—';
+  }
+  async submit(event: Event): Promise<void> {
+    event.preventDefault();
+    if (
+      !this.consent.value ||
+      this.busy() ||
+      this.uncertain() ||
+      this.coolingDown() ||
+      !this.room()
+    )
+      return;
+    const operation = ++this.operation;
+    const accountId = this.accounts.account()?.id;
+    if (!accountId) return;
+    this.busy.set(true);
+    this.error.set('');
+    let reconcile = false;
+    try {
+      const claim = await this.accounts.save(this.id);
+      if (!this.current(operation, accountId)) return;
+      this.claim.set(claim);
+      this.room.set(null);
+    } catch (error) {
+      if (!this.current(operation, accountId)) return;
+      this.pause(error);
+      if (ambiguousSubmission(error)) {
+        this.uncertain.set(true);
+        this.error.set('Проверяем, сохранились ли ответы.');
+        reconcile = true;
+      } else this.error.set(accountError(error));
+    } finally {
+      if (!this.destroyed) this.busy.set(false);
+    }
+    if (reconcile) await this.reconcile();
+  }
+  async reconcile(): Promise<void> {
+    if (this.busy() || this.coolingDown()) return;
+    const operation = ++this.operation;
+    const accountId = this.accounts.account()?.id;
+    this.busy.set(true);
+    try {
+      const claim = await this.accounts.claimState(this.id);
+      if (!this.current(operation, accountId)) return;
+      this.claim.set(claim);
+      this.uncertain.set(false);
+      if (claim.status === 'saved') {
+        this.room.set(null);
+        this.error.set('');
+      } else if (claim.status === 'available')
+        this.error.set('Ответы ещё не сохранены. Можно повторить сохранение.');
+      else {
+        this.room.set(null);
+        this.error.set(
+          claim.status === 'deleted'
+            ? 'Личная запись уже удалена.'
+            : 'Сохранение недоступно. Вернись к сравнению.',
+        );
+      }
+    } catch (error) {
+      if (!this.current(operation, accountId)) return;
+      this.pause(error);
+      this.error.set(
+        'Пока не удалось проверить сохранение. Восстанови подключение и повтори проверку.',
+      );
+    } finally {
+      if (!this.destroyed) this.busy.set(false);
+    }
+  }
+}
