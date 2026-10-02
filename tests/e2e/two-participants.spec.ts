@@ -15,10 +15,53 @@ const partnerAnswers = [
   [0, 0],
 ];
 
+async function expectEmptyPreview(page: Page): Promise<void> {
+  const preview = page.locator('figure.answer-preview');
+  await expect(preview).toBeVisible();
+  await expect(preview.locator('.preview-value')).toHaveCount(0);
+  await expect(preview.locator('.ribbon-fill, .ribbon-point')).toHaveCount(0);
+  await expect(preview).toContainText('Заполни «От» и «До»');
+}
+
+async function expectExactPreview(page: Page, minutes: number): Promise<void> {
+  const preview = page.locator('figure.answer-preview');
+  await expect(preview.locator('.preview-value')).toHaveText(`${minutes} мин`);
+  await expect(preview.locator('.ribbon-fill')).toHaveCount(0);
+  const point = preview.locator('.ribbon-point');
+  await expect(point).toBeVisible();
+  // Exact answers at either end remain visible rather than disappearing as a zero-width range.
+  const pointBox = await point.boundingBox();
+  const rulerBox = await preview.locator('.preview-ruler').boundingBox();
+  expect(pointBox).not.toBeNull();
+  expect(rulerBox).not.toBeNull();
+  expect(pointBox!.width).toBeGreaterThan(0);
+  expect(pointBox!.x).toBeGreaterThanOrEqual(rulerBox!.x);
+  expect(pointBox!.x + pointBox!.width).toBeLessThanOrEqual(rulerBox!.x + rulerBox!.width);
+}
+
+async function expectAnswerPreview(page: Page, answer: number[]): Promise<void> {
+  if (answer[0] === answer[1]) {
+    await expectExactPreview(page, answer[0]);
+  } else {
+    await expect(page.locator('.answer-preview .preview-value')).toHaveText(
+      `${answer[0]}–${answer[1]} мин`,
+    );
+    await expect(page.locator('.answer-preview .ribbon-fill')).toBeVisible();
+    await expect(page.locator('.answer-preview .ribbon-point')).toHaveCount(0);
+  }
+}
+
 async function completeQuestions(page: Page, answers: number[][]): Promise<void> {
   for (let index = 0; index < answers.length; index++) {
+    if (index === 2) {
+      // The visit question accepts five-minute steps; a plausible but invalid draft has no tape.
+      await page.getByLabel('От', { exact: true }).fill(String(answers[index][0] + 1));
+      await page.getByLabel('До', { exact: true }).fill(String(answers[index][1]));
+      await expectEmptyPreview(page);
+    }
     await page.getByLabel('От', { exact: true }).fill(String(answers[index][0]));
     await page.getByLabel('До', { exact: true }).fill(String(answers[index][1]));
+    await expectAnswerPreview(page, answers[index]);
     await page
       .getByRole('button', { name: index === 4 ? 'Проверить ответы' : 'Далее', exact: true })
       .click();
@@ -27,6 +70,22 @@ async function completeQuestions(page: Page, answers: number[][]): Promise<void>
   await expect(
     page.getByText('После отправки ответы изменить нельзя', { exact: false }),
   ).toBeVisible();
+  await expect(page.locator('figure.answer-preview')).toHaveCount(0);
+
+  // Reopening an earlier answer must replace the final question's preview with that answer.
+  await page.getByRole('button', { name: 'Изменить ответ 1', exact: true }).click();
+  await expectAnswerPreview(page, answers[0]);
+  await expect(page.locator('.answer-preview .preview-phrase')).toHaveText(
+    'Для меня «Скоро перезвоню» —',
+  );
+  for (let index = 0; index < answers.length; index++) {
+    await expectAnswerPreview(page, answers[index]);
+    await page
+      .getByRole('button', { name: index === 4 ? 'Проверить ответы' : 'Далее', exact: true })
+      .click();
+  }
+  await expect(page.getByRole('heading', { name: 'Всё так?', exact: true })).toBeVisible();
+  await expect(page.locator('figure.answer-preview')).toHaveCount(0);
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
 }
 
@@ -58,14 +117,47 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     expect(invitationUrl).toContain('/join/');
     await expect(owner.getByLabel('От', { exact: true })).toHaveValue('');
     await expect(owner.getByLabel('До', { exact: true })).toHaveValue('');
+    await expectEmptyPreview(owner);
+
+    await owner.getByLabel('От', { exact: true }).fill('10');
+    await expectEmptyPreview(owner);
+    for (const [min, max] of [
+      ['20', '10'],
+      ['-1', '20'],
+      ['10', '181'],
+      ['1.5', '20'],
+    ]) {
+      await owner.getByLabel('От', { exact: true }).fill(min);
+      await owner.getByLabel('До', { exact: true }).fill(max);
+      await expectEmptyPreview(owner);
+    }
+    await owner.getByLabel('От', { exact: true }).fill('0');
+    await owner.getByLabel('До', { exact: true }).fill('0');
+    await expectExactPreview(owner, 0);
+    await owner.getByLabel('От', { exact: true }).fill('180');
+    await owner.getByLabel('До', { exact: true }).fill('180');
+    await expectExactPreview(owner, 180);
 
     // A refresh restores the draft; a separate context has no participant cookie.
     await owner.getByLabel('От', { exact: true }).fill('10');
     await owner.getByLabel('До', { exact: true }).fill('20');
+    await expectAnswerPreview(owner, [10, 20]);
+    await owner.getByLabel('До', { exact: true }).fill('');
+    await expectEmptyPreview(owner);
+    await owner.getByLabel('До', { exact: true }).fill('20');
+    await owner.getByRole('button', { name: 'Далее', exact: true }).click();
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('');
+    await expectEmptyPreview(owner);
+    await owner.getByRole('button', { name: '← Назад', exact: true }).click();
+    await expectAnswerPreview(owner, [10, 20]);
     await owner.reload();
+    await expect(owner.getByText('2 из 5', { exact: true })).toBeVisible();
+    await expectEmptyPreview(owner);
     await owner.getByRole('button', { name: '← Назад', exact: true }).click();
     await expect(owner.getByLabel('От', { exact: true })).toHaveValue('10');
     await expect(owner.getByLabel('До', { exact: true })).toHaveValue('20');
+    await expectAnswerPreview(owner, [10, 20]);
     await expect
       .poll(() => owner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
       .toBe(true);
@@ -77,11 +169,13 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expect(
       owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
     ).toBeVisible();
+    await expect(owner.locator('figure.answer-preview')).toHaveCount(0);
     await owner.reload();
     await expect(
       owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
     ).toBeVisible();
     await expect(owner.getByLabel('От', { exact: true })).toHaveCount(0);
+    await expect(owner.locator('figure.answer-preview')).toHaveCount(0);
 
     await partner.goto(invitationUrl);
     await expect(
@@ -92,6 +186,7 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
     await expect(partner).toHaveURL(roomUrl);
     await expect(partner.getByLabel('От', { exact: true })).toHaveValue('');
+    await expectEmptyPreview(partner);
     const prematureResult = await partner.request.get(
       `${baseURL}/api/sessions/${sessionId}/results`,
     );
@@ -107,6 +202,7 @@ test('two independent browsers preserve drafts and reveal a shared result only a
       { timeout: 15_000 },
     );
     for (const page of [owner, partner]) {
+      await expect(page.locator('figure.answer-preview')).toHaveCount(0);
       await expect(
         page.locator('.comparison-card').getByText('Другой участник', { exact: true }),
       ).toHaveCount(5);

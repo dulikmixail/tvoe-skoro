@@ -39,8 +39,13 @@ test('offline edits survive closing the tab and reopening the saved room', async
   await expect(page.getByText('Сейчас нет сети.', { exact: false })).toBeVisible();
   await page.getByLabel('От', { exact: true }).fill('11');
   await page.getByLabel('До', { exact: true }).fill('21');
+  await expect(page.locator('.answer-preview .preview-value')).toHaveText('11–21 мин');
   await page.getByRole('button', { name: 'Далее', exact: true }).click();
   await expect(page.getByLabel('От', { exact: true })).toHaveValue('');
+  await expect(page.locator('.answer-preview .preview-value')).toHaveCount(0);
+  await expect(
+    page.locator('.answer-preview .ribbon-fill, .answer-preview .ribbon-point'),
+  ).toHaveCount(0);
   await page.close();
 
   await context.setOffline(false);
@@ -49,9 +54,11 @@ test('offline edits survive closing the tab and reopening the saved room', async
   await reopened.getByRole('link', { name: 'Продолжить ответы', exact: false }).click();
   await expect(reopened).toHaveURL(roomUrl);
   await expect(reopened.getByText('2 из 5', { exact: true })).toBeVisible();
+  await expect(reopened.locator('.answer-preview .preview-value')).toHaveCount(0);
   await reopened.getByRole('button', { name: '← Назад', exact: true }).click();
   await expect(reopened.getByLabel('От', { exact: true })).toHaveValue('11');
   await expect(reopened.getByLabel('До', { exact: true })).toHaveValue('21');
+  await expect(reopened.locator('.answer-preview .preview-value')).toHaveText('11–21 мин');
 });
 
 test('a lost submit response preserves the draft until the server confirms the saved answers', async ({
@@ -103,6 +110,7 @@ test('another tab accepts server answers and locks its stale editor after submis
   await second.goto(roomUrl);
   await second.getByLabel('От', { exact: true }).fill('80');
   await second.getByLabel('До', { exact: true }).fill('90');
+  await expect(second.locator('.answer-preview .preview-value')).toHaveText('80–90 мин');
   await reviewAnswers(page);
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
   await expect(
@@ -119,6 +127,7 @@ test('another tab accepts server answers and locks its stale editor after submis
     }),
   ).toBeVisible();
   await expect(second.getByLabel('От', { exact: true })).toHaveCount(0);
+  await expect(second.locator('figure.answer-preview')).toHaveCount(0);
   await expect(second.locator('.own-answers .answer-summary').first()).toContainText('10–20 мин');
   expect(await second.evaluate((key) => localStorage.getItem(key), draftKey)).toBeNull();
 });

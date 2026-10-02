@@ -1,0 +1,48 @@
+<figure class="answer-preview" [class.has-answer]="range() !== null">
+  <figcaption class="preview-caption">
+    @if (range(); as answer) {
+      <span class="preview-phrase">Для меня {{ phrase(question().id) }} —</span>
+      <strong class="preview-value">{{ format(answer) }}</strong>
+    } @else {
+      <span class="preview-phrase">Сколько времени в твоей фразе?</span>
+      <span class="preview-hint">Заполни «От» и «До» — и появится твоя лента.</span>
+    }
+  </figcaption>
+  <div class="preview-art" aria-hidden="true">
+    <svg class="preview-ruler" viewBox="-26 0 352 80" fill="none" focusable="false">
+      <path class="ruler-guide" d="M0 64H300" />
+      <path class="ruler-ticks" d="M0 60V68M75 61V67M150 60V68M225 61V67M300 60V68" />
+      @if (ribbon(); as tape) {
+        @if (tape.exact) {
+          <circle class="ribbon-point" [attr.cx]="tape.start" cy="64" r="6" />
+        } @else {
+          <rect
+            class="ribbon-fill"
+            [attr.x]="tape.start"
+            y="57"
+            [attr.width]="tape.end - tape.start"
+            height="14"
+            rx="3"
+          />
+          <path
+            class="ribbon-folds"
+            [attr.d]="'M' + tape.start + ' 57V71M' + tape.end + ' 57V71'"
+          />
+        }
+        <image
+          href="assets/skoriki/club-sky.svg"
+          [attr.x]="tape.end - 25"
+          y="0"
+          width="50"
+          height="55"
+        />
+      } @else {
+        <image href="assets/skoriki/club-sky.svg" x="125" y="0" width="50" height="55" />
+      }
+    </svg>
+    <div class="preview-scale">
+      <span>{{ question().minMinutes }} мин</span>
+      <span>{{ question().maxMinutes }} мин</span>
+    </div>
+  </div>
+</figure>

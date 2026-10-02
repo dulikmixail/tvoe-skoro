@@ -386,6 +386,7 @@
                     <p id="range-error" class="field-error" aria-live="polite">
                       {{ editor.attempted() ? editor.fieldError() : '' }}
                     </p>
+                    <app-answer-preview [question]="question" [range]="editor.previewRange()" />
                     <div class="question-actions">
                       <button
                         type="button"

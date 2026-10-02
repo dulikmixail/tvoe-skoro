@@ -1,7 +1,7 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ValidatorFn } from '@angular/forms';
-import type { Answer, SessionState } from '@soon/shared';
+import type { Answer, MinuteRange, SessionState } from '@soon/shared';
 import type { Draft, DraftValue } from '../../../core/browser-storage/guest-storage.types';
 import { BrowserStorageService } from '../../../core/browser-storage/browser-storage.service';
 import { RoomSessionService } from './room-session.service';
@@ -30,6 +30,21 @@ export class RoomDraftService {
   readonly completedCount = computed(
     () => this.allAnswers().filter((item) => !validateDraft(item.question, item.answer)).length,
   );
+  readonly previewRange = computed<MinuteRange | null>(() => {
+    this.draftRevision();
+    const question = this.current();
+    const answer = question ? this.draft[question.id] : undefined;
+    if (
+      this.room.state()?.self.status !== 'answering' ||
+      !question ||
+      !answer ||
+      answer.minMinutes === null ||
+      answer.maxMinutes === null ||
+      validateDraft(question, answer)
+    )
+      return null;
+    return { minMinutes: answer.minMinutes, maxMinutes: answer.maxMinutes };
+  });
   readonly form = new FormGroup({
     minMinutes: new FormControl<number | null>(null),
     maxMinutes: new FormControl<number | null>(null),

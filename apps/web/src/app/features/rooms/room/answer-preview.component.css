@@ -1,0 +1,79 @@
+:host {
+  display: block;
+  max-width: 520px;
+  margin-top: 12px;
+}
+.answer-preview {
+  margin: 0;
+  padding: 14px 16px 12px;
+  border: 1.5px dashed var(--ink);
+  border-radius: 12px 4px 12px 4px;
+  background: var(--paper);
+}
+.answer-preview.has-answer {
+  border-style: solid;
+  box-shadow: 3px 3px 0 var(--sky);
+}
+.preview-caption {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 80px;
+  gap: 3px;
+}
+.preview-phrase {
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.preview-value {
+  font-size: 24px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.preview-hint {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.preview-art {
+  max-width: 352px;
+  margin: 4px auto 0;
+}
+.preview-ruler {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.ruler-guide,
+.ruler-ticks {
+  stroke: var(--muted);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+.ruler-guide {
+  stroke-dasharray: 2 5;
+}
+.ruler-ticks {
+  opacity: 0.6;
+}
+.ribbon-fill,
+.ribbon-point {
+  fill: var(--sky);
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.ribbon-folds {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.preview-scale {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 7.4%;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.3;
+}

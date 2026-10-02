@@ -15,12 +15,13 @@ import { BrowserStorageService } from '../../../core/browser-storage/browser-sto
 import { formatRange, phrase } from '../../../shared/time/time-format';
 import { RoomSessionService } from './room-session.service';
 import { RoomDraftService } from './room-draft.service';
+import { AnswerPreviewComponent } from './answer-preview.component';
 
 @Component({
   selector: 'app-room',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule, RouterLink, AnswerPreviewComponent],
   providers: [RoomSessionService, RoomDraftService],
   templateUrl: './room.component.html',
 })
