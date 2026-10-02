@@ -1,0 +1,383 @@
+<div id="soon-registration-preview" lang="ru">
+  <div class="reg-preview-bar">
+    <p class="reg-preview-label">Прототип · письма не отправляются · аккаунт не создаётся · ответы вымышлены</p>
+    <div class="reg-preview-controls">
+      <label>Аккаунт в примере<select data-demo-account aria-label="Аккаунт в примере"><option value="new">Новый аккаунт</option><option value="existing">Уже есть аккаунт</option></select></label>
+      <label>Ситуация<select data-demo-case aria-label="Ситуация в примере"><option value="normal">Готовый результат</option><option value="draft">Есть другой черновик</option><option value="expired">Срок комнаты истёк</option><option value="network">Нет сети при сохранении</option><option value="lost">Потерян ответ: запись сохранена</option><option value="lost-uncommitted">Потерян ответ: записи ещё нет</option><option value="conflict">Конфликт участия</option></select></label>
+      <button type="button" class="reg-demo-button cursor-interaction" data-action="reset">Начать пример заново</button>
+    </div>
+    <div class="reg-preview-steps" aria-label="Экраны макета">
+      <button type="button" class="reg-demo-button cursor-interaction" data-preview-stage="result" aria-pressed="true">Результат</button>
+      <button type="button" class="reg-demo-button cursor-interaction" data-preview-stage="email" aria-pressed="false">Email</button>
+      <button type="button" class="reg-demo-button cursor-interaction" data-preview-stage="code" aria-pressed="false">Код</button>
+      <button type="button" class="reg-demo-button cursor-interaction" data-preview-stage="consent" aria-pressed="false">Сохранение</button>
+      <button type="button" class="reg-demo-button cursor-interaction" data-preview-stage="success" aria-pressed="false">Готово</button>
+    </div>
+    <p class="reg-demo-help" data-demo-help>Можно пройти весь путь кнопкой «Сохранить своё скоро».</p>
+    <button type="button" class="reg-demo-button cursor-interaction" data-action="expire-code" data-code-expiry hidden>В примере: срок кода истёк</button>
+  </div>
+  <div class="reg-product">
+    <header class="reg-header">
+      <button type="button" class="reg-brand cursor-interaction" data-action="result" aria-label="Твоё скоро — к результату"><span class="reg-brand-mark" aria-hidden="true"></span>твоё скоро</button>
+      <span class="reg-header-note">У каждого своё время</span>
+    </header>
+    <main class="reg-main" data-reg-content></main>
+    <footer class="reg-footer"><span>Одни слова. Два ощущения времени.</span><span>Первый раунд — без регистрации</span></footer>
+  </div>
+  <template data-mascots><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" fill="none" role="img" aria-labelledby="reg-mascots-title reg-mascots-desc">
+  <title id="reg-mascots-title">Скорики клуба «скоро»</title><desc id="reg-mascots-desc">Небесный и коралловый Скорики в рисованном стиле держат ленты.</desc>
+  <g stroke="#292B32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M47 99C14 121 7 84 29 77C48 70 74 87 104 49C116 32 129 35 140 43" stroke-width="10"/><path d="M47 99C14 121 7 84 29 77C48 70 74 87 104 49C116 32 129 35 140 43" stroke="#6DC5E9" stroke-width="6"/>
+    <path d="M198 98C228 89 229 60 206 52" stroke-width="10"/><path d="M198 98C228 89 229 60 206 52" stroke="#FF9078" stroke-width="6"/>
+    <path d="M55 121L49 136L62 131M88 122L92 136L104 131" fill="#6DC5E9"/>
+    <path d="M55 42C47 30 52 18 59 20C65 22 65 32 69 32C75 32 74 23 81 25C87 28 87 38 84 43" fill="#6DC5E9"/>
+    <path d="M50 44C64 33 84 35 95 47C111 64 111 78 107 104C105 123 88 135 71 133C49 132 40 121 37 104L34 75C32 63 40 51 50 44Z" fill="#6DC5E9"/>
+    <path d="M37 90C26 86 26 97 40 104M106 95C119 101 127 92 127 87" stroke-width="7" stroke="#6DC5E9"/>
+    <ellipse cx="59" cy="76" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7"/><ellipse cx="84" cy="75" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7"/>
+    <ellipse cx="61" cy="77" rx="3" ry="5" fill="#292B32" stroke="none"/><ellipse cx="86" cy="76" rx="3" ry="5" fill="#292B32" stroke="none"/>
+    <path d="M55 60L60 57M82 57L89 59M63 95C69 103 79 103 84 94"/>
+    <path d="M67 118L72 112L78 116L74 123Z" fill="#FFD46D" stroke-width="1.5"/>
+    <path d="M147 125L141 137L154 131M179 124L183 136L195 130" fill="#FF9078"/>
+    <path d="M152 53C140 39 151 33 160 45C158 30 174 28 178 46C187 37 197 44 188 56" fill="#FF9078"/>
+    <path d="M141 62C153 48 179 48 193 60C208 74 209 94 202 114C196 132 179 138 163 134C143 131 134 122 132 106C128 89 130 75 141 62Z" fill="#FF9078"/>
+    <path d="M132 98C120 103 120 94 125 86M201 100C215 102 208 109 199 114" stroke-width="7" stroke="#FF9078"/>
+    <ellipse cx="151" cy="86" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7"/><ellipse cx="179" cy="85" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7"/>
+    <ellipse cx="149" cy="87" rx="3" ry="5" fill="#292B32" stroke="none"/><ellipse cx="177" cy="86" rx="3" ry="5" fill="#292B32" stroke="none"/>
+    <path d="M145 70L151 68M176 68L183 70M154 105C161 113 171 113 178 104"/>
+    <path d="M166 125L172 116L177 123L172 128Z" fill="#C9B8FA" stroke-width="1.5"/>
+    <path d="M113 17L118 24L127 23L123 31L129 37L119 36L115 44L111 35L103 35L107 27L102 21L111 23Z" fill="#FFD46D" stroke-width="1.5"/>
+    <path d="M213 123L216 117M210 120L219 121M27 56L22 51M18 65L12 63" stroke-width="1.5"/>
+  </g>
+</svg>
+</template>
+</div>
+<style>
+#soon-registration-preview {
+  --reg-paper:#fff9e8; --reg-card:#fffefd; --reg-ink:#27243b; --reg-muted:#5f5a71;
+  --reg-line:#d8d0bd; --reg-sky:#6dc5e9; --reg-coral:#ff9078; --reg-lilac:#dac5ff;
+  --reg-sun:#ffdc75; --reg-error:#9a2f3e;
+  color:var(--reg-ink); font:16px/1.5 'Trebuchet MS',Arial,sans-serif; width:100%;
+}
+#soon-registration-preview * { box-sizing:border-box; }
+#soon-registration-preview [hidden] { display:none !important; }
+#soon-registration-preview h1,#soon-registration-preview h2,#soon-registration-preview h3,#soon-registration-preview p { margin:0; }
+#soon-registration-preview h1 { font-size:44px; line-height:1.08; font-weight:700; letter-spacing:-.05em; }
+#soon-registration-preview h2 { font-size:26px; font-weight:700; letter-spacing:-.035em; line-height:1.2; }
+#soon-registration-preview h3 { font-size:18px; line-height:1.3; font-weight:700; }
+#soon-registration-preview button,#soon-registration-preview input,#soon-registration-preview select { font:inherit; }
+#soon-registration-preview button { color:inherit; }
+#soon-registration-preview button:disabled { opacity:.55; cursor:default; }
+#soon-registration-preview .reg-preview-bar { padding:0 0 20px; color:light-dark(#27243b,#f2ece0); }
+#soon-registration-preview .reg-preview-label { font-size:12px; margin-bottom:12px; }
+#soon-registration-preview .reg-preview-controls { display:flex; align-items:end; gap:12px; flex-wrap:wrap; }
+#soon-registration-preview .reg-preview-controls label { display:grid; gap:5px; font-size:12px; }
+#soon-registration-preview .reg-preview-controls select { padding:8px; min-height:44px; font-size:14px; max-width:100%; background:var(--reg-card); border:1px solid var(--reg-line); color:var(--reg-ink); border-radius:4px; }
+#soon-registration-preview .reg-demo-button { border:1px solid var(--reg-line); background:var(--reg-card); color:var(--reg-ink); font-size:12px; min-height:44px; padding:8px 12px; border-radius:4px; }
+#soon-registration-preview .reg-demo-button[aria-pressed="true"] { border-color:var(--reg-ink); background:var(--reg-lilac); }
+#soon-registration-preview .reg-preview-steps { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+#soon-registration-preview .reg-demo-help { font-size:12px; margin-top:10px; min-height:18px; }
+#soon-registration-preview .reg-product { background:var(--reg-paper); padding:0 38px; min-width:0; }
+#soon-registration-preview .reg-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:24px 0; border-bottom:2px solid var(--reg-ink); }
+#soon-registration-preview .reg-brand { display:inline-flex; gap:9px; align-items:center; border:0; background:transparent; font-size:27px; font-weight:700; letter-spacing:-.06em; padding:0; min-height:44px; }
+#soon-registration-preview .reg-brand-mark { display:block; width:34px; height:31px; position:relative; margin-right:3px; flex-shrink:0; }
+#soon-registration-preview .reg-brand-mark::before,#soon-registration-preview .reg-brand-mark::after { content:''; width:21px; height:27px; top:3px; left:0; position:absolute; border:2px solid var(--reg-ink); background:var(--reg-sky); border-radius:45% 45% 30% 42%; transform:rotate(-13deg); }
+#soon-registration-preview .reg-brand-mark::after { left:14px; top:0; background:var(--reg-coral); transform:rotate(15deg); }
+#soon-registration-preview .reg-header-note { font-size:12px; background:var(--reg-sun); padding:5px 10px; border:1px solid var(--reg-ink); transform:rotate(2deg); }
+#soon-registration-preview .reg-main { padding:34px 0 40px; }
+#soon-registration-preview .reg-footer { display:flex; justify-content:space-between; gap:20px; border-top:2px solid var(--reg-ink); color:var(--reg-muted); padding:20px 0 24px; font-size:12px; }
+#soon-registration-preview .reg-eyebrow { font-size:11px; letter-spacing:.1em; font-weight:700; margin-bottom:14px; }
+#soon-registration-preview .reg-highlight { display:inline-block; background:var(--reg-sun); padding:0 .07em .06em; transform:rotate(-4deg); }
+#soon-registration-preview .reg-lead { color:var(--reg-muted); font-size:16px; line-height:1.7; margin-top:18px; }
+#soon-registration-preview .reg-small { color:var(--reg-muted); font-size:12px; line-height:1.7; }
+#soon-registration-preview .reg-button { display:inline-flex; align-items:center; justify-content:center; gap:20px; min-height:54px; padding:14px 22px; border:1.5px solid var(--reg-ink); border-radius:4px; background:transparent; font-weight:700; font-size:15px; line-height:1.4; text-align:center; }
+#soon-registration-preview .reg-primary { background:var(--reg-lilac); border-width:2px; box-shadow:4px 4px 0 var(--reg-ink); }
+#soon-registration-preview .reg-button:not(:disabled):hover { background:var(--reg-card); }
+#soon-registration-preview .reg-primary:not(:disabled):hover { background:#cbb1fa; }
+#soon-registration-preview .reg-text-button { display:inline-flex; align-items:center; padding:6px 0; min-height:44px; background:none; border:0; text-decoration:underline; text-underline-offset:5px; font-size:13px; }
+#soon-registration-preview .reg-full { width:100%; }
+#soon-registration-preview .reg-actions { display:flex; flex-wrap:wrap; gap:14px 22px; align-items:center; margin-top:24px; }
+#soon-registration-preview .reg-result-intro { display:flex; gap:24px; align-items:center; }
+#soon-registration-preview .reg-mascots { width:140px; flex-shrink:0; }
+#soon-registration-preview .reg-mascots svg { display:block; width:100%; height:auto; }
+#soon-registration-preview .reg-result-intro h1 { text-transform:uppercase; }
+#soon-registration-preview .reg-example-note { margin-top:14px; color:var(--reg-muted); font-size:12px; }
+#soon-registration-preview .reg-save-offer { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:24px; align-items:center; margin:28px 0; border:2px solid var(--reg-ink); border-radius:4px 26px 4px 4px; padding:24px; box-shadow:5px 5px 0 var(--reg-lilac); background:var(--reg-card); }
+#soon-registration-preview .reg-save-offer h2 { font-size:25px; }
+#soon-registration-preview .reg-save-offer p { font-size:14px; color:var(--reg-muted); margin-top:10px; }
+#soon-registration-preview .reg-offer-actions { display:flex; flex-direction:column; align-items:center; gap:8px; }
+#soon-registration-preview .reg-result-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; }
+#soon-registration-preview .reg-comparison { border:1.5px solid var(--reg-ink); border-radius:4px; background:var(--reg-card); padding:22px; min-width:0; }
+#soon-registration-preview .reg-comparison[data-featured] { grid-column:1 / -1; background:#fff3c8; }
+#soon-registration-preview .reg-comparison h2 { font-size:23px; margin-top:10px; }
+#soon-registration-preview .reg-comparison-top { display:flex; justify-content:space-between; gap:10px; color:var(--reg-muted); font-size:11px; }
+#soon-registration-preview .reg-context { font-size:13px; color:var(--reg-muted); margin:12px 0 16px; }
+#soon-registration-preview .reg-range-label { display:flex; justify-content:space-between; gap:10px; font-size:12px; margin:14px 0 7px; }
+#soon-registration-preview .reg-range-label strong { font-size:16px; white-space:nowrap; }
+#soon-registration-preview .reg-track { height:10px; background:#ede9e1; position:relative; border-radius:2px; }
+#soon-registration-preview .reg-fill { position:absolute; top:0; height:10px; min-width:3px; border-radius:2px; }
+#soon-registration-preview .reg-you { background:var(--reg-sky); }
+#soon-registration-preview .reg-other { background:var(--reg-coral); }
+#soon-registration-preview .reg-scale { display:flex; justify-content:space-between; font-size:11px; color:var(--reg-muted); margin-top:7px; }
+#soon-registration-preview .reg-insight { margin-top:14px; border-top:1px solid var(--reg-line); padding-top:12px; font-size:13px; }
+#soon-registration-preview .reg-ended { margin-top:24px; }
+#soon-registration-preview .reg-notice { padding:14px 16px; background:#e8f5fc; border:1px solid var(--reg-line); border-radius:4px; font-size:14px; margin-bottom:22px; overflow-wrap:anywhere; }
+#soon-registration-preview .reg-notice-error { background:#ffe5db; color:var(--reg-error); border-color:var(--reg-error); }
+#soon-registration-preview .reg-flow-layout { display:grid; grid-template-columns:minmax(0,240px) minmax(0,1fr); gap:32px; max-width:860px; margin:0 auto; }
+#soon-registration-preview .reg-companion { padding-top:24px; }
+#soon-registration-preview .reg-companion .reg-mascots { width:180px; margin:0 auto 16px; }
+#soon-registration-preview .reg-companion h2 { font-size:30px; line-height:1.2; }
+#soon-registration-preview .reg-companion p { font-size:14px; color:var(--reg-muted); margin-top:18px; }
+#soon-registration-preview .reg-sheet { min-width:0; border:2px solid var(--reg-ink); border-radius:4px 32px 4px 4px; padding:30px; background:var(--reg-card); box-shadow:6px 6px 0 var(--reg-sun); }
+#soon-registration-preview .reg-email-sheet { background:var(--reg-lilac); }
+#soon-registration-preview .reg-step-label { display:flex; justify-content:space-between; gap:10px; color:var(--reg-muted); font-size:12px; margin-bottom:20px; }
+#soon-registration-preview .reg-sheet h1 { font-size:36px; }
+#soon-registration-preview .reg-sheet .reg-lead { font-size:14px; margin-top:16px; }
+#soon-registration-preview .reg-field { display:block; font-size:14px; margin-top:24px; }
+#soon-registration-preview .reg-input { display:block; width:100%; min-width:0; min-height:56px; border:1.5px solid var(--reg-ink); background:var(--reg-card); color:var(--reg-ink); border-radius:4px; margin-top:8px; padding:12px 14px; font-size:18px; }
+#soon-registration-preview .reg-code-input { font-size:28px; letter-spacing:.3em; font-variant-numeric:tabular-nums; }
+#soon-registration-preview .reg-error { font-size:13px; color:var(--reg-error); margin-top:10px; line-height:1.5; }
+#soon-registration-preview .reg-sheet .reg-small { margin-top:14px; }
+#soon-registration-preview .reg-sheet .reg-actions { margin-top:24px; }
+#soon-registration-preview .reg-email-address { font-weight:700; color:var(--reg-ink); overflow-wrap:anywhere; }
+#soon-registration-preview .reg-consent { display:flex; align-items:flex-start; gap:12px; padding:16px; margin-top:22px; background:#fff0bf; border:1px solid var(--reg-ink); border-radius:4px; font-size:14px; min-height:70px; }
+#soon-registration-preview .reg-consent input { margin:3px 0 0; width:20px; height:20px; flex-shrink:0; accent-color:var(--reg-ink); }
+#soon-registration-preview .reg-summary-list { margin-top:24px; }
+#soon-registration-preview .reg-answer { display:flex; justify-content:space-between; align-items:center; gap:14px; border-top:1px solid var(--reg-line); padding:14px 0; font-size:14px; }
+#soon-registration-preview .reg-answer strong { white-space:nowrap; font-size:17px; }
+#soon-registration-preview .reg-retention { border-top:1px solid var(--reg-line); margin-top:24px; padding-top:20px; font-size:13px; color:var(--reg-muted); }
+#soon-registration-preview .reg-success-mark { display:flex; align-items:center; justify-content:center; width:58px; height:58px; font-size:32px; border:2px solid var(--reg-ink); background:var(--reg-sun); border-radius:50%; margin-bottom:22px; transform:rotate(-8deg); }
+#soon-registration-preview .reg-archive { max-width:620px; margin:0 auto; }
+@media(max-width:760px) {
+  #soon-registration-preview .reg-product { padding:0 24px; }
+  #soon-registration-preview .reg-save-offer { grid-template-columns:minmax(0,1fr); gap:16px; }
+  #soon-registration-preview .reg-offer-actions { flex-direction:row; justify-content:flex-start; flex-wrap:wrap; gap:16px; }
+  #soon-registration-preview .reg-flow-layout { grid-template-columns:minmax(0,1fr); max-width:500px; gap:22px; }
+  #soon-registration-preview .reg-companion { display:flex; gap:18px; align-items:center; padding:0; }
+  #soon-registration-preview .reg-companion .reg-mascots { width:105px; margin:0; }
+  #soon-registration-preview .reg-companion h2 { font-size:23px; }
+  #soon-registration-preview .reg-companion p { display:none; }
+  #soon-registration-preview .reg-result-grid { grid-template-columns:minmax(0,1fr); }
+}
+@media(max-width:480px) {
+  #soon-registration-preview .reg-preview-controls { align-items:stretch; }
+  #soon-registration-preview .reg-preview-controls label { width:100%; }
+  #soon-registration-preview .reg-preview-steps { gap:6px; }
+  #soon-registration-preview .reg-demo-button { padding:8px 10px; }
+  #soon-registration-preview .reg-product { padding:0 18px; }
+  #soon-registration-preview .reg-header { gap:12px; padding:18px 0; }
+  #soon-registration-preview .reg-brand { font-size:23px; gap:5px; }
+  #soon-registration-preview .reg-header-note { font-size:11px; padding:4px 7px; max-width:95px; line-height:1.4; text-align:center; }
+  #soon-registration-preview .reg-main { padding:28px 0 32px; }
+  #soon-registration-preview .reg-result-intro { display:block; }
+  #soon-registration-preview .reg-result-intro .reg-mascots { width:110px; margin-bottom:16px; }
+  #soon-registration-preview h1 { font-size:36px; }
+  #soon-registration-preview .reg-result-intro .reg-lead { font-size:14px; }
+  #soon-registration-preview .reg-save-offer { padding:20px; box-shadow:4px 4px 0 var(--reg-lilac); }
+  #soon-registration-preview .reg-save-offer h2 { font-size:25px; }
+  #soon-registration-preview .reg-offer-actions { flex-direction:column; align-items:stretch; }
+  #soon-registration-preview .reg-offer-actions .reg-text-button { justify-content:center; }
+  #soon-registration-preview .reg-comparison { padding:20px 16px; }
+  #soon-registration-preview .reg-comparison h2 { font-size:23px; }
+  #soon-registration-preview .reg-comparison-top { align-items:baseline; }
+  #soon-registration-preview .reg-comparison-top > span:last-child { max-width:80%; text-align:right; }
+  #soon-registration-preview .reg-range-label strong { font-size:15px; }
+  #soon-registration-preview .reg-sheet { padding:24px 18px; box-shadow:5px 5px 0 var(--reg-sun); }
+  #soon-registration-preview .reg-sheet h1 { font-size:30px; }
+  #soon-registration-preview .reg-sheet .reg-actions { flex-direction:column; align-items:stretch; }
+  #soon-registration-preview .reg-sheet .reg-text-button { justify-content:center; }
+  #soon-registration-preview .reg-companion h2 { font-size:22px; }
+  #soon-registration-preview .reg-companion .reg-mascots { width:90px; }
+  #soon-registration-preview .reg-code-input { letter-spacing:.2em; }
+  #soon-registration-preview .reg-answer { font-size:13px; gap:10px; }
+  #soon-registration-preview .reg-answer strong { font-size:15px; }
+  #soon-registration-preview .reg-footer { flex-direction:column; gap:8px; }
+}
+</style>
+<script>
+(() => {
+  const root = document.getElementById('soon-registration-preview');
+  const content = root.querySelector('[data-reg-content]');
+  const accountSelect = root.querySelector('[data-demo-account]');
+  const caseSelect = root.querySelector('[data-demo-case]');
+  const demoHelp = root.querySelector('[data-demo-help]');
+  const mascots = root.querySelector('[data-mascots]').innerHTML;
+  const questions = [{"id":"call_soon","context":"Вы переписываетесь вечером, вопрос несрочный. Человек пишет: «Скоро перезвоню».","text":"Через сколько минут ты ожидаешь звонка?","minMinutes":0,"maxMinutes":180,"step":1},{"id":"late_a_little","context":"Вы договорились встретиться в определённое время. Человек предупреждает: «Немного опоздаю».","text":"На сколько минут позже он, по твоему пониманию, придёт?","minMinutes":0,"maxMinutes":60,"step":1},{"id":"short_visit","context":"Друг предлагает после работы зайти в гости: «Зайдём ненадолго».","text":"Сколько минут, по твоему пониманию, продлится визит?","minMinutes":0,"maxMinutes":240,"step":5},{"id":"get_ready_quickly","context":"Вы собираетесь выйти на обычную прогулку. Человек говорит: «Я быстро соберусь».","text":"Через сколько минут он будет готов выйти?","minMinutes":0,"maxMinutes":60,"step":1},{"id":"free_in_a_bit","context":"Дома человек заканчивает несрочное дело и говорит: «Освобожусь через несколько минут».","text":"Через сколько минут ты ожидаешь, что он освободится?","minMinutes":0,"maxMinutes":60,"step":1}];
+  const comparisons = [{"questionId":"call_soon","yourRange":{"minMinutes":10,"maxMinutes":20},"partnerRange":{"minMinutes":10,"maxMinutes":20},"relation":"identical","intersection":{"minMinutes":10,"maxMinutes":20}},{"questionId":"late_a_little","yourRange":{"minMinutes":5,"maxMinutes":10},"partnerRange":{"minMinutes":10,"maxMinutes":20},"relation":"overlap","intersection":{"minMinutes":10,"maxMinutes":10}},{"questionId":"short_visit","yourRange":{"minMinutes":30,"maxMinutes":60},"partnerRange":{"minMinutes":90,"maxMinutes":120},"relation":"disjoint","intersection":null},{"questionId":"get_ready_quickly","yourRange":{"minMinutes":5,"maxMinutes":15},"partnerRange":{"minMinutes":10,"maxMinutes":20},"relation":"overlap","intersection":{"minMinutes":10,"maxMinutes":15}},{"questionId":"free_in_a_bit","yourRange":{"minMinutes":3,"maxMinutes":10},"partnerRange":{"minMinutes":0,"maxMinutes":0},"relation":"disjoint","intersection":null}];
+  const phrases = ['«Скоро перезвоню»','«Немного опоздаю»','«Зайдём ненадолго»','«Быстро соберусь»','«Через несколько минут»'];
+  const stages = ['result','email','code','consent','success'];
+  let state = { stage:'email', account:'new', scenario:'normal', email:'', verified:false, consent:false, saved:false, skipped:false, error:'', info:'', codeVersion:0, codeExpiresAt:0, codeExpired:false, codeConsumed:false, recovered:false, checking:false, recordExists:false };
+  let challengeVersion = 0;
+  let lastPublishedChoices = null;
+  const choicesKey = value => JSON.stringify([value?.screen,value?.accountScenario,value?.case]);
+  const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
+  const range = value => value.minMinutes === value.maxMinutes ? `${value.minMinutes} мин` : `${value.minMinutes}–${value.maxMinutes} мин`;
+  const button = (label, action, primary=false, disabled=false) => `<button type="button" class="reg-button cursor-interaction ${primary?'reg-primary':''}" data-action="${action}" ${disabled?'disabled':''}>${label}</button>`;
+  const textButton = (label, action) => `<button type="button" class="reg-text-button cursor-interaction" data-action="${action}">${label}</button>`;
+  const hasOtherDraft = () => state.scenario === 'draft';
+  const isExpired = () => state.scenario === 'expired';
+  const demoCode = () => String(123456 + state.codeVersion);
+  function issueChallenge() {
+    state.codeVersion=challengeVersion++;
+    state.codeExpiresAt=Date.now()+10*60*1000;
+    state.codeExpired=false;
+    state.codeConsumed=false;
+  }
+  const notifyState = () => {
+    const choices={screen:state.stage,accountScenario:state.account,case:state.scenario};
+    lastPublishedChoices=choicesKey(choices);
+    if (window.openai?.setWidgetState) window.openai.setWidgetState({modelContent:choices,privateContent:null}).catch(()=>{});
+  };
+  function ownAnswers() {
+    return comparisons.map((item,index) => `<div class="reg-answer"><span>${phrases[index]}</span><strong>${range(item.yourRange)}</strong></div>`).join('');
+  }
+  function comparisonCards() {
+    return comparisons.map((item,index) => {
+      const question=questions[index];
+      const label={identical:'Одинаковые диапазоны',overlap:'Есть пересечение',disjoint:'Нет пересечения'}[item.relation];
+      const bar=(value,style) => `<div class="reg-track" aria-hidden="true"><span class="reg-fill ${style}" style="left:${(value.minMinutes-question.minMinutes)/(question.maxMinutes-question.minMinutes)*100}%;width:${(value.maxMinutes-value.minMinutes)/(question.maxMinutes-question.minMinutes)*100}%"></span></div>`;
+      return `<article class="reg-comparison" ${index===2?'data-featured':''}><div class="reg-comparison-top"><span>0${index+1}</span><span>${label}</span></div><h2>${phrases[index]}</h2><p class="reg-context">${escape(question.context)}</p><div class="reg-range-label"><span>Вы</span><strong>${range(item.yourRange)}</strong></div>${bar(item.yourRange,'reg-you')}<div class="reg-range-label"><span>Другой участник</span><strong>${range(item.partnerRange)}</strong></div>${bar(item.partnerRange,'reg-other')}<div class="reg-scale" aria-hidden="true"><span>${question.minMinutes} мин</span><span>${question.maxMinutes} мин</span></div><p class="reg-insight">${item.intersection?`${item.intersection.minMinutes===item.intersection.maxMinutes?'Общая точка':'Общий участок'}: ${range(item.intersection)}`:'Ваши диапазоны не пересекаются. Есть повод уточнить время.'}</p></article>`;
+    }).join('');
+  }
+  function status() {
+    const fieldError=['email','code'].includes(state.stage);
+    return `${state.error&&!fieldError?`<p class="reg-notice reg-notice-error" role="alert">${escape(state.error)}</p>`:''}${state.info?`<p class="reg-notice" role="status">${escape(state.info)}</p>`:''}${hasOtherDraft()?'<p class="reg-notice" data-other-draft="2" role="status">В другом раунде заполнено 2 из 5 вопросов. Его черновик остаётся в этом браузере; тот раунд автоматически не сохраняется в аккаунт.</p>':''}`;
+  }
+  function sheet(inner) {
+    return `<div class="reg-flow-layout"><aside class="reg-companion"><div class="reg-mascots" aria-hidden="true">${mascots}</div><div><h2>У твоего времени<br>будет <span class="reg-highlight">своё место.</span></h2><p>Сохрани свои ответы и возвращайся к ним с любого устройства.</p></div></aside><section class="reg-sheet ${state.stage==='email'?'reg-email-sheet':''}" data-testid="registration-sheet">${status()}${inner}</section></div>`;
+  }
+  function result() {
+    if(isExpired()) return sheet(`<p class="reg-eyebrow">У КАЖДОЙ КОМНАТЫ СВОЁ ВРЕМЯ</p><h1>Время комнаты истекло</h1><p class="reg-lead">Прошло 72 часа. Ответы этой комнаты уже недоступны, и регистрация не восстановит их.</p><div class="reg-actions">${button('Начать новый пример','reset',true)}</div>`);
+    const offer=state.saved
+      ? `<p class="reg-notice" role="status">Свои пять ответов этого раунда вы уже сохранили. Общий результат доступен до конца срока комнаты. ${textButton('Мои ответы','archive')}</p>`
+      : state.skipped
+        ? `<p class="reg-notice" role="status">${state.verified?'Вы вошли. Этот раунд пока не сохранён в аккаунте.':'Продолжаете без аккаунта.'} Сравнение остаётся доступным до конца срока комнаты. ${textButton(state.verified?'Сохранить мои ответы':'Сохранить своё скоро','start')}</p>`
+        : `<section class="reg-save-offer"><div><p class="reg-eyebrow">ТВОЁ ВРЕМЯ МОЖНО ОСТАВИТЬ СЕБЕ</p><h2>Сохрани своё <span class="reg-highlight">«скоро».</span></h2><p>Сохраните свои пять ответов и возвращайтесь к ним с любого устройства. Общий результат останется доступен до конца срока комнаты.</p></div><div class="reg-offer-actions">${button('Сохранить своё скоро ↗','start',true)}${textButton(state.verified?'Пока не сохранять':'Пока без аккаунта','skip')}</div></section>`;
+    return `${status()}<div class="reg-result-intro"><div class="reg-mascots" aria-hidden="true">${mascots}</div><div><p class="reg-eyebrow">ВАШЕ ВРЕМЯ РЯДОМ</p><h1>Теперь <span class="reg-highlight">понятнее.</span></h1><p class="reg-lead">Одни и те же слова могут означать разное.<br>Вот как это получилось у вас двоих.</p><p class="reg-example-note">Пример сравнения на вымышленных ответах</p></div></div><div class="reg-result-grid">${comparisonCards()}</div>${offer}<p class="reg-small reg-ended">Гостевая комната доступна 72 часа от создания. Здесь нет оценки совместимости и правильного значения слова.</p>`;
+  }
+  function render() {
+    root.dataset.stage=state.stage; root.dataset.saved=String(state.saved); root.dataset.verified=String(state.verified); root.dataset.saveCount=String(Number(state.recordExists));
+    root.querySelectorAll('[data-preview-stage]').forEach(item=>item.setAttribute('aria-pressed',String(item.dataset.previewStage===state.stage)));
+    accountSelect.value=state.account; caseSelect.value=state.scenario;
+    root.querySelector('[data-code-expiry]').hidden=state.stage!=='code';
+    demoHelp.textContent=state.stage==='code'?`Для проверки макета: демо-код ${demoCode()}. Письмо не отправляется. Срок кода в примере — 10 минут.`:'Можно пройти весь путь кнопкой «Сохранить своё скоро». Данные ввода не сохраняются после закрытия.';
+    if(state.stage==='result') content.innerHTML=result();
+    if(state.stage==='email') content.innerHTML=sheet(`<div class="reg-step-label"><span>1 · Войти</span><span>2 · Сохранить</span></div><p class="reg-eyebrow">БЕЗ ПАРОЛЯ И ДЛИННОЙ АНКЕТЫ</p><h1>Куда отправить <span class="reg-highlight">код?</span></h1><p class="reg-lead">Введите email. Если у вас уже есть аккаунт, вы войдёте в него. Если нет — создадим новый.</p><form data-email-form novalidate><label class="reg-field" for="reg-email">Email<input class="reg-input" id="reg-email" name="email" type="email" autocomplete="email" placeholder="you@example.org" value="${escape(state.email)}" aria-describedby="reg-email-note${state.error?' reg-email-error':''}" ${state.error?'aria-invalid="true"':''}></label><p class="reg-small" id="reg-email-note">Ваш результат уже открыт. Сохранение ответов вы подтвердите после входа.</p><p class="reg-error" id="reg-email-error" role="alert" ${state.error?'':'hidden'}>${escape(state.error)}</p><div class="reg-actions"><button type="submit" class="reg-button reg-primary reg-full cursor-interaction">Получить код ↗</button>${textButton('Вернуться без регистрации','cancel')}</div></form><p class="reg-small">Email нужен для входа. Подписка на рассылку не включается.</p>`);
+    if(state.stage==='code') content.innerHTML=sheet(`<div class="reg-step-label"><span>1 · Подтвердить email</span><span>2 · Сохранить</span></div><p class="reg-eyebrow">ОДНО ПИСЬМО — И ВЫ ВНУТРИ</p><h1>Проверьте <span class="reg-highlight">почту.</span></h1><p class="reg-lead">Введите шестизначный код для<br><span class="reg-email-address">${escape(state.email)}</span></p><form data-code-form novalidate><label class="reg-field" for="reg-code">Код из письма<input class="reg-input reg-code-input" id="reg-code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="— — — — — —" data-code-expires-at="${state.codeExpiresAt}" aria-describedby="reg-code-note${state.error?' reg-code-error':''}" ${state.error?'aria-invalid="true"':''}></label><p class="reg-small" id="reg-code-note">Код действует 10 минут. Используйте последнее письмо.</p><p class="reg-error" id="reg-code-error" role="alert" ${state.error?'':'hidden'}>${escape(state.error)}</p><div class="reg-actions"><button type="submit" class="reg-button reg-primary reg-full cursor-interaction">Подтвердить и войти ↗</button>${textButton('Отправить новый код','resend')}${textButton('Изменить email','change-email')}${textButton('Вернуться к раунду','cancel')}</div></form>`);
+    if(state.stage==='consent') {
+      const accountCopy=state.account==='existing'?'Вы вошли в свой аккаунт.':'Аккаунт создан.';
+      content.innerHTML=sheet(`<div class="reg-step-label"><span>✓ Email подтверждён</span><span>2 · Сохранить</span></div><p class="reg-eyebrow">ТОЛЬКО ВАШЕ ПОНИМАНИЕ ВРЕМЕНИ</p><h1>Оставим своё <span class="reg-highlight">«скоро»?</span></h1><p class="reg-lead">${accountCopy} Вход выполнен: <span class="reg-email-address">${escape(state.email)}</span>. Этот раунд пока не сохранён в аккаунте.</p><div class="reg-summary-list">${ownAnswers()}</div><label class="reg-consent cursor-interaction"><input type="checkbox" data-consent ${state.consent?'checked':''} ${state.checking?'disabled':''}><span>Сохранить мои пять ответов этого раунда в аккаунте.<br><span class="reg-small">До моего удаления ответов или аккаунта.</span></span></label><p class="reg-small">Ответы другого участника и совместное сравнение в личный архив не попадут. Другие комнаты автоматически не сохраняются.</p><div class="reg-actions">${button(state.checking?'Проверяем сохранение…':state.error?'Повторить сохранение':'Сохранить мои ответы',state.checking?'none':'save',true,!state.consent||state.checking)}${state.checking?textButton('Проверить сохранение','reconcile'):textButton('Пока не сохранять','cancel')}</div><p class="reg-retention">Совместное сравнение доступно до конца 72 часов от создания комнаты. Продлить общую историю можно будет по согласию обоих.</p>`);
+    }
+    if(state.stage==='success') content.innerHTML=sheet(`<div class="reg-success-mark" aria-hidden="true">✓</div><p class="reg-eyebrow">СВОЁ ВРЕМЯ — С СОБОЙ</p><h1>Твоё «скоро» <span class="reg-highlight">сохранено.</span></h1><p class="reg-lead">Ваши пять ответов этого раунда теперь в аккаунте. Можно открыть их с другого устройства после входа.</p><div class="reg-actions">${button('Посмотреть мои ответы ↗','archive',true)}${textButton('Вернуться к раунду','result')}</div><p class="reg-retention">Срок гостевой комнаты остаётся прежним. Чужие ответы не сохранены; дружба с другим участником автоматически не создаётся.</p>`);
+    if(state.stage==='archive') content.innerHTML=`<section class="reg-sheet reg-archive">${status()}<p class="reg-eyebrow">ЛИЧНЫЙ АРХИВ</p><h1>Моё <span class="reg-highlight">«скоро».</span></h1><p class="reg-lead">Пять моих ответов · привычные слова о времени</p><div class="reg-summary-list">${ownAnswers()}</div><p class="reg-retention">Здесь только ваши ответы. Совместное сравнение живёт в комнате 72 часа от её создания. Сохранённое можно удалить из аккаунта.</p><div class="reg-actions">${textButton('Вернуться к раунду','result')}</div></section>`;
+    if(state.stage==='expired') content.innerHTML=sheet(`<p class="reg-eyebrow">КОМНАТА ЗАКРЫТА</p><h1>Срок комнаты <span class="reg-highlight">истёк.</span></h1><p class="reg-lead">Пока вы входили, прошло 72 часа от создания комнаты. Сохранить или восстановить эти ответы уже нельзя.</p><p class="reg-small">Вход в аккаунт завершён. Можно начать новый раунд.</p><div class="reg-actions">${button('Начать новый пример','reset',true)}</div>`);
+    if(state.stage==='conflict') content.innerHTML=sheet(`<p class="reg-eyebrow">СОХРАНИТЬ НЕ ПОЛУЧИЛОСЬ</p><h1>Участие нельзя <span class="reg-highlight">объединить.</span></h1><p class="reg-lead">Это участие уже связано с другим аккаунтом или этот аккаунт занимает другое место в комнате.</p><p class="reg-small">Ответы и черновик остались без изменений. Можно вернуться к раунду в этом браузере.</p><div class="reg-actions">${button('Вернуться к раунду','cancel',true)}</div>`);
+  }
+  function focusControl() { content.querySelector('input:not(:disabled),button:not(:disabled)')?.focus({preventScroll:true}); }
+  function move(stage) { state.stage=stage; state.error=''; state.info=''; render(); focusControl(); notifyState(); }
+  function reset() { state={...state,stage:'result',email:'',verified:false,consent:false,saved:false,skipped:false,error:'',info:'',codeVersion:0,codeExpiresAt:0,codeExpired:false,codeConsumed:false,recovered:false,checking:false,recordExists:false}; render(); notifyState(); }
+  function setFieldError(name,message) {
+    state.error=message;
+    const field=content.querySelector(`#reg-${name}`);
+    const error=content.querySelector(`#reg-${name}-error`);
+    if(!field||!error) return;
+    error.textContent=message;
+    error.hidden=!message;
+    field.setAttribute('aria-describedby',`reg-${name}-note${message?` reg-${name}-error`:''}`);
+    if(message) { field.setAttribute('aria-invalid','true'); field.focus(); }
+    else field.removeAttribute('aria-invalid');
+    notifyState();
+  }
+  function save() {
+    if(!state.verified||!state.consent||state.checking) return;
+    if(state.recordExists) { state.saved=true; return move('success'); }
+    if(isExpired()) return move('expired');
+    if(state.scenario==='conflict') return move('conflict');
+    if(state.scenario==='network'&&!state.recovered) { state.error='Сейчас нет сети. Ваши ответы остались на месте. После подключения можно повторить сохранение.'; state.recovered=true; render(); notifyState(); return; }
+    if(['lost','lost-uncommitted'].includes(state.scenario)&&!state.recovered) { state.recordExists=state.scenario==='lost'; state.checking=true; state.info='Ответ о сохранении не дошёл. Проверяем состояние, чтобы не сохранять повторно.'; render(); notifyState(); return; }
+    state.recordExists=true; state.saved=true; move('success');
+  }
+  root.addEventListener('click', event => {
+    const submitButton=event.target.closest('button[type="submit"]');
+    if(submitButton&&content.contains(submitButton)) {
+      event.preventDefault();
+      return submitForm(submitButton.form);
+    }
+    const preview=event.target.closest('[data-preview-stage]');
+    if(preview) {
+      const stage=preview.dataset.previewStage;
+      if(stage==='result') return move('result');
+      state={...state,stage,email:stage==='email'?'':state.email||'you@example.org',verified:['consent','success'].includes(stage),consent:false,saved:stage==='success',recordExists:stage==='success',skipped:false,error:'',info:'',checking:false,codeExpiresAt:0,codeExpired:false,codeConsumed:false,recovered:false};
+      if(stage==='code') issueChallenge();
+      render(); notifyState(); return;
+    }
+    const action=event.target.closest('[data-action]')?.dataset.action;
+    if(!action||action==='none') return;
+    if(action==='reset') return reset();
+    if(action==='result') return move('result');
+    if(action==='start') { if(state.saved) return move('archive'); state.skipped=false; state.consent=false; return move(state.verified?'consent':'email'); }
+    if(action==='skip'||action==='cancel') { state.skipped=!state.saved; return move('result'); }
+    if(action==='change-email') { state.verified=false; state.consent=false; state.codeExpired=true; state.codeExpiresAt=0; return move('email'); }
+    if(action==='expire-code') { state.codeExpired=true; state.error=''; state.info='В примере прошло 10 минут. Запросите новый код.'; render(); notifyState(); return; }
+    if(action==='resend') { issueChallenge(); state.error=''; state.info='В примере отправлен новый код. Предыдущий больше не подходит.'; render(); focusControl(); notifyState(); return; }
+    if(action==='save') return save();
+    if(action==='reconcile') {
+      if(!state.checking||!state.verified) return;
+      state.checking=false; state.recovered=true;
+      if(state.recordExists) { state.saved=true; return move('success'); }
+      state.saved=false;
+      state.error='Проверка завершена: эти ответы ещё не сохранены. Теперь можно безопасно повторить сохранение.';
+      state.info=''; render(); notifyState(); return;
+    }
+    if(action==='archive'&&state.saved) return move('archive');
+  });
+  root.addEventListener('change',event=>{
+    if(event.target===accountSelect) { state.account=accountSelect.value; reset(); }
+    if(event.target===caseSelect) { state.scenario=caseSelect.value; reset(); }
+    if(event.target.matches('[data-consent]')) { state.consent=event.target.checked; const saveButton=content.querySelector('[data-action="save"]'); if(saveButton) saveButton.disabled=!state.consent; notifyState(); }
+  });
+  root.addEventListener('input',event=>{
+    if(event.target.id==='reg-email') { state.email=event.target.value; if(state.error) setFieldError('email',''); }
+    if(event.target.id==='reg-code'&&state.error) setFieldError('code','');
+  });
+  function submitForm(form) {
+    if(!form) return;
+    if(form.matches('[data-email-form]')) {
+      const email=form.elements.email.value.trim();
+      state.email=email;
+      if(!email||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setFieldError('email','Введите email, например you@example.org.');
+      issueChallenge(); state.verified=false; state.consent=false; move('code');
+    }
+    if(form.matches('[data-code-form]')) {
+      const code=form.elements.code.value.trim();
+      if(!/^\d{6}$/.test(code)) return setFieldError('code','Введите шесть цифр из письма.');
+      if(state.codeExpired||state.codeConsumed||Date.now()>=state.codeExpiresAt||code!==demoCode()) return setFieldError('code','Код не подошёл или истёк. Проверьте его или запросите новый.');
+      state.codeConsumed=true; state.verified=true; state.consent=false; move(isExpired()?'expired':'consent');
+    }
+  }
+  root.addEventListener('submit',event=>{
+    event.preventDefault();
+    submitForm(event.target);
+  });
+  root.addEventListener('keydown',event=>{
+    if(event.key!=='Enter'||event.isComposing||event.repeat||!event.target.matches('#reg-email,#reg-code')) return;
+    event.preventDefault();
+    submitForm(event.target.form);
+  });
+  function restore(value) {
+    const choices=value?.modelContent;
+    if(!choices) return;
+    if(choicesKey(choices)===lastPublishedChoices) return;
+    if(['new','existing'].includes(choices.accountScenario)) state.account=choices.accountScenario;
+    if(['normal','draft','expired','network','lost','lost-uncommitted','conflict'].includes(choices.case)) state.scenario=choices.case;
+    // Restore only presentation choices, never email, codes or verified access.
+    state.stage=stages.includes(choices.screen)?choices.screen:'result';
+    state={...state,email:'',verified:false,consent:false,saved:false,recordExists:false,skipped:false,error:'',info:'',checking:false,recovered:false,codeExpiresAt:0,codeExpired:false,codeConsumed:false};
+    if(state.stage==='code') { state.email='you@example.org'; issueChallenge(); }
+    if(['consent','success'].includes(state.stage)) { state.email='you@example.org'; state.verified=true; state.saved=state.stage==='success'; state.recordExists=state.saved; }
+    render();
+  }
+  render();
+  if(window.openai?.widgetState) restore(window.openai.widgetState);
+  window.addEventListener('openai:set_globals',event=>restore(event.detail?.globals?.widgetState));
+})();
+</script>
