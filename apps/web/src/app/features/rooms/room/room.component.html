@@ -9,7 +9,7 @@
       <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
     </div>
     <p class="eyebrow">У КАЖДОЙ КОМНАТЫ СВОЁ ВРЕМЯ</p>
-    <h1>{{ room.expired() ? 'Время комнаты истекло' : 'Комната недоступна' }}</h1>
+    <h1 tabindex="-1">{{ room.expired() ? 'Время комнаты истекло' : 'Комната недоступна' }}</h1>
     <p class="lead">
       {{
         room.expired()
@@ -30,7 +30,15 @@
 } @else {
   @if (room.offline()) {
     <div class="notice offline-notice" role="status">
-      Сейчас нет сети. Вы можете заполнять черновик; для отправки понадобится подключение.
+      @if (room.results()) {
+        Сейчас нет сети. Сравнение уже загружено, его можно посмотреть. Для нового раунда и
+        сохранения в аккаунт понадобится подключение.
+      } @else if (room.state()?.self.status === 'submitted') {
+        Сейчас нет сети. Твои ответы отправлены; статус другого участника обновится после
+        подключения.
+      } @else {
+        Сейчас нет сети. Вы можете заполнять черновик; для отправки понадобится подключение.
+      }
     </div>
   }
   @if (room.notice()) {
@@ -61,7 +69,7 @@
         <div class="results-intro">
           <div class="results-heading-copy">
             <p class="eyebrow">ВАШЕ ВРЕМЯ РЯДОМ</p>
-            <h1>Теперь <span class="hero-highlight">понятнее.</span></h1>
+            <h1 tabindex="-1">Теперь <span class="hero-highlight">понятнее.</span></h1>
             <p class="lead">
               Одни и те же слова могут означать разное.<br />Вот как это получилось у вас двоих.
             </p>
@@ -70,10 +78,13 @@
               ><span><i class="legend-dot partner-dot"></i> Другой участник</span>
             </div>
           </div>
-          <div class="results-mascots" aria-hidden="true">
-            <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
-          </div>
         </div>
+        @if (featuredComparison(); as comparison) {
+          @if (comparisonQuestion(comparison.questionId); as question) {
+            <app-round-opening [comparison]="comparison" [question]="question" />
+          }
+        }
+        <h2 class="all-comparisons-title">Все пять сравнений</h2>
         <div class="results-grid">
           @for (comparison of result.comparisons; track comparison.questionId; let i = $index) {
             @if (comparisonQuestion(comparison.questionId); as question) {
@@ -101,7 +112,7 @@
                       <div class="range-track" aria-hidden="true">
                         <span
                           class="range-fill you-fill"
-                          [style.left.%]="barLeft(comparison.yourRange, question)"
+                          [style.--range-start]="barLeft(comparison.yourRange, question) + '%'"
                           [style.width.%]="barWidth(comparison.yourRange, question)"
                         ></span>
                       </div>
@@ -114,7 +125,7 @@
                       <div class="range-track" aria-hidden="true">
                         <span
                           class="range-fill partner-fill"
-                          [style.left.%]="barLeft(comparison.partnerRange, question)"
+                          [style.--range-start]="barLeft(comparison.partnerRange, question) + '%'"
                           [style.width.%]="barWidth(comparison.partnerRange, question)"
                         ></span>
                       </div>
@@ -135,29 +146,42 @@
                       }
                     </p>
                   </div>
-                  @if (featuredComparison()?.questionId === comparison.questionId) {
-                    <aside class="comparison-insight result-discovery">
-                      <p class="eyebrow">МАЛЕНЬКОЕ ОТКРЫТИЕ</p>
-                      <h3>{{ discoveryTitle(comparison) }}</h3>
-                      <p>{{ comparisonObservation(comparison) }}</p>
-                      <p class="small muted">Ни один ответ не «правильнее» другого.</p>
-                    </aside>
-                  }
                 </div>
               </article>
             }
           }
         </div>
-        <aside class="discussion-card">
-          <span class="discussion-mark" aria-hidden="true">“</span>
+        <section class="repeat-round-card" aria-labelledby="repeat-round-title">
           <div>
-            <h2>Что вас удивило?</h2>
+            <p class="eyebrow">ЕЩЁ ОДИН РАЗГОВОР?</p>
+            <h2 id="repeat-round-title">А как скажет другой человек?</h2>
             <p>
-              Можно начать с этого вопроса в вашем мессенджере. Общий участок показывает совпадение
-              ответов, но ещё не означает договорённость.
+              У каждого своё «скоро». Пригласи кого-нибудь ещё в новую комнату: пять вопросов те же,
+              ответы начинаются с чистого листа.
             </p>
           </div>
-        </aside>
+          <button
+            type="button"
+            class="button primary"
+            [disabled]="newRoundBusy() || newRoundRetryAt() !== null || room.offline()"
+            (click)="createRound()"
+          >
+            {{ newRoundBusy() ? 'Создаём новую комнату…' : 'Попробовать с другим человеком' }}
+            <span aria-hidden="true">↗</span>
+          </button>
+          @if (newRoundError()) {
+            <p class="repeat-round-error" role="alert">{{ newRoundError() }}</p>
+          }
+          @if (newRoundRetryAt(); as retryAt) {
+            <p class="repeat-round-note" role="status">
+              Можно попробовать снова после {{ retryAt | date: 'HH:mm:ss' }}. Кнопка станет
+              доступной сама.
+            </p>
+          }
+          @if (room.offline()) {
+            <p class="repeat-round-note">Чтобы создать новую комнату, понадобится сеть.</p>
+          }
+        </section>
         <aside class="save-result-card">
           <div>
             <p class="eyebrow">ТВОЁ ВРЕМЯ МОЖНО ВЗЯТЬ С СОБОЙ</p>
@@ -215,7 +239,7 @@
           @if (session.self.status === 'submitted') {
             <div class="waiting-panel">
               <p class="eyebrow">ВАША ЧАСТЬ ГОТОВА</p>
-              <h1>Ваше время сохранено</h1>
+              <h1 tabindex="-1">Ваше время сохранено</h1>
               <p class="lead">
                 @if (session.partnerStatus === 'submitted') {
                   Оба участника закончили. Сравнение появится здесь, когда загрузятся ответы.
@@ -240,8 +264,8 @@
                 }
               </div>
               <p class="muted small">
-                Можно закрыть вкладку и вернуться позже в этом же браузере. Пока вы здесь, статус
-                обновляется автоматически.
+                Можно закрыть вкладку и вернуться позже в этом же браузере. При подключении к сети
+                статус обновляется автоматически.
               </p>
             </div>
             <section class="own-answers">
@@ -257,7 +281,7 @@
           } @else if (editor.review()) {
             <section class="review-panel">
               <p class="eyebrow">ПОСЛЕДНИЙ ВЗГЛЯД</p>
-              <h1>Всё так?</h1>
+              <h1 tabindex="-1">Всё так?</h1>
               <p class="lead">
                 Это ваше понимание привычных слов. Проверьте ответы перед отправкой.
               </p>
@@ -327,7 +351,7 @@
             </section>
           } @else if (editor.current(); as question) {
             <section class="question-panel">
-              <div class="question-progress">
+              <div id="question-progress" class="question-progress">
                 <span
                   >Вопрос
                   <strong>{{ editor.index() + 1 }} из {{ session.questions.length }}</strong></span
@@ -343,11 +367,16 @@
               </div>
               <div class="question-sheet">
                 <p class="eyebrow question-eyebrow">ПРЕДСТАВЬТЕ СИТУАЦИЮ</p>
-                <p class="question-context">{{ question.context }}</p>
-                <h1>{{ phrase(question.id) }}</h1>
-                <h2 class="question-text">{{ question.text }}</h2>
+                <p id="question-context" class="question-context">{{ question.context }}</p>
+                <h1
+                  tabindex="-1"
+                  aria-describedby="question-progress question-context question-text"
+                >
+                  {{ phrase(question.id) }}
+                </h1>
+                <h2 id="question-text" class="question-text">{{ question.text }}</h2>
                 <app-skorik-companion scene="question" />
-                <form [formGroup]="editor.form" (ngSubmit)="editor.next()" novalidate>
+                <form [formGroup]="editor.form" (ngSubmit)="next()" novalidate>
                   <fieldset [disabled]="room.busy() || room.uncertain()">
                     <legend class="sr-only">Ваш диапазон в минутах</legend>
                     <div class="range-fields">
@@ -360,6 +389,7 @@
                             inputmode="numeric"
                             autocomplete="off"
                             formControlName="minMinutes"
+                            required
                             [min]="question.minMinutes"
                             [max]="question.maxMinutes"
                             [step]="question.step"
@@ -379,6 +409,7 @@
                             inputmode="numeric"
                             autocomplete="off"
                             formControlName="maxMinutes"
+                            required
                             [min]="question.minMinutes"
                             [max]="question.maxMinutes"
                             [step]="question.step"

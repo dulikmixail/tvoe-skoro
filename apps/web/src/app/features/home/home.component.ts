@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { RoomApiService } from '../rooms/data-access/room-api.service';
@@ -16,6 +16,7 @@ export class HomeComponent {
   private readonly api = inject(RoomApiService);
   private readonly router = inject(Router);
   private readonly storage = inject(BrowserStorageService);
+  private readonly destroyRef = inject(DestroyRef);
   protected readonly rooms = signal(this.storage.rooms());
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -25,12 +26,13 @@ export class HomeComponent {
     this.error.set('');
     try {
       const result = await this.api.create();
+      if (this.destroyRef.destroyed) return;
       this.storage.remember(result.sessionId, result.expiresAt);
       await this.router.navigate(['/s', result.sessionId]);
     } catch (error) {
-      this.error.set(errorMessage(error));
+      if (!this.destroyRef.destroyed) this.error.set(errorMessage(error));
     } finally {
-      this.busy.set(false);
+      if (!this.destroyRef.destroyed) this.busy.set(false);
     }
   }
 }

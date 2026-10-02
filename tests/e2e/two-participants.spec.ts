@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import type { SessionResults, SessionState } from '@soon/shared';
 
 const ownerAnswers = [
   [10, 20],
@@ -65,6 +66,9 @@ async function completeQuestions(page: Page, answers: number[][]): Promise<void>
     await page
       .getByRole('button', { name: index === 4 ? 'Проверить ответы' : 'Далее', exact: true })
       .click();
+    await expect(
+      page.locator(index === 4 ? '.review-panel h1' : '.question-sheet h1'),
+    ).toBeFocused();
   }
   await expect(page.getByRole('heading', { name: 'Всё так?', exact: true })).toBeVisible();
   await expect(page.locator('.review-panel .companion-message')).toHaveText(
@@ -124,6 +128,9 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expect(owner.locator('.question-sheet .companion-message')).toHaveText(
       'У каждого своё время. Какое оно у тебя?',
     );
+    await owner.getByRole('button', { name: 'Далее', exact: true }).click();
+    await expect(owner.getByLabel('От', { exact: true })).toBeFocused();
+    await expect(owner.locator('#range-error')).not.toBeEmpty();
 
     await owner.getByLabel('От', { exact: true }).fill('10');
     await expectEmptyPreview(owner);
@@ -216,6 +223,7 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     for (const page of [owner, partner]) {
       await expect(page.locator('figure.answer-preview')).toHaveCount(0);
       await expect(page.locator('app-skorik-companion')).toHaveCount(0);
+      await expect(page.locator('.comparison-card')).toHaveCount(5);
       await expect(
         page.locator('.comparison-card').getByText('Другой участник', { exact: true }),
       ).toHaveCount(5);
@@ -227,12 +235,110 @@ test('two independent browsers preserve drafts and reveal a shared result only a
         .toBe(true);
       const response = await page.request.get(`${baseURL}/api/sessions/${sessionId}/results`);
       expect(response.status()).toBe(200);
-      const result = await response.json();
-      expect(
-        result.comparisons.map((comparison: { relation: string }) => comparison.relation),
-      ).toEqual(['identical', 'overlap', 'disjoint', 'overlap', 'disjoint']);
+      const result: SessionResults = await response.json();
+      expect(result.comparisons.map((comparison) => comparison.relation)).toEqual([
+        'identical',
+        'overlap',
+        'disjoint',
+        'overlap',
+        'disjoint',
+      ]);
       expect(result.comparisons[1].intersection).toEqual({ minMinutes: 10, maxMinutes: 10 });
+
+      // The opening reflects a real comparison, with each browser's own answer first.
+      const featured = result.comparisons.find((comparison) => comparison.relation === 'disjoint')!;
+      expect(featured.questionId).toBe('short_visit');
+      expect(featured.yourRange).toEqual(
+        page === owner ? { minMinutes: 30, maxMinutes: 60 } : { minMinutes: 90, maxMinutes: 120 },
+      );
+      expect(featured.partnerRange).toEqual(
+        page === owner ? { minMinutes: 90, maxMinutes: 120 } : { minMinutes: 30, maxMinutes: 60 },
+      );
+      const opening = page.locator('.result-opening');
+      await expect(opening).toBeVisible();
+      await expect(opening.locator('.opening-phrase')).toHaveText('«Зайдём ненадолго»');
+      await expect(opening.locator('.opening-your-range strong')).toHaveText(
+        `${featured.yourRange.minMinutes}–${featured.yourRange.maxMinutes} мин`,
+      );
+      await expect(opening.locator('.opening-partner-range strong')).toHaveText(
+        `${featured.partnerRange.minMinutes}–${featured.partnerRange.maxMinutes} мин`,
+      );
+      await expect(opening.locator('.opening-observation')).toHaveText(
+        'Эти диапазоны не пересекаются. Есть повод уточнить, какое время каждый имеет в виду.',
+      );
+      await expect(opening.locator('.conversation-prompt')).toHaveText(
+        'Как сказать, на сколько минут мы заходим в гости, чтобы оба понимали план?',
+      );
+      expect(
+        await opening.evaluate(
+          (element) =>
+            !!(
+              element.compareDocumentPosition(document.querySelector('.results-grid')!) &
+              Node.DOCUMENT_POSITION_FOLLOWING
+            ),
+        ),
+      ).toBe(true);
     }
+
+    // A rejected create observes Retry-After and never changes the existing result.
+    const repeat = owner.getByRole('button', {
+      name: 'Попробовать с другим человеком',
+      exact: true,
+    });
+    let rejectedCreates = 0;
+    await owner.route('**/api/sessions', async (route) => {
+      rejectedCreates++;
+      await route.fulfill({
+        status: 429,
+        headers: { 'Retry-After': '2' },
+        contentType: 'application/json',
+        body: JSON.stringify({ code: 'RATE_LIMITED' }),
+      });
+    });
+    await repeat.click();
+    await expect(owner.locator('.repeat-round-error')).toBeVisible();
+    await expect(repeat).toBeDisabled();
+    await repeat.evaluate((button) =>
+      button.dispatchEvent(new MouseEvent('click', { bubbles: true })),
+    );
+    await expect(owner).toHaveURL(roomUrl);
+    await expect(owner.locator('.comparison-card')).toHaveCount(5);
+    await expect(repeat).toBeEnabled();
+    expect(rejectedCreates).toBe(1);
+    await owner.unroute('**/api/sessions');
+
+    // Only a manual retry creates an empty room; the original result survives history navigation.
+    await repeat.click();
+    await expect(owner).not.toHaveURL(roomUrl);
+    await expect(owner).toHaveURL(/\/s\/[^/?#]+$/);
+    const newSessionId = new URL(owner.url()).pathname.split('/').pop()!;
+    expect(newSessionId).not.toBe(sessionId);
+    await expect(owner.getByText('1 из 5', { exact: true })).toBeVisible();
+    await expect(owner.locator('#main-content')).toBeFocused();
+    await expect(
+      owner.getByRole('textbox', { name: 'Ссылка приглашения', exact: true }),
+    ).toBeInViewport();
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('');
+    await expectEmptyPreview(owner);
+    await expect(owner.locator('.result-opening, .comparison-card')).toHaveCount(0);
+    const newStateResponse = await owner.request.get(`${baseURL}/api/sessions/${newSessionId}`);
+    expect(newStateResponse.status()).toBe(200);
+    const newState: SessionState = await newStateResponse.json();
+    expect(newState.sessionId).toBe(newSessionId);
+    expect(newState.status).toBe('waiting_for_partner');
+    expect(newState.self).toEqual({ slot: 1, status: 'answering', answers: null });
+    expect(newState.partnerStatus).toBe('not_joined');
+    expect(newState.questions).toHaveLength(5);
+    await owner.goBack();
+    await expect(owner).toHaveURL(roomUrl);
+    await expect(
+      owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+    ).toBeVisible();
+    await expect(owner.locator('.result-opening .opening-phrase')).toHaveText('«Зайдём ненадолго»');
+    await expect(owner.locator('.comparison-card')).toHaveCount(5);
+    await expect(owner.locator('figure.answer-preview')).toHaveCount(0);
+
     const ownerCookies = await ownerContext.cookies();
     const partnerCookies = await partnerContext.cookies();
     const ownerGuest = ownerCookies.find((cookie) => /soon_guest/.test(cookie.name));

@@ -1,0 +1,59 @@
+.all-comparisons-title {
+  margin-bottom: 20px;
+  font-size: 25px;
+  line-height: 1.3;
+}
+.repeat-round-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 300px);
+  align-items: center;
+  gap: 20px 28px;
+  margin-top: 38px;
+  padding: 28px;
+  border: 2px solid var(--ink);
+  border-radius: 4px 28px 4px 4px;
+  background: var(--lilac);
+  box-shadow: 5px 5px 0 var(--sun);
+}
+.repeat-round-card h2 {
+  margin-top: 10px;
+  font-size: 28px;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
+}
+.repeat-round-card div > p:last-child {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.7;
+}
+.repeat-round-card .button {
+  width: 100%;
+  white-space: normal;
+  min-width: 0;
+  line-height: 1.4;
+}
+.repeat-round-error,
+.repeat-round-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 13px;
+}
+.repeat-round-error {
+  color: var(--error);
+}
+.repeat-round-note {
+  color: var(--muted);
+}
+@media (max-width: 800px) {
+  .repeat-round-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  .repeat-round-card {
+    padding: 22px 20px;
+  }
+  .repeat-round-card h2 {
+    font-size: 25px;
+  }
+}

@@ -1,0 +1,37 @@
+<section class="result-opening" aria-labelledby="opening-title">
+  <div class="opening-heading">
+    <div>
+      <p class="eyebrow">МАЛЕНЬКОЕ ОТКРЫТИЕ</p>
+      <h2 id="opening-title">{{ title() }}</h2>
+    </div>
+    <img src="assets/skoriki/club-pair.svg" alt="" class="opening-skoriki" aria-hidden="true" />
+  </div>
+  <p class="opening-phrase">{{ phrase(question().id) }}</p>
+  <p class="opening-context">{{ question().context }} {{ question().text }}</p>
+  <div class="opening-ranges">
+    <div class="opening-range opening-you opening-your-range">
+      <span><i class="legend-dot you-dot" aria-hidden="true"></i> Вы</span>
+      <strong>{{ format(comparison().yourRange) }}</strong>
+    </div>
+    <div class="opening-range opening-partner opening-partner-range">
+      <span><i class="legend-dot partner-dot" aria-hidden="true"></i> Другой участник</span>
+      <strong>{{ format(comparison().partnerRange) }}</strong>
+    </div>
+  </div>
+  @if (comparison().intersection; as intersection) {
+    <p class="opening-intersection">
+      {{ intersection.minMinutes === intersection.maxMinutes ? 'Общая точка' : 'Общий участок' }}:
+      <strong>{{ format(intersection) }}</strong>
+    </p>
+  }
+  <p class="opening-observation">{{ observation() }}</p>
+  <p class="opening-note">Ни один ответ не «правильнее» другого.</p>
+  <div class="opening-conversation">
+    <span class="conversation-mark" aria-hidden="true">“</span>
+    <div>
+      <h3>Поговорим об этом?</h3>
+      <p class="conversation-prompt">{{ conversationPrompt() }}</p>
+      <p class="conversation-note">Можно обсудить при встрече или в вашем мессенджере.</p>
+    </div>
+  </div>
+</section>

@@ -2,6 +2,19 @@
 
 Обновлено 3 октября 2026. Сначала читать корневой PROGRESS.md. Интеграции и очистка — только `soon_test`; основная `soon` на55432 и чужой5432 не затрагиваются.
 
+По новой команде пользователя проверенные этап3 и UI/UX-исправления включены в коммит `Add round finale and refine room experience`. Код после проверок не менялся; тесты при фиксации повторно не запускались. QA и секреты исключены. Записи «без коммита» ниже относятся к состоянию до фиксации.
+
+## Повторная проверка этапов 1–3 завершена, 3 октября
+- check/unit **54/54**, integration **32/32**,14,0с, полныйE2E **6/6**,1,4мин прошли. После уточнения initialfocus: productionweb310,71kB/83,31kB/lint/строгий TS, guestE2E **5/5**,17,1с; tracked full-round теперь также проверяет фокус ошибки/переходов, Retry-After и видимое приглашение новой комнаты.
+- Объединённый ignored QA **18/18**,35,2с: прежние лента8/Скорики27/финал40 адаптивных состояний повторены; дополнительно16геометрических состояний всех5шкал на обеих сторонах и320/360/800/1280. Baseline narrow179–180 выходил за край; после CSS исправления геометрия прошла. Проверены manualretry429/двойнойклик, потеря настоящего committedcreate без автоматического повтора, clearCookies+BroadcastChannel при позднемcreate, latehomecreate, keyboard/pollingfocus/offline3copy/historydraft. Промежуточные2fail QA исправлены: subpixelviewport tolerance0,5px и ожидание router; production для них не менялся.
+- Overflow0/JSerrors0/reduced-motion, семь актуальных scoped-снимков просмотрены. QA в ignored `.local/stages-final-audit` и трёх прежних группах, без секретов/приглашений на снимках; trace/video выключены. Все прогоны последовательно, толькоsoon_test/свойAPI+SPA/локальнаяпочта. Основнаяsoon/5432/dev не тронуты. Реальные устройства/screen reader/HTTPS/пилот не проверены, ops не повторялся; изменений backend/схемы нет. Код пока без нового коммита.
+
+## Этап3: финал раунда, проверка завершена
+- Этап2 зафиксирован `e84618b`. Для нового финала прошли lint/format/строгий TS тестов и productionweb306,35kB/82,22kB.
+- Recovery4/4 прошли. Расширенный full-round первоначально дошёл до нового пустого раунда, но ошибочно ожидал in_progress вместо фактического waiting_for_partner без второго участника. После исправления этой assertion отдельный full-round **1/1**,12,3с: оба настоящих открытия, все5карточек, новыйID/пустыеответы/исходныйрезультат после historyBack.
+- IgnoredQA **10/10**,7,9с:8настоящихпарныхрезультатов (disjointдлявсех5ситуаций, identical0, touching20, overlaparea20–30),40адаптивныхсостояний320/360/800/1280+partner360, reduced-motion, all5/order/symmetry/overflow0/JSerrors0. Ещё2сценария: offline/503неизменныйрезультат→retry/heldcreate/обходdisabled→одинPOST/emptynewroom/historyBack и committedcreate→уходhome→late response не перенаправляет.64scopedснимка в ignored `.local/finale-qa`, выбранные просмотрены, trace/скриншотыошибок/видео отключены.
+- Все прогоны последовательно через managed runner, толькоsoon_test/свой API+SPA3002/локальный Mailpit; runner завершён. Backend/миграции не менялись; unit/integration/почтовыйE2E/ops на этапе3 не повторялись. Реальные устройства/screen reader/HTTPS/пилот не проверены. Этап3 завершён локально и пока без коммита; новых задач автоматически не начинать.
+
 ## Повторная проверка этапов 1–2, 3 октября
 - `npm run check`: lint/format/строгий TS тестов/API+web build, **unit54/54**. После уточнения реплик checking/429 повторены lint/format/TS/web build307,40kB/82,32kB.
 - Полный managed E2E **6/6**,1,4мин, включая локальную регистрацию. Existing lost-submit дополнен uncertain+offline и uncertain+checking: черновик сохранён до реального подтверждения, повторный submit не нужен.

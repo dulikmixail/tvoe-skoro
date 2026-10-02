@@ -46,6 +46,11 @@
   background: var(--paper);
   transform: rotate(45deg);
 }
+@media (max-width: 600px) {
+  :host {
+    margin: 14px 0;
+  }
+}
 @media (max-width: 380px) {
   .skorik-companion {
     grid-template-columns: 70px minmax(0, 1fr);

@@ -77,3 +77,8 @@
   font-size: 10px;
   line-height: 1.3;
 }
+@media (max-width: 600px) {
+  .preview-caption {
+    min-height: 64px;
+  }
+}
