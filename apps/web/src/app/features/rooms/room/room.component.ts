@@ -16,12 +16,19 @@ import { formatRange, phrase } from '../../../shared/time/time-format';
 import { RoomSessionService } from './room-session.service';
 import { RoomDraftService } from './room-draft.service';
 import { AnswerPreviewComponent } from './answer-preview.component';
+import { SkorikCompanionComponent } from './skorik-companion.component';
 
 @Component({
   selector: 'app-room',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DatePipe, ReactiveFormsModule, RouterLink, AnswerPreviewComponent],
+  imports: [
+    DatePipe,
+    ReactiveFormsModule,
+    RouterLink,
+    AnswerPreviewComponent,
+    SkorikCompanionComponent,
+  ],
   providers: [RoomSessionService, RoomDraftService],
   templateUrl: './room.component.html',
 })

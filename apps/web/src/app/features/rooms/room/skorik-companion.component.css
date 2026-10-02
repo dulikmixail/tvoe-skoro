@@ -1,0 +1,58 @@
+:host {
+  display: block;
+  max-width: 520px;
+  margin: 20px 0;
+}
+.skorik-companion {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+.companion-art {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.scene-paper {
+  fill: var(--lilac);
+}
+.scene-review .scene-paper {
+  fill: var(--sun);
+}
+.scene-waiting .scene-paper {
+  fill: var(--soft-green);
+}
+.companion-message {
+  position: relative;
+  padding: 12px 14px;
+  margin: 0;
+  border: 1.5px solid var(--ink);
+  border-radius: 14px 14px 14px 4px;
+  background: var(--paper);
+  font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.companion-message::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  bottom: 13px;
+  width: 8px;
+  height: 8px;
+  border-left: 1.5px solid var(--ink);
+  border-bottom: 1.5px solid var(--ink);
+  background: var(--paper);
+  transform: rotate(45deg);
+}
+@media (max-width: 380px) {
+  .skorik-companion {
+    grid-template-columns: 70px minmax(0, 1fr);
+    gap: 10px;
+  }
+  .companion-message {
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+}

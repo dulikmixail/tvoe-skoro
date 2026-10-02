@@ -67,6 +67,9 @@ async function completeQuestions(page: Page, answers: number[][]): Promise<void>
       .click();
   }
   await expect(page.getByRole('heading', { name: 'Всё так?', exact: true })).toBeVisible();
+  await expect(page.locator('.review-panel .companion-message')).toHaveText(
+    'Ещё один взгляд — и можно отправлять.',
+  );
   await expect(
     page.getByText('После отправки ответы изменить нельзя', { exact: false }),
   ).toBeVisible();
@@ -118,6 +121,9 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expect(owner.getByLabel('От', { exact: true })).toHaveValue('');
     await expect(owner.getByLabel('До', { exact: true })).toHaveValue('');
     await expectEmptyPreview(owner);
+    await expect(owner.locator('.question-sheet .companion-message')).toHaveText(
+      'У каждого своё время. Какое оно у тебя?',
+    );
 
     await owner.getByLabel('От', { exact: true }).fill('10');
     await expectEmptyPreview(owner);
@@ -170,6 +176,9 @@ test('two independent browsers preserve drafts and reveal a shared result only a
       owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
     ).toBeVisible();
     await expect(owner.locator('figure.answer-preview')).toHaveCount(0);
+    await expect(owner.locator('.waiting-panel .companion-message')).toHaveText(
+      'Твоя часть готова. Приглашение ждёт второго участника.',
+    );
     await owner.reload();
     await expect(
       owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
@@ -187,6 +196,9 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expect(partner).toHaveURL(roomUrl);
     await expect(partner.getByLabel('От', { exact: true })).toHaveValue('');
     await expectEmptyPreview(partner);
+    await expect(owner.locator('.waiting-panel .companion-message')).toHaveText(
+      'Другой участник отвечает. А мы пока заварим чай.',
+    );
     const prematureResult = await partner.request.get(
       `${baseURL}/api/sessions/${sessionId}/results`,
     );
@@ -203,6 +215,7 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     );
     for (const page of [owner, partner]) {
       await expect(page.locator('figure.answer-preview')).toHaveCount(0);
+      await expect(page.locator('app-skorik-companion')).toHaveCount(0);
       await expect(
         page.locator('.comparison-card').getByText('Другой участник', { exact: true }),
       ).toHaveCount(5);

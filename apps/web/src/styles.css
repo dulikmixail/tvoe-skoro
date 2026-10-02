@@ -654,16 +654,6 @@ img {
   line-height: 1.7;
   margin-top: 14px;
 }
-.room-mascots {
-  max-width: 180px;
-  margin: 24px auto 0;
-}
-.companion-caption,
-.companion-speech {
-  font-size: 14px;
-  text-align: center;
-  margin-top: 8px;
-}
 .room-expiry {
   display: flex;
   align-items: center;
@@ -953,9 +943,6 @@ img {
 .final-warning > span {
   font-size: 24px;
   line-height: 1.2;
-}
-.waiting-panel .state-mascots {
-  width: 145px;
 }
 .partner-status {
   display: flex;
@@ -1669,10 +1656,7 @@ img {
   }
   .room-sidebar > .eyebrow,
   .room-sidebar > h2,
-  .room-sidebar > .muted,
-  .room-sidebar > .room-mascots,
-  .room-sidebar > .companion-speech,
-  .room-sidebar > .companion-caption {
+  .room-sidebar > .muted {
     display: none;
   }
   .room-sidebar > .room-expiry {

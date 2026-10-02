@@ -184,12 +184,6 @@
           <a class="back-link" routerLink="/">← На главную</a>
           <p class="eyebrow">ВАША КОМНАТА</p>
           <h2>У каждого<br />своё <span class="hero-highlight">«скоро».</span></h2>
-          <div class="room-mascots" aria-hidden="true">
-            <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
-          </div>
-          <p class="companion-caption companion-speech">
-            Переводим с вашего<br />«скоро» на минуты.
-          </p>
           <div class="room-expiry">
             <span aria-hidden="true">◷</span>
             <p>
@@ -220,15 +214,22 @@
         <section class="room-main">
           @if (session.self.status === 'submitted') {
             <div class="waiting-panel">
-              <div class="waiting-icon state-mascots" aria-hidden="true">
-                <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
-              </div>
               <p class="eyebrow">ВАША ЧАСТЬ ГОТОВА</p>
               <h1>Ваше время сохранено</h1>
               <p class="lead">
-                Осталось дождаться другого участника. Когда вы оба закончите, здесь появится
-                сравнение.
+                @if (session.partnerStatus === 'submitted') {
+                  Оба участника закончили. Сравнение появится здесь, когда загрузятся ответы.
+                } @else {
+                  Осталось дождаться другого участника. Когда вы оба закончите, здесь появится
+                  сравнение.
+                }
               </p>
+              <app-skorik-companion
+                scene="waiting"
+                [partnerStatus]="session.partnerStatus"
+                [offline]="room.offline()"
+                [checking]="room.checking()"
+              />
               <div class="partner-status">
                 <span class="status-circle" aria-hidden="true"></span>
                 <div>
@@ -260,6 +261,14 @@
               <p class="lead">
                 Это ваше понимание привычных слов. Проверьте ответы перед отправкой.
               </p>
+              <app-skorik-companion
+                scene="review"
+                [sending]="room.busy()"
+                [uncertain]="room.uncertain()"
+                [checking]="room.checking()"
+                [offline]="room.offline()"
+                [rateLimited]="room.rateLimited()"
+              />
               <div class="review-list">
                 @for (item of editor.allAnswers(); track item.question.id; let i = $index) {
                   <div class="review-answer">
@@ -337,6 +346,7 @@
                 <p class="question-context">{{ question.context }}</p>
                 <h1>{{ phrase(question.id) }}</h1>
                 <h2 class="question-text">{{ question.text }}</h2>
+                <app-skorik-companion scene="question" />
                 <form [formGroup]="editor.form" (ngSubmit)="editor.next()" novalidate>
                   <fieldset [disabled]="room.busy() || room.uncertain()">
                     <legend class="sr-only">Ваш диапазон в минутах</legend>

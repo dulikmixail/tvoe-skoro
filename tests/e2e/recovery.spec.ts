@@ -63,6 +63,7 @@ test('offline edits survive closing the tab and reopening the saved room', async
 
 test('a lost submit response preserves the draft until the server confirms the saved answers', async ({
   page,
+  context,
 }) => {
   const { sessionId, draftKey } = await createRoom(page);
   await reviewAnswers(page);
@@ -86,10 +87,38 @@ test('a lost submit response preserves the draft until the server confirms the s
   await expect(
     page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
   ).toHaveCount(0);
+  await expect(page.locator('.review-panel .companion-message')).toHaveText(
+    'Пока не знаем, дошли ли ответы. Сначала проверим отправку.',
+  );
+  expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBe(draftBefore);
+
+  await context.setOffline(true);
+  await expect(page.locator('.review-panel .companion-message')).toHaveText(
+    'Подтверждение ждёт сети. Повторно отправлять пока не нужно.',
+  );
   expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBe(draftBefore);
 
   await page.unroute(stateUrl);
-  await page.getByRole('button', { name: 'Проверить отправку', exact: true }).click();
+  let releaseState = () => {};
+  const stateGate = new Promise<void>((resolve) => {
+    releaseState = resolve;
+  });
+  await page.route(stateUrl, async (route) => {
+    await stateGate;
+    await route.continue();
+  });
+  try {
+    await context.setOffline(false);
+    await expect(page.locator('.review-panel .companion-message')).toHaveText(
+      'Проверяем отправку. Подождём подтверждения.',
+    );
+    await expect(
+      page.getByRole('button', { name: 'Проверяем отправку…', exact: true }),
+    ).toBeDisabled();
+    expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBe(draftBefore);
+  } finally {
+    releaseState();
+  }
   await expect(
     page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
   ).toBeVisible();

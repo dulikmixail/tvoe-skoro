@@ -1,0 +1,113 @@
+<div
+  class="skorik-companion"
+  [class.scene-question]="scene() === 'question'"
+  [class.scene-review]="scene() === 'review'"
+  [class.scene-waiting]="scene() === 'waiting'"
+>
+  <svg class="companion-art" viewBox="0 0 180 150" fill="none" aria-hidden="true" focusable="false">
+    <path
+      class="scene-paper"
+      d="M31 35C57 9 126 14 151 44C178 76 167 127 137 136C103 147 42 137 21 112C3 89 10 58 31 35Z"
+    />
+    <g stroke="#292B32" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      @if (scene() === 'question') {
+        <path
+          d="M20 116C8 91 25 88 47 100C84 125 139 88 159 98C179 110 166 123 150 116"
+          stroke-width="10"
+        />
+        <path
+          d="M20 116C8 91 25 88 47 100C84 125 139 88 159 98C179 110 166 123 150 116"
+          stroke="#6DC5E9"
+          stroke-width="6"
+        />
+        <path
+          d="M21 101L24 96M143 98L144 103M161 106L166 104"
+          stroke="#FFF9E8"
+          stroke-width="1.5"
+        />
+        <path d="M147 30L149 23M157 34L163 30M153 44L161 45" stroke-width="1.5" />
+      }
+      @if (scene() === 'waiting') {
+        <path d="M37 125C46 116 130 116 144 126L145 136C125 143 55 142 37 135Z" fill="#DAC5FF" />
+        <path d="M47 132C67 136 117 137 136 132" stroke-width="1.5" />
+      }
+      <g transform="translate(20 0)">
+        @if (scene() === 'waiting') {
+          <path
+            d="M53 121C41 126 43 134 59 135L74 132M84 122C97 124 104 132 90 135L78 132"
+            fill="#6DC5E9"
+          />
+        } @else {
+          <path d="M55 121L49 136L62 131M88 122L92 136L104 131" fill="#6DC5E9" />
+        }
+        <path
+          d="M55 42C47 30 52 18 59 20C65 22 65 32 69 32C75 32 74 23 81 25C87 28 87 38 84 43"
+          fill="#6DC5E9"
+        />
+        <path
+          d="M50 44C64 33 84 35 95 47C111 64 111 78 107 104C105 123 88 135 71 133C49 132 40 121 37 104L34 75C32 63 40 51 50 44Z"
+          fill="#6DC5E9"
+        />
+        @if (scene() === 'waiting') {
+          <path d="M52 77C56 82 63 82 67 77M78 77C82 82 89 82 93 77" />
+          <path d="M64 94C70 101 79 101 85 94" />
+        } @else {
+          <ellipse cx="59" cy="76" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7" />
+          <ellipse cx="84" cy="75" rx="9" ry="12" fill="#FFFDF8" stroke-width="1.7" />
+          <ellipse
+            [attr.cx]="scene() === 'review' ? 63 : 61"
+            cy="77"
+            rx="3"
+            ry="5"
+            fill="#292B32"
+            stroke="none"
+          />
+          <ellipse
+            [attr.cx]="scene() === 'review' ? 88 : 86"
+            cy="76"
+            rx="3"
+            ry="5"
+            fill="#292B32"
+            stroke="none"
+          />
+          <path d="M55 60L60 57M82 57L89 59M63 95C69 103 79 103 84 94" />
+          <path d="M67 118L72 112L78 116L74 123Z" fill="#FFD46D" stroke-width="1.5" />
+        }
+        @if (scene() === 'question') {
+          <path
+            d="M37 90C26 86 26 97 40 104M106 95C119 101 127 92 127 87"
+            stroke-width="7"
+            stroke="#6DC5E9"
+          />
+        }
+        @if (scene() === 'review') {
+          <path d="M37 90C26 86 26 97 40 104" stroke-width="7" stroke="#6DC5E9" />
+        }
+      </g>
+      @if (scene() === 'review') {
+        <g transform="rotate(7 145 107)">
+          <path d="M116 73L163 73L169 137L113 137Z" fill="#FFFDF8" />
+          <rect x="129" y="67" width="23" height="11" rx="3" fill="#FFD46D" />
+          <path
+            d="M123 87L126 90L130 84M136 87H154M123 98L126 101L130 95M136 98H155M123 109L126 112L130 106M136 109H155M123 120L126 123L130 117M136 120H156M123 131L126 134L130 128M136 131H157"
+            stroke-width="1.5"
+          />
+        </g>
+        <path d="M125 98C135 103 138 96 137 92" stroke-width="7" stroke="#6DC5E9" />
+        <path d="M22 49L25 42M32 48L38 44" stroke-width="1.5" />
+      }
+      @if (scene() === 'waiting') {
+        <path d="M83 105H111L107 126C99 130 90 129 86 125Z" fill="#FFD46D" />
+        <path d="M111 109C127 107 125 122 109 122" />
+        <path
+          d="M80 107C71 109 75 119 85 119M128 106C132 116 121 118 113 116"
+          stroke-width="7"
+          stroke="#6DC5E9"
+        />
+        <path d="M92 99C84 91 96 89 91 82M103 99C96 92 108 90 104 84" stroke-width="1.5" />
+        <path d="M147 79L155 77M150 90L158 93M27 72L22 67" stroke-width="1.5" />
+      }
+    </g>
+  </svg>
+  <p class="companion-message">{{ message() }}</p>
+</div>
