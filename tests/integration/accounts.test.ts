@@ -1,0 +1,558 @@
+import 'dotenv/config';
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { createHash, randomUUID } from 'node:crypto';
+import { after, before, describe, it } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
+import pg from 'pg';
+import { QUESTIONS, QUESTION_SET_VERSION, type Answer } from '../../packages/shared/src/index';
+import { CleanupService } from '../../apps/api/src/cleanup.service';
+import { loadConfig } from '../../apps/api/src/config';
+import { Database } from '../../apps/api/src/database';
+import { TestApiProcess } from '../support/api-process';
+import { SmtpCapture } from '../support/smtp-capture';
+
+const apiUrl = process.env.TEST_API_URL!;
+const origin = process.env.TEST_ORIGIN ?? 'http://localhost:4200';
+const databaseUrl = process.env.TEST_DATABASE_URL;
+const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
+const api = new TestApiProcess();
+const smtp = new SmtpCapture();
+const createdRooms: string[] = [];
+const guestHashes = new Set<string>();
+const accountIds = new Set<string>();
+const emails = new Set<string>();
+
+const ownerAnswers: Answer[] = [
+  { questionId: 'call_soon', minMinutes: 10, maxMinutes: 20 },
+  { questionId: 'late_a_little', minMinutes: 5, maxMinutes: 10 },
+  { questionId: 'short_visit', minMinutes: 30, maxMinutes: 60 },
+  { questionId: 'get_ready_quickly', minMinutes: 5, maxMinutes: 15 },
+  { questionId: 'free_in_a_bit', minMinutes: 3, maxMinutes: 10 },
+];
+const partnerAnswers: Answer[] = ownerAnswers.map(answer => ({ ...answer, minMinutes: answer.minMinutes + 10, maxMinutes: answer.maxMinutes + 10 }));
+type Reply = { status: number; body: any; headers: Headers; raw: string };
+type Login = { client: BrowserClient; email: string; accountId: string; challengeId: string; code: string };
+
+class BrowserClient {
+  readonly cookies = new Map<string, string>();
+  lastSetCookies: string[] = [];
+
+  async request(method: string, path: string, body?: unknown, requestOrigin: string | null = origin): Promise<Reply> {
+    const headers: Record<string, string> = {};
+    if (this.cookies.size) headers.Cookie = [...this.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
+    if (method !== 'GET' && requestOrigin !== null) headers.Origin = requestOrigin;
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(new URL(path, apiUrl), {
+      method, headers, body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'manual', signal: AbortSignal.timeout(15_000),
+    });
+    this.lastSetCookies = response.headers.getSetCookie();
+    for (const cookie of this.lastSetCookies) {
+      const pair = cookie.split(';')[0];
+      const separator = pair.indexOf('=');
+      const name = pair.slice(0, separator);
+      const value = pair.slice(separator + 1);
+      if (!value || /(?:^|;)\s*Max-Age=0(?:;|$)/i.test(cookie)) this.cookies.delete(name);
+      else this.cookies.set(name, value);
+    }
+    const guestToken = this.cookies.get('soon_guest_dev');
+    if (guestToken) guestHashes.add(hash(guestToken));
+    const raw = await response.text();
+    let parsed: unknown = null;
+    if (raw) {
+      try { parsed = JSON.parse(raw); } catch { assert.fail(`The isolated API returned non-JSON, HTTP ${response.status}.`); }
+    }
+    return { status: response.status, body: parsed, headers: response.headers, raw };
+  }
+
+  clone(): BrowserClient {
+    const clone = new BrowserClient();
+    for (const [name, value] of this.cookies) clone.cookies.set(name, value);
+    return clone;
+  }
+  submit(sessionId: string, answers: Answer[] = ownerAnswers): Promise<Reply> {
+    return this.request('POST', `/api/sessions/${sessionId}/submit`, { questionSetVersion: QUESTION_SET_VERSION, answers });
+  }
+  save(sessionId: string, body: unknown = { consent: true }): Promise<Reply> {
+    return this.request('POST', `/api/sessions/${sessionId}/personal-answers`, body);
+  }
+}
+
+function hash(token: string): string { return createHash('sha256').update(decodeURIComponent(token)).digest('hex'); }
+function freshEmail(): string { const email = `auth-${randomUUID()}@integration.invalid`; emails.add(email); return email; }
+function errorIs(reply: Reply, status: number, code: string): void {
+  assert.equal(reply.status, status, reply.raw);
+  assert.equal(reply.body.code, code);
+  assert.equal(typeof reply.body.message, 'string');
+}
+
+async function guest(client = new BrowserClient()): Promise<BrowserClient> {
+  assert.equal((await client.request('POST', '/api/guest')).status, 204);
+  return client;
+}
+async function room(owner = new BrowserClient()): Promise<{ owner: BrowserClient; sessionId: string; token: string }> {
+  await guest(owner);
+  const reply = await owner.request('POST', '/api/sessions');
+  assert.equal(reply.status, 201, reply.raw);
+  const sessionId = reply.body.sessionId as string;
+  createdRooms.push(sessionId);
+  const token = new URL(reply.body.inviteUrl).pathname.split('/').pop()!;
+  return { owner, sessionId, token };
+}
+async function completeRoom(owner = new BrowserClient(), partner = new BrowserClient()) {
+  const created = await room(owner);
+  await guest(partner);
+  assert.equal((await partner.request('POST', `/api/invitations/${created.token}/join`)).status, 200);
+  assert.equal((await owner.submit(created.sessionId)).status, 200);
+  assert.equal((await partner.submit(created.sessionId, partnerAnswers)).status, 200);
+  return { ...created, partner };
+}
+async function requestCode(client: BrowserClient, email = freshEmail()) {
+  emails.add(email.toLowerCase().trim());
+  const expectedCount = smtp.count(email) + 1;
+  const reply = await client.request('POST', '/api/auth/request-code', { email });
+  assert.equal(reply.status, 200, reply.raw);
+  assert.deepEqual(Object.keys(reply.body).sort(), ['challengeId', 'expiresAt', 'resendAt']);
+  const code = await smtp.code(email, expectedCount);
+  assert.ok(!reply.raw.includes(code), 'HTTP responses must not expose email codes.');
+  return { challengeId: reply.body.challengeId as string, code, reply };
+}
+async function login(client = new BrowserClient(), email = freshEmail()): Promise<Login> {
+  const challenge = await requestCode(client, email);
+  const reply = await client.request('POST', '/api/auth/verify-code', { challengeId: challenge.challengeId, code: challenge.code });
+  assert.equal(reply.status, 200, reply.raw);
+  const accountId = reply.body.account.id as string;
+  accountIds.add(accountId);
+  assert.deepEqual(Object.keys(reply.body), ['account']);
+  assert.deepEqual(Object.keys(reply.body.account).sort(), ['email', 'id']);
+  assert.equal(reply.body.account.email, email.trim().toLowerCase());
+  return { client, email: email.trim().toLowerCase(), accountId, challengeId: challenge.challengeId, code: challenge.code };
+}
+async function allowResend(email: string): Promise<void> {
+  // Advance only this test's email clock, without waiting a minute or weakening API limits.
+  await pool.query("UPDATE email_challenges SET created_at = now() - interval '61 seconds' WHERE email = $1", [email]);
+}
+
+before(async () => {
+  assert.ok(databaseUrl, 'Account integration tests require explicit TEST_DATABASE_URL.');
+  const url = new URL(databaseUrl);
+  assert.equal(url.pathname, '/soon_test', 'Account tests may mutate only soon_test.');
+  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname));
+  assert.ok(['postgres:', 'postgresql:'].includes(url.protocol));
+  assert.equal(url.searchParams.has('host'), false);
+  await smtp.start();
+  Object.assign(process.env, {
+    SMTP_HOST: '127.0.0.1', SMTP_PORT: String(smtp.port), SMTP_SECURE: 'false', SMTP_REQUIRE_TLS: 'false', SMTP_USER: '', SMTP_PASS: '',
+    SMTP_FROM: 'Клуб скоро <test@integration.invalid>',
+    AUTH_CODE_SECRET: 'isolated-integration-test-secret-with-at-least-32-characters',
+    RATE_AUTH_REQUEST_IP_HOUR: '10000', RATE_AUTH_VERIFY_IP_MINUTE: '10000',
+  });
+  await api.start();
+});
+
+after(async () => {
+  try {
+    await api.stop();
+    if (createdRooms.length) await pool.query('DELETE FROM sessions WHERE id = ANY($1::uuid[])', [createdRooms]);
+    if (accountIds.size) await pool.query('DELETE FROM accounts WHERE id = ANY($1::uuid[])', [[...accountIds]]);
+    if (emails.size) {
+      await pool.query('DELETE FROM email_challenges WHERE email = ANY($1::text[])', [[...emails]]);
+      await pool.query('DELETE FROM accounts WHERE email = ANY($1::text[])', [[...emails]]);
+    }
+    if (guestHashes.size) await pool.query('DELETE FROM guests WHERE token_hash = ANY($1::text[])', [[...guestHashes]]);
+  } finally { await pool.end(); await smtp.stop(); }
+});
+
+describe('email authentication against isolated SMTP and PostgreSQL', { concurrency: false, timeout: 120_000 }, () => {
+  it('delivers a real code, creates an HttpOnly account session and stores only hashes', async () => {
+    const client = await guest();
+    const guestCookie = client.cookies.get('soon_guest_dev');
+    const email = freshEmail();
+    const challenge = await requestCode(client, `  ${email.toUpperCase()}  `);
+    const authCookie = client.lastSetCookies.find(cookie => cookie.startsWith('soon_auth_dev='));
+    assert.ok(authCookie);
+    assert.match(authCookie, /HttpOnly/i);
+    assert.match(authCookie, /SameSite=Lax/i);
+    assert.match(authCookie, /Path=\//i);
+    assert.ok(Date.parse(challenge.reply.body.expiresAt) - Date.now() > 590_000);
+    assert.ok(Date.parse(challenge.reply.body.expiresAt) - Date.now() <= 600_000);
+    assert.ok(Date.parse(challenge.reply.body.resendAt) - Date.now() > 50_000);
+    const stored = await pool.query('SELECT * FROM email_challenges WHERE id = $1', [challenge.challengeId]);
+    assert.equal(stored.rowCount, 1);
+    assert.equal(stored.rows[0].email, email);
+    assert.equal(stored.rows[0].code_hash.length, 64);
+    assert.ok(!Object.values(stored.rows[0]).includes(challenge.code), 'A database row must not contain the plaintext code.');
+    const verified = await client.request('POST', '/api/auth/verify-code', { challengeId: challenge.challengeId, code: challenge.code });
+    assert.equal(verified.status, 200, verified.raw);
+    accountIds.add(verified.body.account.id);
+    assert.equal(client.cookies.get('soon_guest_dev'), guestCookie, 'Login must preserve the separate guest proof.');
+    const accountCookie = client.lastSetCookies.find(cookie => cookie.startsWith('soon_account_dev='));
+    assert.ok(accountCookie);
+    assert.match(accountCookie, /HttpOnly/i);
+    assert.match(accountCookie, /SameSite=Lax/i);
+    assert.doesNotMatch(accountCookie, /(?:^|;)\s*Domain=/i);
+    const token = client.cookies.get('soon_account_dev')!;
+    const session = await pool.query('SELECT * FROM account_sessions WHERE token_hash = $1', [hash(token)]);
+    assert.equal(session.rowCount, 1);
+    assert.ok(!Object.values(session.rows[0]).includes(token));
+    assert.ok(session.rows[0].expires_at.getTime() - Date.now() > 29 * 24 * 60 * 60 * 1000);
+    assert.deepEqual((await client.request('GET', '/api/account')).body, verified.body);
+    assert.deepEqual((await client.request('GET', '/api/account/answers')).body, { entries: [] });
+  });
+
+  it('returns a delivery error without issuing usable success when SMTP rejects mail', async () => {
+    const email = freshEmail();
+    const client = new BrowserClient();
+    smtp.rejectMail = true;
+    let reply: Reply;
+    try { reply = await client.request('POST', '/api/auth/request-code', { email }); }
+    finally { smtp.rejectMail = false; }
+    errorIs(reply!, 503, 'EMAIL_UNAVAILABLE');
+    assert.equal(reply!.body.challengeId, undefined);
+    assert.equal(smtp.count(email), 0);
+    assert.deepEqual((await client.request('GET', '/api/account')).body, { account: null });
+    const delivered = await pool.query('SELECT id FROM email_challenges WHERE email = $1 AND delivered_at IS NOT NULL', [email]);
+    assert.equal(delivered.rowCount, 0);
+  });
+
+  it('keeps Origin, validation, browser proof and bounded code attempts on the server', async () => {
+    const client = new BrowserClient();
+    const email = freshEmail();
+    errorIs(await client.request('POST', '/api/auth/request-code', { email }, null), 403, 'ORIGIN_NOT_ALLOWED');
+    errorIs(await client.request('POST', '/api/auth/request-code', { email }, 'https://foreign.invalid'), 403, 'ORIGIN_NOT_ALLOWED');
+    errorIs(await client.request('POST', '/api/auth/request-code', { email: 'invalid' }), 400, 'VALIDATION_ERROR');
+    const { challengeId, code } = await requestCode(client, email);
+    errorIs(await new BrowserClient().request('POST', '/api/auth/verify-code', { challengeId, code }), 400, 'CODE_INVALID');
+    const wrongCode = code === '000000' ? '000001' : '000000';
+    for (let attempt = 0; attempt < 5; attempt++) {
+      errorIs(await client.request('POST', '/api/auth/verify-code', { challengeId, code: wrongCode }), 400, 'CODE_INVALID');
+    }
+    errorIs(await client.request('POST', '/api/auth/verify-code', { challengeId, code }), 400, 'CODE_INVALID');
+    assert.deepEqual((await client.request('GET', '/api/account')).body, { account: null });
+    assert.equal((await pool.query('SELECT id FROM accounts WHERE email = $1', [email])).rowCount, 0);
+  });
+
+  it('enforces resend pause/hour quota, expires codes and invalidates the previous code', async () => {
+    const client = new BrowserClient();
+    const email = freshEmail();
+    const first = await requestCode(client, email);
+    const limited = await client.request('POST', '/api/auth/request-code', { email });
+    errorIs(limited, 429, 'RATE_LIMITED');
+    assert.ok(Number(limited.headers.get('retry-after')) > 0);
+    assert.equal(smtp.count(email), 1);
+    await allowResend(email);
+    const second = await requestCode(client, email);
+    errorIs(await client.request('POST', '/api/auth/verify-code', { challengeId: first.challengeId, code: first.code }), 400, 'CODE_INVALID');
+    await pool.query("UPDATE email_challenges SET expires_at = now() - interval '1 second' WHERE id = $1", [second.challengeId]);
+    errorIs(await client.request('POST', '/api/auth/verify-code', { challengeId: second.challengeId, code: second.code }), 400, 'CODE_INVALID');
+    for (let sent = 2; sent < 5; sent++) { await allowResend(email); await requestCode(client, email); }
+    await allowResend(email);
+    const hourly = await client.request('POST', '/api/auth/request-code', { email });
+    errorIs(hourly, 429, 'RATE_LIMITED');
+    assert.ok(Number(hourly.headers.get('retry-after')) > 0);
+    assert.equal(smtp.count(email), 5);
+  });
+
+  it('reconciles a lost successful verification without creating duplicate sessions, then revokes replay on logout', async () => {
+    const signed = await login();
+    const accountToken = signed.client.cookies.get('soon_account_dev');
+    const oldCredentials = signed.client.clone();
+    const replay = await signed.client.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code });
+    assert.equal(replay.status, 200, replay.raw);
+    assert.equal(replay.body.account.id, signed.accountId);
+    assert.equal(signed.client.cookies.get('soon_account_dev'), accountToken);
+    assert.equal((await pool.query('SELECT id FROM account_sessions WHERE account_id = $1', [signed.accountId])).rowCount, 1);
+    assert.equal((await signed.client.request('POST', '/api/auth/logout')).status, 204);
+    assert.deepEqual((await oldCredentials.request('GET', '/api/account')).body, { account: null });
+    errorIs(await oldCredentials.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code }), 400, 'CODE_INVALID');
+    errorIs(await oldCredentials.request('GET', '/api/account/answers'), 401, 'ACCOUNT_SESSION_REQUIRED');
+  });
+
+  it('logs an existing email in on another device, rotates the current session and enforces fixed expiry', async () => {
+    const first = await login();
+    const initialCredentials = first.client.clone();
+    await allowResend(first.email);
+    const second = await login(new BrowserClient(), first.email);
+    assert.equal(second.accountId, first.accountId);
+    assert.equal((await pool.query('SELECT id FROM accounts WHERE email = $1', [first.email])).rowCount, 1);
+    await allowResend(first.email);
+    const rotated = await requestCode(first.client, first.email);
+    assert.equal((await first.client.request('POST', '/api/auth/verify-code', { challengeId: rotated.challengeId, code: rotated.code })).status, 200);
+    assert.notEqual(first.client.cookies.get('soon_account_dev'), initialCredentials.cookies.get('soon_account_dev'));
+    assert.deepEqual((await initialCredentials.request('GET', '/api/account')).body, { account: null });
+    assert.equal((await second.client.request('GET', '/api/account')).body.account.id, first.accountId);
+    await pool.query("UPDATE account_sessions SET expires_at = now() - interval '1 second' WHERE token_hash = $1", [hash(second.client.cookies.get('soon_account_dev')!)]);
+    assert.deepEqual((await second.client.request('GET', '/api/account')).body, { account: null });
+    errorIs(await second.client.request('GET', '/api/account/answers'), 401, 'ACCOUNT_SESSION_REQUIRED');
+  });
+
+  it('revokes successful receipts when the browser changes email', async () => {
+    const signed = await login();
+    const anotherEmail = freshEmail();
+    await requestCode(signed.client, anotherEmail);
+    errorIs(await signed.client.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code }), 400, 'CODE_INVALID');
+    assert.equal((await signed.client.request('GET', '/api/account')).body.account.id, signed.accountId, 'Changing an unverified email must not log out the current account.');
+  });
+
+  it('serializes logout with a pending verification so a late response cannot resurrect a session', async () => {
+    const client = new BrowserClient();
+    const email = freshEmail();
+    const challenge = await requestCode(client, email);
+    const verifying = client.clone();
+    const [logoutReply, verifyReply] = await Promise.all([
+      client.request('POST', '/api/auth/logout'),
+      verifying.request('POST', '/api/auth/verify-code', { challengeId: challenge.challengeId, code: challenge.code }),
+    ]);
+    assert.equal(logoutReply.status, 204);
+    assert.ok([200, 400].includes(verifyReply.status), 'Whichever request wins the lock, both operations must finish without an internal error.');
+    if (verifyReply.status === 200) accountIds.add(verifyReply.body.account.id);
+    assert.deepEqual((await verifying.request('GET', '/api/account')).body, { account: null });
+    errorIs(await verifying.request('POST', '/api/auth/verify-code', { challengeId: challenge.challengeId, code: challenge.code }), 400, 'CODE_INVALID');
+    const remaining = await pool.query('SELECT s.id FROM account_sessions s JOIN accounts a ON a.id = s.account_id WHERE a.email = $1', [email]);
+    assert.equal(remaining.rowCount, 0);
+  });
+
+  it('serializes logout with verification replay and revokes credentials from every late response', async () => {
+    const signed = await login();
+    const verifying = signed.client.clone();
+    const [logoutReply, verifyReply] = await Promise.all([
+      signed.client.request('POST', '/api/auth/logout'),
+      verifying.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code }),
+    ]);
+    assert.equal(logoutReply.status, 204);
+    assert.ok([200, 400].includes(verifyReply.status));
+    assert.deepEqual((await verifying.request('GET', '/api/account')).body, { account: null });
+    errorIs(await verifying.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code }), 400, 'CODE_INVALID');
+    assert.equal((await pool.query('SELECT id FROM account_sessions WHERE account_id = $1', [signed.accountId])).rowCount, 0);
+  });
+
+  it('keeps guest participation usable when SMTP is not configured', async () => {
+    const smtpHost = process.env.SMTP_HOST;
+    const smtpFrom = process.env.SMTP_FROM;
+    await api.stop();
+    Object.assign(process.env, { SMTP_HOST: '', SMTP_FROM: '' });
+    try {
+      await api.start();
+      const client = new BrowserClient();
+      const email = freshEmail();
+      errorIs(await client.request('POST', '/api/auth/request-code', { email }), 503, 'EMAIL_UNAVAILABLE');
+      assert.equal(smtp.count(email), 0);
+      const created = await room(client);
+      assert.equal((await client.submit(created.sessionId)).status, 200);
+      assert.deepEqual((await client.request('GET', `/api/sessions/${created.sessionId}`)).body.self.answers, ownerAnswers);
+    } finally {
+      await api.stop();
+      Object.assign(process.env, { SMTP_HOST: smtpHost, SMTP_FROM: smtpFrom });
+      await api.start();
+    }
+  });
+
+  it('applies independent HTTP limits to code delivery and verification by IP', async () => {
+    await api.stop();
+    Object.assign(process.env, { RATE_AUTH_REQUEST_IP_HOUR: '2', RATE_AUTH_VERIFY_IP_MINUTE: '2' });
+    try {
+      await api.start();
+      const client = new BrowserClient();
+      await requestCode(client);
+      const current = await requestCode(client);
+      const email = freshEmail();
+      const blockedMail = await client.request('POST', '/api/auth/request-code', { email });
+      errorIs(blockedMail, 429, 'RATE_LIMITED');
+      assert.ok(Number(blockedMail.headers.get('retry-after')) > 0);
+      assert.equal(smtp.count(email), 0);
+      const wrong = current.code === '000000' ? '000001' : '000000';
+      for (let attempt = 0; attempt < 2; attempt++) {
+        errorIs(await client.request('POST', '/api/auth/verify-code', { challengeId: current.challengeId, code: wrong }), 400, 'CODE_INVALID');
+      }
+      const blockedVerify = await client.request('POST', '/api/auth/verify-code', { challengeId: current.challengeId, code: current.code });
+      errorIs(blockedVerify, 429, 'RATE_LIMITED');
+      assert.ok(Number(blockedVerify.headers.get('retry-after')) > 0);
+      assert.deepEqual((await client.request('GET', '/api/account')).body, { account: null });
+      assert.equal((await client.request('POST', '/api/guest')).status, 204, 'Authentication limits do not block guest bootstrap.');
+    } finally {
+      await api.stop();
+      Object.assign(process.env, { RATE_AUTH_REQUEST_IP_HOUR: '10000', RATE_AUTH_VERIFY_IP_MINUTE: '10000' });
+      await api.start();
+    }
+  });
+});
+
+describe('explicit personal answers and ownership boundaries', { concurrency: false, timeout: 120_000 }, () => {
+  it('does not import other rooms on login and requires explicit consent, guest proof and a completed round', async () => {
+    const selected = await room();
+    const other = await room(selected.owner);
+    errorIs(await selected.owner.save(selected.sessionId), 401, 'ACCOUNT_SESSION_REQUIRED');
+    const signed = await login(selected.owner);
+    assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, { entries: [] });
+    for (const body of [{}, { consent: false }, { consent: 'true' }, { consent: true, participantId: randomUUID() }]) {
+      errorIs(await selected.owner.save(selected.sessionId, body), 400, 'VALIDATION_ERROR');
+    }
+    assert.equal((await selected.owner.save(selected.sessionId)).status, 409, 'Unfinished rooms cannot be archived.');
+    assert.equal((await selected.owner.submit(selected.sessionId)).status, 200);
+    assert.equal((await selected.owner.save(selected.sessionId)).status, 409, 'One submitted participant is not a completed round.');
+    const partner = await guest();
+    assert.equal((await partner.request('POST', `/api/invitations/${selected.token}/join`)).status, 200);
+    assert.equal((await partner.submit(selected.sessionId, partnerAnswers)).status, 200);
+    const withoutGuestProof = selected.owner.clone();
+    withoutGuestProof.cookies.delete('soon_guest_dev');
+    errorIs(await withoutGuestProof.save(selected.sessionId), 403, 'GUEST_PROOF_REQUIRED');
+    const stranger = await guest();
+    for (const [name, value] of signed.client.cookies) if (name !== 'soon_guest_dev') stranger.cookies.set(name, value);
+    errorIs(await stranger.save(selected.sessionId), 403, 'GUEST_PROOF_REQUIRED');
+    assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, { entries: [] });
+    assert.equal((await selected.owner.request('GET', `/api/sessions/${other.sessionId}`)).body.self.status, 'answering');
+  });
+
+  it('saves exactly the owner snapshot atomically, handles concurrent repeats and preserves the room expiry', async () => {
+    const signed = await login();
+    const completed = await completeRoom(signed.client);
+    const before = await completed.owner.request('GET', `/api/sessions/${completed.sessionId}`);
+    const state = await completed.owner.request('GET', `/api/sessions/${completed.sessionId}/personal-answers`);
+    assert.deepEqual(state.body, { status: 'available' });
+    const replies = await Promise.all([completed.owner.save(completed.sessionId), completed.owner.save(completed.sessionId)]);
+    assert.ok(replies.every(reply => reply.status === 200));
+    assert.equal(replies[0].body.status, 'saved');
+    assert.equal(replies[0].body.entryId, replies[1].body.entryId);
+    const entryId = replies[0].body.entryId;
+    const saved = await completed.owner.request('GET', `/api/account/answers/${entryId}`);
+    assert.equal(saved.status, 200, saved.raw);
+    assert.deepEqual(saved.body.answers, ownerAnswers);
+    assert.deepEqual(saved.body.questions, QUESTIONS);
+    assert.equal(saved.body.questionSetVersion, QUESTION_SET_VERSION);
+    assert.equal(saved.body.sourceSessionId, completed.sessionId);
+    assert.equal(saved.body.roomExpiresAt, before.body.expiresAt);
+    assert.deepEqual(Object.keys(saved.body).sort(), ['answers', 'completedAt', 'id', 'questionSetVersion', 'questions', 'roomExpiresAt', 'savedAt', 'sourceSessionId']);
+    const after = await completed.owner.request('GET', `/api/sessions/${completed.sessionId}`);
+    assert.equal(after.body.expiresAt, before.body.expiresAt);
+    assert.deepEqual(after.body.self.answers, ownerAnswers);
+    const rows = await pool.query('SELECT id, account_id, questions, answers FROM personal_answers WHERE source_session_id = $1', [completed.sessionId]);
+    assert.equal(rows.rowCount, 1);
+    assert.equal(rows.rows[0].account_id, signed.accountId);
+    assert.deepEqual(rows.rows[0].answers, ownerAnswers);
+    assert.deepEqual((await completed.owner.request('GET', '/api/account/answers')).body.entries.map((entry: any) => entry.id), [entryId]);
+  });
+
+  it('rejects two accounts for one guest participation and one account claiming both room slots', async () => {
+    const first = await login();
+    const completed = await completeRoom(first.client);
+    const entry = await completed.owner.save(completed.sessionId);
+    assert.equal(entry.status, 200);
+    const secondOwner = new BrowserClient();
+    secondOwner.cookies.set('soon_guest_dev', completed.owner.cookies.get('soon_guest_dev')!);
+    await login(secondOwner);
+    const claimed = await secondOwner.save(completed.sessionId);
+    errorIs(claimed, 409, 'PARTICIPATION_CLAIMED');
+    assert.ok(!claimed.raw.includes(first.email), 'Ownership conflicts must not disclose another email.');
+    await allowResend(first.email);
+    await login(completed.partner, first.email);
+    errorIs(await completed.partner.save(completed.sessionId), 409, 'ACCOUNT_ALREADY_IN_ROOM');
+    assert.deepEqual((await completed.partner.request('GET', '/api/account/answers')).body.entries.map((saved: any) => saved.id), [entry.body.entryId]);
+    assert.deepEqual((await completed.partner.request('GET', `/api/sessions/${completed.sessionId}`)).body.self.answers, partnerAnswers, 'Original guest access retains its own slot.');
+  });
+
+  it('restores only explicitly claimed participation on another device and protects every archive endpoint', async () => {
+    const first = await login();
+    const selected = await completeRoom(first.client);
+    const unclaimed = await room(first.client);
+    const saved = await first.client.save(selected.sessionId);
+    assert.equal(saved.status, 200);
+    await allowResend(first.email);
+    const anotherDevice = await login(new BrowserClient(), first.email);
+    assert.equal(anotherDevice.client.cookies.has('soon_guest_dev'), false);
+    const live = await anotherDevice.client.request('GET', `/api/sessions/${selected.sessionId}`);
+    assert.equal(live.status, 200, live.raw);
+    assert.deepEqual(live.body.self.answers, ownerAnswers);
+    assert.equal((await anotherDevice.client.request('GET', `/api/sessions/${selected.sessionId}/results`)).status, 200);
+    assert.ok([401, 404].includes((await anotherDevice.client.request('GET', `/api/sessions/${unclaimed.sessionId}`)).status));
+    assert.equal((await anotherDevice.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).status, 200);
+    const outsider = await login();
+    assert.equal((await outsider.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).status, 404);
+    assert.equal((await outsider.client.request('DELETE', `/api/account/answers/${saved.body.entryId}`)).status, 204);
+    assert.equal((await first.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).status, 200);
+    errorIs(await first.client.request('DELETE', `/api/account/answers/${saved.body.entryId}`, undefined, 'https://foreign.invalid'), 403, 'ORIGIN_NOT_ALLOWED');
+    errorIs(await new BrowserClient().request('GET', '/api/account/answers'), 401, 'ACCOUNT_SESSION_REQUIRED');
+  });
+
+  it('retains only personal answers after guest expiry/cleanup, reconciles saved state and never creates an expired claim', async () => {
+    const signed = await login();
+    const savedRoom = await completeRoom(signed.client);
+    const saved = await signed.client.save(savedRoom.sessionId);
+    assert.equal(saved.status, 200);
+    const snapshot = await signed.client.request('GET', `/api/account/answers/${saved.body.entryId}`);
+    const unsavedRoom = await completeRoom(signed.client);
+    await pool.query("UPDATE sessions SET expires_at = now() - interval '1 second' WHERE id = ANY($1::uuid[])", [[savedRoom.sessionId, unsavedRoom.sessionId]]);
+    errorIs(await signed.client.request('GET', `/api/sessions/${savedRoom.sessionId}/results`), 410, 'SESSION_EXPIRED');
+    errorIs(await signed.client.save(unsavedRoom.sessionId), 410, 'SESSION_EXPIRED');
+    assert.deepEqual((await signed.client.request('GET', `/api/sessions/${savedRoom.sessionId}/personal-answers`)).body, { status: 'saved', entryId: saved.body.entryId });
+    const config = loadConfig({ databaseUrl: databaseUrl!, development: true, appOrigin: origin, cleanupEnabled: false });
+    const database = new Database(config);
+    try { await new CleanupService(database, config).run(); }
+    finally { await database.onModuleDestroy(); }
+    assert.equal((await pool.query('SELECT id FROM sessions WHERE id = ANY($1::uuid[])', [[savedRoom.sessionId, unsavedRoom.sessionId]])).rowCount, 0);
+    assert.deepEqual((await signed.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).body, snapshot.body);
+    assert.deepEqual((await signed.client.request('GET', `/api/sessions/${savedRoom.sessionId}/personal-answers`)).body, { status: 'saved', entryId: saved.body.entryId });
+    assert.equal((await pool.query('SELECT id FROM personal_answers WHERE source_session_id = $1', [unsavedRoom.sessionId])).rowCount, 0);
+  });
+
+  it('deletes a personal entry without removing guest answers and prevents accidental recreation', async () => {
+    const signed = await login();
+    const completed = await completeRoom(signed.client);
+    const saved = await signed.client.save(completed.sessionId);
+    assert.equal(saved.status, 200);
+    for (let repeat = 0; repeat < 2; repeat++) assert.equal((await signed.client.request('DELETE', `/api/account/answers/${saved.body.entryId}`)).status, 204);
+    assert.equal((await signed.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).status, 404);
+    assert.deepEqual((await signed.client.request('GET', '/api/account/answers')).body, { entries: [] });
+    assert.deepEqual((await signed.client.request('GET', `/api/sessions/${completed.sessionId}/personal-answers`)).body, { status: 'deleted' });
+    errorIs(await signed.client.save(completed.sessionId), 409, 'ARCHIVE_DELETED');
+    assert.deepEqual((await completed.owner.request('GET', `/api/sessions/${completed.sessionId}`)).body.self.answers, ownerAnswers);
+    assert.equal((await completed.partner.request('GET', `/api/sessions/${completed.sessionId}/results`)).status, 200);
+    const tombstone = await pool.query('SELECT questions, answers, deleted_at FROM personal_answers WHERE id = $1', [saved.body.entryId]);
+    assert.ok(tombstone.rows[0]?.deleted_at instanceof Date);
+    assert.ok(tombstone.rows[0].answers === null || tombstone.rows[0].answers.length === 0, 'Deleting an entry removes its answer payload.');
+    assert.ok(tombstone.rows[0].questions === null || tombstone.rows[0].questions.length === 0, 'Deleting an entry removes its question payload.');
+  });
+
+  it('rejects a room expiring while a claim waits for the transaction lock without a partial link', async () => {
+    const signed = await login();
+    const completed = await completeRoom(signed.client);
+    const blocker = await pool.connect();
+    let pending: Promise<Reply> | undefined;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query("UPDATE sessions SET expires_at = clock_timestamp() + interval '250 milliseconds' WHERE id = $1", [completed.sessionId]);
+      pending = signed.client.save(completed.sessionId);
+      await delay(400);
+      await blocker.query('COMMIT');
+    } catch (error) { await blocker.query('ROLLBACK'); throw error; }
+    finally { blocker.release(); }
+    errorIs(await pending!, 410, 'SESSION_EXPIRED');
+    assert.equal((await pool.query('SELECT id FROM personal_answers WHERE source_session_id = $1', [completed.sessionId])).rowCount, 0);
+    const participants = await pool.query('SELECT account_id FROM participants WHERE session_id = $1', [completed.sessionId]);
+    assert.ok(participants.rows.every(row => row.account_id === null), 'Expired claims must not leave a partial ownership link.');
+  });
+
+  it('deletes the account and all device sessions while keeping the original guest room usable', async () => {
+    const signed = await login();
+    const completed = await completeRoom(signed.client);
+    assert.equal((await signed.client.save(completed.sessionId)).status, 200);
+    await allowResend(signed.email);
+    const otherDevice = await login(new BrowserClient(), signed.email);
+    const revokedCredentials = signed.client.clone();
+    const guestToken = signed.client.cookies.get('soon_guest_dev');
+    errorIs(await signed.client.request('DELETE', '/api/account', { confirmation: 'delete-account' }, 'https://foreign.invalid'), 403, 'ORIGIN_NOT_ALLOWED');
+    errorIs(await signed.client.request('DELETE', '/api/account', { confirmation: 'delete' }), 400, 'VALIDATION_ERROR');
+    assert.equal((await signed.client.request('DELETE', '/api/account', { confirmation: 'delete-account' })).status, 204);
+    assert.equal(signed.client.cookies.get('soon_guest_dev'), guestToken);
+    for (const client of [signed.client, otherDevice.client, revokedCredentials]) {
+      assert.deepEqual((await client.request('GET', '/api/account')).body, { account: null });
+      errorIs(await client.request('GET', '/api/account/answers'), 401, 'ACCOUNT_SESSION_REQUIRED');
+    }
+    assert.equal((await pool.query('SELECT id FROM accounts WHERE id = $1', [signed.accountId])).rowCount, 0);
+    assert.equal((await pool.query('SELECT id FROM account_sessions WHERE account_id = $1', [signed.accountId])).rowCount, 0);
+    assert.equal((await pool.query('SELECT id FROM personal_answers WHERE account_id = $1', [signed.accountId])).rowCount, 0);
+    assert.deepEqual((await signed.client.request('GET', `/api/sessions/${completed.sessionId}`)).body.self.answers, ownerAnswers);
+    assert.equal((await completed.partner.request('GET', `/api/sessions/${completed.sessionId}/results`)).status, 200);
+    errorIs(await revokedCredentials.request('POST', '/api/auth/verify-code', { challengeId: signed.challengeId, code: signed.code }), 400, 'CODE_INVALID');
+  });
+});

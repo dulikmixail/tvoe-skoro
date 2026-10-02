@@ -29,6 +29,15 @@ const env = {
   RATE_JOIN_IP_MINUTE: '10000',
   RATE_STATUS_GUEST_MINUTE: '10000',
   RATE_GUEST_IP_MINUTE: '10000',
+  // Never inherit real SMTP credentials or deliver integration codes outside the isolated local sink.
+  SMTP_HOST: '',
+  SMTP_PORT: '587',
+  SMTP_SECURE: 'false',
+  SMTP_REQUIRE_TLS: 'false',
+  SMTP_USER: '',
+  SMTP_PASS: '',
+  SMTP_FROM: 'Клуб скоро <test@integration.invalid>',
+  AUTH_CODE_SECRET: 'isolated-integration-test-secret-with-at-least-32-characters',
 };
 const cwd = fileURLToPath(new URL('..', import.meta.url));
 
@@ -57,7 +66,7 @@ try {
   }
   await run(['node_modules/typescript/bin/tsc', '-p', 'apps/api/tsconfig.json']);
   await run(['dist/apps/api/src/migrate.js']);
-  await run(['--import', 'tsx', '--test', '--test-concurrency=1', 'tests/integration/api.test.ts']);
+  await run(['--import', 'tsx', '--test', '--test-concurrency=1', 'tests/integration/api.test.ts', 'tests/integration/accounts.test.ts']);
 } catch (error) {
   // Connection errors can contain credentials; report only a safe actionable summary.
   process.stderr.write(`Integration tests failed${error?.code ? ` (${error.code})` : ''}. Ensure the local database is running and TEST_API_PORT is free. See test output above.\n`);

@@ -55,3 +55,37 @@ describe('rate limits', () => {
     assert.doesNotThrow(() => limiter.consume('guest:first', 2, 10_000, response));
   });
 });
+
+describe('account and SMTP security configuration', () => {
+  const smtp = { host: 'smtp.example.com', port: 587, secure: false, requireTLS: true, user: '', pass: '', from: 'Клуб скоро <login@example.com>' };
+  const production = { databaseUrl: testDatabase, development: false, appOrigin: 'https://example.com', authCodeSecret: 'test-only-secret-with-at-least-32-characters', smtp };
+
+  it('forces protected production account/proof cookie names and explicit development names', () => {
+    const secure = loadConfig({ ...production, accountCookieName: 'soon_account_dev', authCookieName: 'soon_auth_dev' });
+    assert.equal(secure.accountCookieName, '__Host-soon_account');
+    assert.equal(secure.authCookieName, '__Host-soon_auth');
+    const local = loadConfig({ ...production, development: true, appOrigin: 'http://localhost:4200', accountCookieName: '__Host-soon_account', authCookieName: '__Host-soon_auth' });
+    assert.equal(local.accountCookieName, 'soon_account_dev');
+    assert.equal(local.authCookieName, 'soon_auth_dev');
+  });
+
+  it('requires production SMTP TLS and a durable sufficiently long code secret', () => {
+    assert.throws(() => loadConfig({ ...production, smtp: { ...smtp, requireTLS: false } }), /TLS/);
+    assert.throws(() => loadConfig({ ...production, authCodeSecret: 'too-short' }), /AUTH_CODE_SECRET/);
+    assert.throws(() => loadConfig({ ...production, authCodeSecret: '' }), /AUTH_CODE_SECRET/);
+    assert.doesNotThrow(() => loadConfig({ ...production, smtp: { ...smtp, port: 465, secure: true, requireTLS: false } }));
+    assert.doesNotThrow(() => loadConfig(production));
+  });
+
+  it('rejects unsafe sender headers and incomplete SMTP credentials', () => {
+    assert.throws(() => loadConfig({ ...production, smtp: { ...smtp, from: 'login@example.com\r\nBcc: other@example.com' } }), /SMTP_FROM/);
+    assert.throws(() => loadConfig({ ...production, smtp: { ...smtp, user: 'login', pass: '' } }), /SMTP_USER/);
+    assert.throws(() => loadConfig({ ...production, smtp: { ...smtp, user: '', pass: 'secret' } }), /SMTP_USER/);
+  });
+
+  it('keeps the guest application configurable when SMTP is absent', () => {
+    const guestOnly = loadConfig({ ...production, authCodeSecret: '', smtp: { ...smtp, host: '', from: '', user: '', pass: '' } });
+    assert.equal(guestOnly.smtp.host, '');
+    assert.equal(guestOnly.cookieName, '__Host-soon_guest');
+  });
+});

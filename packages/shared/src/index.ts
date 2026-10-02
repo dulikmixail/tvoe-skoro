@@ -56,8 +56,8 @@ export interface ApiError { code: string; message: string; fieldErrors?: Record<
 
 export class ValidationError extends Error {
   readonly code = 'VALIDATION_ERROR';
-  constructor(public readonly fieldErrors: Record<string, string>) {
-    super('Проверьте ответы на все пять вопросов.');
+  constructor(public readonly fieldErrors: Record<string, string>, message = 'Проверьте ответы на все пять вопросов.') {
+    super(message);
     this.name = 'ValidationError';
   }
 }
@@ -106,4 +106,58 @@ export function compareRanges(a: MinuteRange, b: MinuteRange): { relation: Relat
     relation: a.minMinutes === b.minMinutes && a.maxMinutes === b.maxMinutes ? 'identical' : minMinutes <= maxMinutes ? 'overlap' : 'disjoint',
     intersection: minMinutes <= maxMinutes ? { minMinutes, maxMinutes } : null,
   };
+}
+
+export interface Account { id: string; email: string }
+export interface AccountState { account: Account | null }
+export interface EmailChallenge { challengeId: string; expiresAt: string; resendAt: string }
+export interface PersonalAnswersSummary {
+  id: string;
+  questionSetVersion: string;
+  savedAt: string;
+  completedAt: string;
+  sourceSessionId: string;
+  roomExpiresAt: string;
+}
+export interface PersonalAnswers extends PersonalAnswersSummary { questions: Question[]; answers: Answer[] }
+export interface PersonalAnswersList { entries: PersonalAnswersSummary[] }
+export interface PersonalAnswersState {
+  status: 'available' | 'saved' | 'deleted' | 'unavailable';
+  entryId?: string;
+}
+
+function inputRecord(body: unknown, keys: readonly string[]): Record<string, unknown> {
+  if (!isRecord(body) || Object.keys(body).some(key => !keys.includes(key))) {
+    throw new ValidationError({ body: 'Некорректные поля запроса.' }, 'Проверь данные формы.');
+  }
+  return body;
+}
+export function validateEmailRequest(body: unknown): { email: string } {
+  const value = inputRecord(body, ['email']);
+  const email = typeof value.email === 'string' ? value.email.trim().toLowerCase() : '';
+  // The email address is also used as a single SMTP recipient, never as a header.
+  const parts = email.split('@');
+  if (email.length > 254 || parts.length !== 2 || parts[0].length > 64
+    || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(email)
+    || parts[0].startsWith('.') || parts[0].endsWith('.') || parts[0].includes('..')
+    || parts[1].split('.').some(label => label.length > 63)) {
+    throw new ValidationError({ email: 'Введи адрес почты, например name@example.com.' }, 'Проверь адрес почты.');
+  }
+  return { email };
+}
+export function validateCodeRequest(body: unknown): { challengeId: string; code: string } {
+  const value = inputRecord(body, ['challengeId', 'code']);
+  if (typeof value.challengeId !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.challengeId)
+    || typeof value.code !== 'string' || !/^\d{6}$/.test(value.code)) {
+    throw new ValidationError({ code: 'Введи все шесть цифр из письма.' }, 'Проверь код из письма.');
+  }
+  return { challengeId: value.challengeId, code: value.code };
+}
+export function validateSaveConsent(body: unknown): void {
+  const value = inputRecord(body, ['consent']);
+  if (value.consent !== true) throw new ValidationError({ consent: 'Подтверди сохранение только своих пяти ответов.' }, 'Нужно согласие на сохранение.');
+}
+export function validateAccountDeletion(body: unknown): void {
+  const value = inputRecord(body, ['confirmation']);
+  if (value.confirmation !== 'delete-account') throw new ValidationError({ confirmation: 'Подтверди удаление аккаунта.' }, 'Нужно подтверждение удаления.');
 }

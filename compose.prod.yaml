@@ -23,6 +23,14 @@ services:
       DATABASE_URL: postgresql://soon:${POSTGRES_PASSWORD}@db:5432/soon
       PORT: 3000
       TRUST_PROXY: 172.29.61.2/32
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_REQUIRE_TLS: "true"
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      AUTH_CODE_SECRET: ${AUTH_CODE_SECRET:-}
     depends_on:
       db:
         condition: service_healthy

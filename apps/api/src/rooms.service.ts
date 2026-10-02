@@ -6,7 +6,7 @@ import { Database } from './database';
 import { GuestService } from './guest.service';
 import { CURRENT_QUESTION_SET, questionsFor } from './questions';
 import { compareRanges, validateSubmission } from '../../../packages/shared/src/index';
-import { GuestRow, ParticipantRow, SessionRow } from './types';
+import { GuestRow, ParticipantRow, RoomIdentity, SessionRow } from './types';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Connection = Pool | PoolClient;
@@ -35,21 +35,21 @@ export class RoomsService {
     this.active(result.rows[0]);
     return result.rows[0];
   }
-  async invitation(token: string, guest: GuestRow | null) {
+  async invitation(token: string, guest: GuestRow | null, accountId: string | null = null) {
     const session = await this.invitationRoom(token, this.database.pool);
-    const participants = (await this.database.pool.query<Pick<ParticipantRow, 'guest_id' | 'slot'>>('SELECT guest_id, slot FROM participants WHERE session_id = $1', [session.id])).rows;
-    const self = participants.find(participant => participant.guest_id === guest?.id);
+    const participants = (await this.database.pool.query<Pick<ParticipantRow, 'guest_id' | 'slot' | 'account_id'>>('SELECT guest_id, slot, account_id FROM participants WHERE session_id = $1', [session.id])).rows;
+    const self = participants.find(participant => participant.guest_id === guest?.id) ?? participants.find(participant => accountId !== null && participant.account_id === accountId);
     return {
       expiresAt: session.expires_at.toISOString(), questionSetVersion: session.question_set_version,
       action: self ? 'resume' : participants.some(participant => participant.slot === 2) ? 'unavailable' : 'join',
       ...(self ? { sessionId: session.id } : {}),
     };
   }
-  async join(token: string, guest: GuestRow) {
+  async join(token: string, guest: GuestRow, accountId: string | null = null) {
     return this.database.transaction(async client => {
       const session = await this.invitationRoom(token, client, true);
       const participants = (await client.query<ParticipantRow>('SELECT * FROM participants WHERE session_id = $1', [session.id])).rows;
-      const existing = participants.find(participant => participant.guest_id === guest.id);
+      const existing = participants.find(participant => participant.guest_id === guest.id) ?? participants.find(participant => accountId !== null && participant.account_id === accountId);
       if (!existing) {
         if (participants.some(participant => participant.slot === 2)) throw new ApiError(409, 'SESSION_FULL', 'Место уже занято другим участником.');
         await client.query('INSERT INTO participants (id, session_id, guest_id, slot) VALUES ($1, $2, $3, 2)', [randomUUID(), session.id, guest.id]);
@@ -58,12 +58,14 @@ export class RoomsService {
       return { body: { sessionId: session.id }, guestExpiresAt };
     });
   }
-  private async room(id: string, guest: GuestRow, connection: Connection, lock = false): Promise<Room> {
+  private async room(id: string, identity: GuestRow | RoomIdentity, connection: Connection, lock = false): Promise<Room> {
     if (!UUID_PATTERN.test(id)) unavailable();
     const session = (await connection.query<SessionRow>(`SELECT * FROM sessions WHERE id = $1${lock ? ' FOR UPDATE' : ''}`, [id])).rows[0];
     if (!session) unavailable();
     const participants = (await connection.query<ParticipantRow>('SELECT * FROM participants WHERE session_id = $1 ORDER BY slot', [id])).rows;
-    const self = participants.find(participant => participant.guest_id === guest.id);
+    const guest = 'guest' in identity ? identity.guest : identity;
+    const accountId = 'guest' in identity ? identity.accountId : null;
+    const self = participants.find(participant => participant.guest_id === guest?.id) ?? participants.find(participant => accountId !== null && participant.account_id === accountId);
     if (!self) unavailable();
     this.active(session);
     return { session, participants, self };
@@ -82,11 +84,11 @@ export class RoomsService {
       ...(self.slot === 1 ? { inviteUrl: this.inviteUrl(session) } : {}),
     };
   }
-  async status(id: string, guest: GuestRow) { return this.state(await this.room(id, guest, this.database.pool)); }
-  async submit(id: string, guest: GuestRow, body: unknown) {
+  async status(id: string, identity: GuestRow | RoomIdentity) { return this.state(await this.room(id, identity, this.database.pool)); }
+  async submit(id: string, identity: GuestRow | RoomIdentity, body: unknown) {
     return this.database.transaction(async client => {
       // All writes take the same room lock, including submissions by different participants.
-      const room = await this.room(id, guest, client, true);
+      const room = await this.room(id, identity, client, true);
       const canonical = validateSubmission(body, room.session.question_set_version);
       if (room.self.submitted_at) {
         const changed = canonical.some(answer => {
@@ -102,9 +104,9 @@ export class RoomsService {
       return this.state(room);
     });
   }
-  async results(id: string, guest: GuestRow) {
-    const room = await this.room(id, guest, this.database.pool);
-    const partner = room.participants.find(participant => participant.guest_id !== guest.id);
+  async results(id: string, identity: GuestRow | RoomIdentity) {
+    const room = await this.room(id, identity, this.database.pool);
+    const partner = room.participants.find(participant => participant.id !== room.self.id);
     if (!room.self.submitted_at || !partner?.submitted_at) throw new ApiError(409, 'RESULTS_NOT_READY', 'Сравнение откроется после отправки ответов обоими участниками.');
     const questions = questionsFor(room.session.question_set_version);
     return {

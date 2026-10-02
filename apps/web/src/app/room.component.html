@@ -5,8 +5,9 @@
     <div class="state-symbol state-mascots" aria-hidden="true"><img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt=""></div>
     <p class="eyebrow">У КАЖДОЙ КОМНАТЫ СВОЁ ВРЕМЯ</p>
     <h1>{{ expired() ? 'Время комнаты истекло' : 'Комната недоступна' }}</h1>
-    <p class="lead">{{ expired() ? 'С момента создания прошло 72 часа. Можно создать новую комнату и начать ещё один разговор.' : 'Комната недоступна или срок ссылки истёк. Вернуться к своему участию можно только в том же браузере с сохранёнными cookies.' }}</p>
+    <p class="lead">{{ expired() ? 'С момента создания прошло 72 часа. Можно создать новую комнату и начать ещё один разговор.' : 'Открой раунд в браузере, где отвечал. Если раньше сохранял эти ответы в аккаунт, войди в него: это вернёт доступ до окончания срока комнаты.' }}</p>
     <a routerLink="/" class="button primary">На главную <span aria-hidden="true">↗</span></a>
+    @if (!expired()) { <a routerLink="/login" [queryParams]="{ returnTo: '/s/' + id }" class="button secondary room-login-link">Войти по email</a> }
   </section>
 } @else {
   @if (offline()) { <div class="notice offline-notice" role="status">Сейчас нет сети. Вы можете заполнять черновик; для отправки понадобится подключение.</div> }
@@ -69,7 +70,11 @@
           <span class="discussion-mark" aria-hidden="true">“</span>
           <div><h2>Что вас удивило?</h2><p>Можно начать с этого вопроса в вашем мессенджере. Общий участок показывает совпадение ответов, но ещё не означает договорённость.</p></div>
         </aside>
-        <p class="privacy-note">Сравнение доступно до {{ room.expiresAt | date:'d MMMM, HH:mm':'':'ru' }} в этом браузере. Здесь нет оценки совместимости и правильного значения слова.</p>
+        <aside class="save-result-card">
+          <div><p class="eyebrow">ТВОЁ ВРЕМЯ МОЖНО ВЗЯТЬ С СОБОЙ</p><h2>Оставим своё «скоро»?</h2><p>Сохрани только свои пять ответов в личном разделе и открывай их с любого устройства. Регистрация — по желанию; сравнение уже целиком перед тобой.</p></div>
+          <a class="button primary" [routerLink]="['/save', room.sessionId]">Сохранить мои ответы <span aria-hidden="true">↗</span></a>
+        </aside>
+        <p class="privacy-note">Общее сравнение доступно до {{ room.expiresAt | date:'d MMMM, HH:mm':'':'ru' }}. Аккаунт не продлевает этот срок. Здесь нет оценки совместимости и правильного значения слова.</p>
         <a class="text-button" routerLink="/">← На главную</a>
       </section>
     } @else {

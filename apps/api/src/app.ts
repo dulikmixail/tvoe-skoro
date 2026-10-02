@@ -7,6 +7,10 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { ValidationError } from '../../../packages/shared/src/index';
 import { ApiController } from './api.controller';
+import { AccountsController } from './accounts.controller';
+import { AccountsService } from './accounts.service';
+import { AuthService } from './auth.service';
+import { EmailService } from './email.service';
 import { CleanupService } from './cleanup.service';
 import { Config, loadConfig } from './config';
 import { Database } from './database';
@@ -40,10 +44,13 @@ export interface AppOptions { config?: Partial<Config> }
 export async function createApp(options: AppOptions = {}): Promise<NestExpressApplication> {
   const config = loadConfig(options.config);
   @Module({
-    controllers: [ApiController],
+    controllers: [ApiController, AccountsController],
     providers: [
       { provide: Database, useFactory: () => new Database(config) },
       { provide: GuestService, useFactory: (database: Database) => new GuestService(database, config), inject: [Database] },
+      { provide: EmailService, useFactory: () => new EmailService(config) },
+      { provide: AuthService, useFactory: (database: Database, email: EmailService) => new AuthService(database, config, email), inject: [Database, EmailService] },
+      { provide: AccountsService, useFactory: (database: Database) => new AccountsService(database), inject: [Database] },
       { provide: RoomsService, useFactory: (database: Database, guests: GuestService) => new RoomsService(database, guests, config), inject: [Database, GuestService] },
       { provide: CleanupService, useFactory: (database: Database) => new CleanupService(database, config), inject: [Database] },
       { provide: RateLimiter, useFactory: () => new RateLimiter() },

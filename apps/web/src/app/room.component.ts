@@ -1,11 +1,12 @@
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, OnDestroy, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnDestroy, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService, ambiguousSubmission, errorCode, errorMessage, retryDelay, unavailable } from './api.service';
 import { Answer, Comparison, Draft, DraftValue, MinuteRange, Question, SessionResults, SessionState, formatRange, phrase } from './models';
 import { StorageService } from './storage.service';
+import { AccountService } from './account.service';
 
 export function validateDraft(question: Question, answer: DraftValue | undefined): string {
   if (!answer || answer.minMinutes === null || answer.maxMinutes === null) return 'Укажите оба значения: «От» и «До».';
@@ -22,10 +23,11 @@ export function validateDraft(question: Question, answer: DraftValue | undefined
 })
 export class RoomComponent implements OnInit, OnDestroy {
   private readonly api = inject(ApiService);
+  private readonly accounts = inject(AccountService);
   private readonly route = inject(ActivatedRoute);
   readonly storage = inject(StorageService);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
+  readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
   private draft: Draft = {};
   private timer: ReturnType<typeof setTimeout> | null = null;
   private expiresTimer: ReturnType<typeof setTimeout> | null = null;
@@ -36,6 +38,8 @@ export class RoomComponent implements OnInit, OnDestroy {
   private failures = 0;
   private nextAllowedRequestAt = 0;
   private loadedEditor = false;
+  private accessGeneration = 0;
+  private seenIdentityVersion: number | null = null;
   readonly state = signal<SessionState | null>(null);
   readonly results = signal<SessionResults | null>(null);
   readonly featuredComparison = computed<Comparison | undefined>(() => {
@@ -92,6 +96,15 @@ export class RoomComponent implements OnInit, OnDestroy {
   };
 
   constructor() {
+    effect(() => {
+      const version = this.accounts.identityVersion();
+      untracked(() => {
+        if (this.seenIdentityVersion === null) { this.seenIdentityVersion = version; return; }
+        if (version === this.seenIdentityVersion) return;
+        this.seenIdentityVersion = version;
+        this.accessChanged();
+      });
+    });
     const validator: ValidatorFn = control => {
       const question = this.current();
       if (!question) return null;
@@ -124,10 +137,21 @@ export class RoomComponent implements OnInit, OnDestroy {
     window.removeEventListener('storage', this.onStorage);
   }
   private clearPoll(): void { if (this.timer) clearTimeout(this.timer); this.timer = null; }
+  private accessChanged(): void {
+    if (this.destroyed || this.expired()) return;
+    this.accessGeneration += 1;
+    this.clearPoll();
+    // Previously authorized answers must disappear before checking new cookies.
+    // Guest drafts remain untouched; the server decides which participation is accessible.
+    this.results.set(null); this.state.set(null); this.error.set(''); this.notice.set('');
+    this.terminal.set(false); this.loading.set(true);
+    if (this.refreshing || this.busy()) this.externalCheckPending = true;
+    else void this.refresh(true);
+  }
   private schedule(delay = 5000): void {
     this.clearPoll();
     if (this.destroyed || this.terminal() || this.results() || document.visibilityState !== 'visible') return;
-    if (this.state()?.self.status !== 'submitted' && !this.uncertain() && !this.error()) return;
+    if (this.state()?.self.status !== 'submitted' && !this.uncertain() && !this.error() && !this.loading()) return;
     this.timer = setTimeout(() => { void this.refresh(false); }, Math.max(delay, this.nextAllowedRequestAt - Date.now()));
   }
   async refresh(initial = false): Promise<void> {
@@ -137,29 +161,31 @@ export class RoomComponent implements OnInit, OnDestroy {
       return;
     }
     this.clearPoll(); this.refreshing = true; this.checking.set(true);
+    const generation = this.accessGeneration;
     if (initial) this.loading.set(true);
     let delay = 5000;
     try {
       const state = await this.api.state(this.id);
-      if (this.destroyed || this.terminal()) return;
+      if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.acceptState(state);
       if (this.terminal()) return;
       if (this.uncertain()) { this.uncertain.set(false); this.notice.set(state.self.status === 'submitted' ? 'Отправка подтверждена. Ваши ответы сохранены.' : 'Сервер не получил ответы. Можно отправить их ещё раз.'); }
       if (state.status === 'ready') {
         const results = await this.api.results(this.id);
-        if (this.destroyed || this.terminal()) return;
+        if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
         if (Date.parse(state.expiresAt) <= Date.now()) { this.expire(); return; }
         this.results.set(results);
       }
       // A ready room is refreshed successfully only after its results have loaded.
       this.error.set(''); this.offline.set(false); this.failures = 0;
     } catch (error) {
-      if (this.destroyed || this.terminal()) return;
+      if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.handleError(error);
       this.failures += 1;
       delay = retryDelay(error) ?? (this.failures === 1 ? 10000 : 30000);
     } finally {
-      this.refreshing = false; this.checking.set(false); this.loading.set(false);
+      this.refreshing = false; this.checking.set(false);
+      if (generation === this.accessGeneration) this.loading.set(false);
       if (this.externalCheckPending) {
         this.externalCheckPending = false;
         if (document.visibilityState === 'visible') void this.refresh(false);
@@ -177,17 +203,20 @@ export class RoomComponent implements OnInit, OnDestroy {
       this.form.disable({ emitEvent: false });
       this.storage.clearDraft(state.sessionId, state.questionSetVersion);
       if (previous?.self.status === 'answering' && !this.busy() && !this.uncertain()) this.notice.set('Ответы отправлены из другой вкладки. Показываем сохранённую версию.');
-    } else if (!this.loadedEditor) {
-      this.loadedEditor = true;
-      this.draft = this.storage.draft(state.sessionId, state.questionSetVersion);
-      this.draftRevision.update(value => value + 1);
-      const firstIncomplete = state.questions.findIndex(question => validateDraft(question, this.draft[question.id]));
-      this.index.set(firstIncomplete === -1 ? 0 : firstIncomplete);
-      this.loadQuestion();
+    } else {
+      this.form.enable({ emitEvent: false });
+      if (!this.loadedEditor) {
+        this.loadedEditor = true;
+        this.draft = this.storage.draft(state.sessionId, state.questionSetVersion);
+        this.draftRevision.update(value => value + 1);
+        const firstIncomplete = state.questions.findIndex(question => validateDraft(question, this.draft[question.id]));
+        this.index.set(firstIncomplete === -1 ? 0 : firstIncomplete);
+        this.loadQuestion();
+      }
     }
   }
   private expire(): void {
-    this.expired.set(true); this.terminal.set(true); this.clearPoll(); this.results.set(null); this.storage.forget(this.id);
+    this.expired.set(true); this.terminal.set(true); this.loading.set(false); this.clearPoll(); this.results.set(null); this.storage.forget(this.id);
     const state = this.state();
     if (state) this.storage.clearDraft(this.id, state.questionSetVersion);
   }
@@ -237,19 +266,27 @@ export class RoomComponent implements OnInit, OnDestroy {
     if (invalid !== -1) { this.edit(invalid); this.attempted.set(true); return; }
     const answers: Answer[] = state.questions.map(question => ({ questionId: question.id, ...this.draft[question.id] } as Answer));
     this.busy.set(true); this.error.set(''); this.clearPoll();
+    const generation = this.accessGeneration;
     try {
       const result = await this.api.submit(this.id, state.questionSetVersion, answers);
-      if (this.destroyed || this.terminal()) return;
+      if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.acceptState(result);
       if (!this.terminal()) this.notice.set('Ответы отправлены и сохранены.');
     } catch (error) {
-      if (this.destroyed || this.terminal()) return;
+      if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.handleError(error);
       if (ambiguousSubmission(error) || errorCode(error) === 'ANSWERS_LOCKED') {
         this.uncertain.set(true);
         this.error.set('Проверяем, успел ли сервер сохранить ответы. Черновик остаётся в этом браузере.');
       }
-    } finally { this.busy.set(false); }
+    } finally {
+      this.busy.set(false);
+      if (this.externalCheckPending && !this.refreshing) {
+        this.externalCheckPending = false;
+        if (!this.destroyed && document.visibilityState === 'visible') void this.refresh(true);
+      }
+    }
+    if (generation !== this.accessGeneration) return;
     if (this.uncertain()) await this.reconcile();
     else if (!this.terminal() && this.state()?.self.status === 'submitted') await this.refresh(false);
   }

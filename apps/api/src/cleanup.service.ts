@@ -13,6 +13,9 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
       await this.database.transaction(async client => {
         await client.query('DELETE FROM sessions WHERE expires_at <= now()');
         await client.query('DELETE FROM guests WHERE expires_at <= now()');
+        await client.query('DELETE FROM account_sessions WHERE expires_at <= now()');
+        await client.query("DELETE FROM email_challenges WHERE created_at <= now() - interval '1 day'");
+        await client.query('DELETE FROM personal_answers WHERE deleted_at IS NOT NULL AND room_expires_at <= now()');
       });
     } finally { this.running = false; }
   }
