@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>Собираемся гулять — Клуб скоро</title>
+    <style>
+      :root {
+        --ink: #27243b;
+        --cream: #fff9e8;
+        --paper: #fffefd;
+        --sky: #6dc5e9;
+        --coral: #ff9078;
+        --lilac: #dac5ff;
+        --sun: #ffdc75;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      body {
+        margin: 0;
+        background: var(--cream);
+        color: var(--ink);
+        font-family: 'Trebuchet MS', Arial, sans-serif;
+      }
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+      button {
+        font: inherit;
+        cursor: pointer;
+        color: inherit;
+      }
+      button:disabled {
+        cursor: default;
+        opacity: 0.45;
+      }
+      :focus-visible {
+        outline: 3px solid #5d45a3;
+        outline-offset: 5px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      .prototype {
+        background: #eee3ff;
+        border-bottom: 1px solid #cbb8e4;
+        text-align: center;
+        padding: 12px 20px;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      .page {
+        width: min(1080px, 100%);
+        margin: auto;
+        padding: 28px 32px 48px;
+      }
+      .brand {
+        display: inline-flex;
+        gap: 10px;
+        align-items: center;
+        font-size: 19px;
+        font-weight: bold;
+      }
+      .brand-dot {
+        width: 24px;
+        height: 24px;
+        border: 2px solid var(--ink);
+        border-radius: 50%;
+        background: var(--sun);
+        box-shadow: 3px 2px 0 var(--lilac);
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.03fr 1fr;
+        gap: 28px;
+        align-items: center;
+        padding: 50px 0 38px;
+      }
+      .eyebrow {
+        display: inline-block;
+        padding: 8px 13px;
+        border-radius: 6px;
+        background: var(--sun);
+        font-size: 13px;
+        font-weight: bold;
+        transform: rotate(-2deg);
+        margin-bottom: 22px;
+      }
+      h1 {
+        font-size: clamp(42px, 5vw, 64px);
+        line-height: 1.02;
+        letter-spacing: -2px;
+      }
+      .hero-description {
+        font-size: 18px;
+        line-height: 1.55;
+        margin-top: 22px;
+        max-width: 460px;
+      }
+      .hero-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px 18px;
+        font-size: 13px;
+        margin: 20px 0 26px;
+        color: #5d586f;
+      }
+      .primary {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 12px;
+        min-height: 50px;
+        border: 2px solid var(--ink);
+        border-radius: 12px;
+        padding: 13px 20px;
+        background: var(--lilac);
+        color: var(--ink);
+        box-shadow: 4px 4px 0 var(--ink);
+        font-size: 16px;
+        font-weight: bold;
+        text-decoration: none;
+      }
+      .primary:hover {
+        background: #cdb0fa;
+      }
+      .primary:active {
+        transform: translate(2px, 2px);
+        box-shadow: 2px 2px 0 var(--ink);
+      }
+      .cover {
+        border: 2px solid var(--ink);
+        border-radius: 25px 18px 29px 18px;
+        background: #ffedb1;
+        box-shadow: 7px 7px 0 #dcc7f8;
+        padding: 18px 16px 17px;
+        transform: rotate(1deg);
+      }
+      .cover svg {
+        width: 100%;
+        height: auto;
+        display: block;
+      }
+      .cover-caption {
+        display: flex;
+        justify-content: center;
+        padding: 11px 8px 2px;
+      }
+      .cover-caption span {
+        font-size: 16px;
+        line-height: 1.4;
+        text-align: center;
+        background: var(--paper);
+        border: 1.5px solid var(--ink);
+        padding: 8px 15px;
+        border-radius: 8px;
+        transform: rotate(-2deg);
+      }
+      .questions {
+        scroll-margin-top: 24px;
+        border-top: 2px dashed #d8cce1;
+        padding-top: 30px;
+      }
+      .section-heading {
+        display: flex;
+        align-items: baseline;
+        gap: 10px 20px;
+        justify-content: space-between;
+        margin-bottom: 20px;
+      }
+      .section-heading h2 {
+        font-size: 26px;
+        letter-spacing: -0.5px;
+      }
+      .section-heading p {
+        font-size: 13px;
+        color: #62596e;
+        line-height: 1.5;
+      }
+      .question-browser {
+        display: grid;
+        grid-template-columns: 230px minmax(0, 1fr);
+        gap: 24px;
+      }
+      .question-menu {
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+      }
+      .question-choice {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        border: 1.5px solid transparent;
+        border-radius: 12px;
+        min-height: 56px;
+        padding: 10px 12px;
+        background: transparent;
+        text-align: left;
+        font-size: 14px;
+        font-weight: bold;
+        line-height: 1.35;
+      }
+      .question-choice:hover {
+        background: #f5ecff;
+      }
+      .question-choice[aria-pressed='true'] {
+        background: var(--paper);
+        border-color: var(--ink);
+        box-shadow: 3px 3px 0 #d5c1f1;
+      }
+      .question-number {
+        display: grid;
+        place-items: center;
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
+        border: 1.5px solid var(--ink);
+        border-radius: 50%;
+        background: var(--sun);
+        font-size: 13px;
+      }
+      .question-choice[aria-pressed='true'] .question-number {
+        background: var(--sky);
+      }
+      .question-card {
+        min-width: 0;
+        background: var(--paper);
+        border: 2px solid var(--ink);
+        border-radius: 18px;
+        box-shadow: 6px 6px 0 #e1cffb;
+        padding: 28px 32px;
+        display: flex;
+        flex-direction: column;
+      }
+      .question-position {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        font-size: 12px;
+        color: #645b70;
+        margin-bottom: 20px;
+      }
+      .position-dots {
+        display: flex;
+        gap: 6px;
+      }
+      .position-dots span {
+        width: 18px;
+        height: 6px;
+        background: #ece6f4;
+        border-radius: 4px;
+      }
+      .position-dots span.active {
+        background: #956dc5;
+      }
+      .question-phrase {
+        align-self: flex-start;
+        padding: 9px 13px;
+        background: #ffe8a0;
+        border-radius: 6px;
+        font-size: clamp(25px, 3vw, 34px);
+        line-height: 1.15;
+        letter-spacing: -0.7px;
+        transform: rotate(-1deg);
+        margin-bottom: 22px;
+      }
+      .question-context {
+        font-size: 16px;
+        line-height: 1.6;
+        color: #625b70;
+      }
+      .question-text {
+        font-size: 21px;
+        line-height: 1.4;
+        font-weight: bold;
+        margin: 18px 0 20px;
+      }
+      .answer-note {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: #f5f0fd;
+        border-radius: 10px;
+        padding: 12px 15px;
+        font-size: 13px;
+        line-height: 1.5;
+        margin-top: auto;
+      }
+      .answer-note-icon {
+        font-size: 23px;
+        color: #5d45a3;
+      }
+      .question-footer {
+        display: flex;
+        gap: 16px;
+        align-items: center;
+        justify-content: space-between;
+        margin-top: 24px;
+      }
+      .secondary {
+        border: 1.5px solid var(--ink);
+        border-radius: 10px;
+        background: transparent;
+        min-height: 46px;
+        padding: 10px 15px;
+        font-weight: bold;
+        font-size: 14px;
+      }
+      .secondary:hover:not(:disabled) {
+        background: #f6efff;
+      }
+      .next {
+        background: #e6d8ff;
+      }
+      .round-note {
+        margin-top: 28px;
+        padding: 17px 20px;
+        border: 1px solid #dbcdec;
+        border-radius: 12px;
+        font-size: 14px;
+        line-height: 1.6;
+      }
+      .round-note strong {
+        display: block;
+        margin-bottom: 4px;
+      }
+      .footer {
+        margin-top: 25px;
+        text-align: center;
+        font-size: 12px;
+        line-height: 1.6;
+        color: #625b70;
+      }
+      .skip-link {
+        position: fixed;
+        top: -100px;
+        left: 16px;
+        z-index: 3;
+        background: var(--paper);
+        padding: 12px 16px;
+        color: var(--ink);
+      }
+      .skip-link:focus {
+        top: 12px;
+      }
+      @media (max-width: 760px) {
+        .page {
+          padding: 24px 22px 34px;
+        }
+        .hero {
+          grid-template-columns: 1fr;
+          padding-top: 32px;
+          gap: 28px;
+        }
+        .hero-copy {
+          max-width: 520px;
+        }
+        h1 {
+          font-size: clamp(42px, 8vw, 58px);
+        }
+        .hero-description {
+          font-size: 17px;
+        }
+        .cover {
+          max-width: 470px;
+          width: 100%;
+          justify-self: center;
+        }
+        .section-heading {
+          display: block;
+        }
+        .section-heading p {
+          margin-top: 8px;
+        }
+        .question-browser {
+          grid-template-columns: 1fr;
+          gap: 16px;
+        }
+        .question-menu {
+          flex-direction: row;
+          gap: 10px;
+        }
+        .question-choice {
+          flex: 1;
+          min-width: 0;
+          min-height: 48px;
+          justify-content: center;
+          padding: 8px 4px;
+        }
+        .question-choice .choice-label {
+          display: none;
+        }
+        .question-card {
+          padding: 22px;
+        }
+        .question-phrase {
+          font-size: 28px;
+        }
+      }
+      @media (max-width: 380px) {
+        .page {
+          padding: 20px 16px 28px;
+        }
+        .prototype {
+          padding: 10px 16px;
+        }
+        h1 {
+          font-size: 43px;
+        }
+        .hero {
+          padding-top: 28px;
+        }
+        .eyebrow {
+          margin-bottom: 18px;
+        }
+        .hero-meta {
+          gap: 8px 12px;
+          font-size: 12px;
+        }
+        .cover {
+          padding: 13px 9px;
+        }
+        .cover-caption span {
+          font-size: 14px;
+          padding: 8px 9px;
+        }
+        .question-card {
+          padding: 22px 17px;
+        }
+        .question-phrase {
+          font-size: 25px;
+        }
+        .question-text {
+          font-size: 20px;
+        }
+        .question-context {
+          font-size: 15px;
+        }
+        .question-menu {
+          gap: 6px;
+        }
+        .question-footer {
+          gap: 10px;
+        }
+        .secondary {
+          padding: 10px 12px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Перейти к содержимому</a>
+    <div class="prototype">Макет темы · в приложении пока не подключена</div>
+    <main class="page" id="main" tabindex="-1">
+      <div class="brand"><span class="brand-dot" aria-hidden="true"></span>Клуб скоро</div>
+      <section class="hero" aria-labelledby="theme-title">
+        <div class="hero-copy">
+          <span class="eyebrow">Новая тема · обычная прогулка</span>
+          <h1 id="theme-title">Собираемся гулять</h1>
+          <p class="hero-description">Сейчас выйду, заглянем за кофе, скоро вернёмся… Одна прогулка — пять поводов узнать, какое время каждый имеет в виду.</p>
+          <div class="hero-meta">
+            <span>5 вопросов</span><span>Для двоих</span><span>Без регистрации</span>
+          </div>
+          <a class="primary" href="#questions" id="preview-questions"
+            >Посмотреть вопросы <span aria-hidden="true">↗</span></a
+          >
+        </div>
+        <div class="cover">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 300" fill="none" role="img" aria-labelledby="club-walk-title club-walk-desc">
+  <title id="club-walk-title">Скорики собираются гулять</title>
+  <desc id="club-walk-desc">Небесный и коралловый Скорики в кедах идут по общей тропе. Они держат разные ленты времени; рядом солнечный акцент и лиловый лист.</desc>
+  <g stroke="#292B32" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M32 266C85 241 137 246 184 261C230 276 290 238 346 249C367 253 390 253 410 246L416 270C391 281 367 282 341 276C296 266 240 292 181 281C128 270 82 268 41 287Z" fill="#FFF0C3" stroke="none"/>
+    <path d="M45 273C86 256 126 258 154 265M226 277C258 270 288 259 315 260M369 269L398 263" stroke="#D9C795" stroke-width="2"/>
+
+    <path d="M309 29C325 25 338 37 336 53C335 68 321 77 307 72C294 68 289 52 295 40C298 34 303 31 309 29Z" fill="#FFD46D"/>
+    <path d="M306 18L304 10M330 24L337 17M345 43L354 41M341 65L349 71M319 83L321 92M292 75L286 82M281 55L271 56M288 30L281 23" stroke-width="2.3"/>
+    <path d="M41 97C40 77 53 60 77 58C85 82 77 105 58 112C51 115 44 109 41 97Z" fill="#C9B8FA"/>
+    <path d="M50 110C57 93 67 77 77 58M60 89L48 86M68 75L76 80" stroke-width="2"/>
+
+    <path d="M118 182C96 202 51 201 47 175C42 150 65 134 87 141C103 146 101 163 87 165" stroke-width="14"/>
+    <path d="M118 182C96 202 51 201 47 175C42 150 65 134 87 141C103 146 101 163 87 165" stroke="#6DC5E9" stroke-width="9"/>
+    <path d="M345 188C387 213 423 179 405 150C393 130 369 125 370 104C371 86 395 86 405 75C418 61 408 40 393 43C376 46 379 66 391 68" stroke-width="14"/>
+    <path d="M345 188C387 213 423 179 405 150C393 130 369 125 370 104C371 86 395 86 405 75C418 61 408 40 393 43C376 46 379 66 391 68" stroke="#FF9078" stroke-width="9"/>
+    <path d="M55 169L60 172M382 187L386 181M377 109L384 109M398 51L397 56" stroke="#FFF6E7" stroke-width="2"/>
+
+    <g transform="translate(-5 25) scale(.78)" stroke-width="3.5">
+      <path d="M178 260L174 286M239 263L247 287" stroke="#6DC5E9" stroke-width="10"/>
+      <path d="M170 282C175 277 186 278 190 284L204 291C209 295 204 302 197 302H166C159 302 160 293 164 288Z" fill="#FFFDF8"/>
+      <path d="M166 298H204M173 283L180 289M183 283L188 290" stroke-width="2.5"/>
+      <path d="M248 285C255 282 260 286 264 292H284C291 292 293 300 285 303H252C245 303 241 297 243 291Z" fill="#FFFDF8"/>
+      <path d="M247 299H287M250 287L255 293M259 288L262 294" stroke-width="2.5"/>
+      <path d="M177 106C170 88 177 64 188 66C200 69 199 88 208 89C216 84 216 75 226 77C239 80 239 97 238 106" fill="#6DC5E9"/>
+      <path d="M172 104C189 86 220 87 244 104C269 125 278 151 273 181L269 236C266 263 245 278 216 278C188 280 166 266 160 240L151 183C144 147 151 124 172 104Z" fill="#6DC5E9"/>
+      <path d="M165 187C145 183 134 196 154 215L164 208" fill="#6DC5E9"/>
+      <path d="M267 191C283 201 291 200 301 189L310 193C300 213 285 216 269 208" fill="#6DC5E9"/>
+      <path d="M157 218L161 214M298 193L303 196" stroke-width="2.5"/>
+      <path d="M162 139L165 131M258 234L255 241" stroke="#FFF6E7" stroke-width="3"/>
+      <path d="M175 135L184 130M226 131L237 133" stroke-width="3"/>
+      <path d="M177 164C174 142 190 137 198 147C207 160 205 178 194 181C184 184 179 177 177 164Z" fill="#FFFDF8" stroke-width="2.7"/>
+      <path d="M216 160C215 140 232 138 240 149C247 162 241 179 230 179C220 179 217 170 216 160Z" fill="#FFFDF8" stroke-width="2.7"/>
+      <ellipse cx="193" cy="160" rx="5" ry="8" fill="#292B32" stroke="none"/>
+      <ellipse cx="231" cy="158" rx="5" ry="8" fill="#292B32" stroke="none"/>
+      <path d="M185 190C191 194 198 193 201 190M234 188L241 186" stroke="#3987A9" stroke-width="3"/>
+      <path d="M200 191C207 204 221 204 229 190" stroke-width="3"/>
+      <path d="M199 243L211 249L222 244L218 256L204 258Z" fill="#FFD46D" stroke-width="2.5"/>
+    </g>
+
+    <g transform="translate(-28 23) scale(.78)" stroke-width="3.5">
+      <path d="M386 265L381 286M440 270L448 286" stroke="#FF9078" stroke-width="10"/>
+      <path d="M374 282C380 278 389 279 393 285L406 291C412 295 408 302 400 302H369C362 302 363 293 367 288Z" fill="#FFFDF8"/>
+      <path d="M367 298H407M376 283L382 290M386 284L391 290" stroke-width="2.5"/>
+      <path d="M447 284C454 281 460 286 464 291H480C488 291 491 298 483 302H451C443 302 440 294 447 284Z" fill="#FFFDF8"/>
+      <path d="M447 298H485M450 286L455 292M459 287L462 293" stroke-width="2.5"/>
+      <path d="M389 143C370 122 393 105 407 127C404 105 426 96 433 124C446 107 460 124 450 143" fill="#FF9078"/>
+      <path d="M372 148C395 128 435 125 459 146C480 166 483 190 479 219C476 252 463 277 436 284C408 292 379 282 362 261C347 241 342 212 348 184C352 167 361 157 372 148Z" fill="#FF9078"/>
+      <path d="M350 205C334 214 326 205 322 194L313 199C319 219 333 226 352 218" fill="#FF9078"/>
+      <path d="M477 208C494 215 489 229 473 237L466 230C478 224 480 220 474 216" fill="#FF9078"/>
+      <path d="M320 202L325 199M468 228L472 233" stroke-width="2.5"/>
+      <path d="M363 176L358 188M463 244L458 252" stroke="#FFF6E7" stroke-width="3"/>
+      <path d="M376 162L386 159M426 160L437 163" stroke-width="3"/>
+      <path d="M373 191C371 172 385 164 396 176C405 190 398 205 388 206C380 208 374 201 373 191Z" fill="#FFFDF8" stroke-width="2.7"/>
+      <path d="M414 189C413 170 427 169 436 178C447 191 440 204 430 207C420 207 415 200 414 189Z" fill="#FFFDF8" stroke-width="2.7"/>
+      <ellipse cx="382" cy="190" rx="5" ry="8" fill="#292B32" stroke="none"/>
+      <ellipse cx="424" cy="190" rx="5" ry="8" fill="#292B32" stroke="none"/>
+      <path d="M367 216L376 219M442 218L450 215" stroke="#D96652" stroke-width="3"/>
+      <path d="M393 219C402 231 418 231 426 218" stroke-width="3"/>
+      <path d="M413 253L420 242L430 252L422 263Z" fill="#C9B8FA" stroke-width="2.5"/>
+    </g>
+    <path d="M91 231L87 224M364 230L371 224" stroke-width="2"/>
+  </g>
+</svg>
+
+          <div class="cover-caption"><span>«Скоро» тоже собирается на прогулку.</span></div>
+        </div>
+      </section>
+      <section class="questions" id="questions" aria-labelledby="questions-title">
+        <div class="section-heading">
+          <h2 id="questions-title">Пять моментов одной прогулки</h2>
+          <p>Посмотри, о чём будем спрашивать.</p>
+        </div>
+        <div class="question-browser">
+          <div class="question-menu" role="group" aria-label="Вопросы темы">
+            <button class="question-choice" type="button" aria-pressed="true" aria-label="Вопрос 1: «Сейчас выйду»"><span class="question-number" aria-hidden="true">1</span><span class="choice-label">«Сейчас выйду»</span></button>
+<button class="question-choice" type="button" aria-pressed="false" aria-label="Вопрос 2: «Буду через пару минут»"><span class="question-number" aria-hidden="true">2</span><span class="choice-label">«Буду через пару минут»</span></button>
+<button class="question-choice" type="button" aria-pressed="false" aria-label="Вопрос 3: «Давай ненадолго»"><span class="question-number" aria-hidden="true">3</span><span class="choice-label">«Давай ненадолго»</span></button>
+<button class="question-choice" type="button" aria-pressed="false" aria-label="Вопрос 4: «На минутку»"><span class="question-number" aria-hidden="true">4</span><span class="choice-label">«На минутку»</span></button>
+<button class="question-choice" type="button" aria-pressed="false" aria-label="Вопрос 5: «Скоро вернёмся»"><span class="question-number" aria-hidden="true">5</span><span class="choice-label">«Скоро вернёмся»</span></button>
+          </div>
+          <article class="question-card" aria-labelledby="question-phrase">
+            <div class="question-position">
+              <span id="question-position" aria-live="polite">Вопрос 1 из 5</span>
+              <div class="position-dots" aria-hidden="true">
+                <span class="active"></span><span></span><span></span><span></span><span></span>
+              </div>
+            </div>
+            <h3 class="question-phrase" id="question-phrase" tabindex="-1">
+              «Сейчас выйду»
+            </h3>
+            <p class="question-context" id="question-context">Вы собираетесь на прогулку без спешки. Человек ещё дома и говорит: «Сейчас выйду».</p>
+            <p class="question-text" id="question-text">Через сколько минут после этих слов ты ожидаешь, что он выйдет из квартиры?</p>
+            <div class="answer-note">
+              <span class="answer-note-icon" aria-hidden="true">↔</span
+              ><span
+                >В раунде ты укажешь своё понимание фразы в минутах. Здесь можно только посмотреть
+                вопросы.</span
+              >
+            </div>
+            <div class="question-footer">
+              <button class="secondary" id="previous" type="button" disabled>← Назад</button
+              ><button class="secondary next" id="next" type="button">Следующий →</button>
+            </div>
+          </article>
+        </div>
+        <div class="round-note">
+          <strong>У каждого своё «скоро».</strong>В настоящем раунде ответы будут скрыты, пока оба
+          не закончат. Затем можно сравнить диапазоны и обсудить, что каждый имел в виду.
+        </div>
+      </section>
+      <p class="footer">Просмотр обложки и вопросов. Комната не создаётся, ответы не собираются.</p>
+    </main>
+    <script>
+      const theme = {"id":"walk","questionSetVersion":"walk-ru-v1","title":"Собираемся гулять","description":"Сейчас выйду, заглянем за кофе, скоро вернёмся… Одна прогулка — пять поводов узнать, какое время каждый имеет в виду.","shortDescription":"От выхода из дома до возвращения — пять фраз о времени.","questions":[{"id":"walk_leave_home","context":"Вы собираетесь на прогулку без спешки. Человек ещё дома и говорит: «Сейчас выйду».","text":"Через сколько минут после этих слов ты ожидаешь, что он выйдет из квартиры?","minMinutes":0,"maxMinutes":60,"step":1},{"id":"walk_arrive_at_park","context":"Вы встречаетесь у входа в парк. Человек уже в пути. Ты получаешь от него сообщение: «Буду через пару минут».","text":"Через сколько минут после получения сообщения ты ожидаешь его у входа в парк?","minMinutes":0,"maxMinutes":90,"step":1},{"id":"walk_duration","context":"Вы собираетесь пройтись и вернуться домой. Человек предлагает: «Давай ненадолго». Считаем всю прогулку, включая остановки.","text":"Сколько минут, по твоему пониманию, пройдёт от выхода из дома до возвращения?","minMinutes":0,"maxMinutes":240,"step":5},{"id":"walk_coffee_stop","context":"На прогулке человек предлагает зайти за кофе: «На минутку». Считаем всю остановку, от паузы в ходьбе до продолжения прогулки.","text":"Сколько минут, по твоему пониманию, продлится эта остановка?","minMinutes":0,"maxMinutes":60,"step":1},{"id":"walk_return_home","context":"Вы решили возвращаться домой. Человек говорит: «Скоро вернёмся».","text":"Через сколько минут после этих слов ты ожидаешь, что вы войдёте домой?","minMinutes":0,"maxMinutes":180,"step":1}]};
+      let current = 0;
+      const choices = [...document.querySelectorAll('.question-choice')];
+      const phrase = document.getElementById('question-phrase');
+      const previous = document.getElementById('previous');
+      const next = document.getElementById('next');
+      const extractPhrase = (question) =>
+        question.context.match(/«[^»]+»/g)?.at(-1) ?? question.text;
+      function showQuestion(index, moveFocus = false) {
+        current = index;
+        const question = theme.questions[index];
+        phrase.textContent = extractPhrase(question);
+        document.getElementById('question-context').textContent = question.context;
+        document.getElementById('question-text').textContent = question.text;
+        document.getElementById('question-position').textContent =
+          `Вопрос ${index + 1} из ${theme.questions.length}`;
+        choices.forEach((button, position) =>
+          button.setAttribute('aria-pressed', String(position === index)),
+        );
+        [...document.querySelectorAll('.position-dots span')].forEach((dot, position) =>
+          dot.classList.toggle('active', position === index),
+        );
+        previous.disabled = index === 0;
+        next.textContent = index === theme.questions.length - 1 ? 'Сначала ↺' : 'Следующий →';
+        if (moveFocus) phrase.focus({ preventScroll: true });
+      }
+      choices.forEach((button, index) =>
+        button.addEventListener('click', () => showQuestion(index)),
+      );
+      previous.addEventListener('click', () => showQuestion(Math.max(0, current - 1), true));
+      next.addEventListener('click', () =>
+        showQuestion((current + 1) % theme.questions.length, true),
+      );
+      document
+        .getElementById('preview-questions')
+        .addEventListener('click', () => phrase.focus({ preventScroll: true }));
+    </script>
+  </body>
+</html>
