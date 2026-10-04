@@ -6,7 +6,10 @@ import { after, before, describe, it } from 'node:test';
 import pg from 'pg';
 import {
   QUESTION_SET_VERSION,
+  QUESTIONS,
+  WALK_THEME,
   type Answer,
+  type RoomThemeId,
   type SessionState,
 } from '../../packages/shared/src/index';
 import { CleanupService } from '../../apps/api/src/infrastructure/database/cleanup.service';
@@ -38,6 +41,20 @@ const partnerAnswers: Answer[] = [
   { questionId: 'short_visit', minMinutes: 90, maxMinutes: 120 },
   { questionId: 'get_ready_quickly', minMinutes: 10, maxMinutes: 20 },
   { questionId: 'free_in_a_bit', minMinutes: 0, maxMinutes: 0 },
+];
+const walkOwnerAnswers: Answer[] = [
+  { questionId: 'walk_leave_home', minMinutes: 0, maxMinutes: 0 },
+  { questionId: 'walk_arrive_at_park', minMinutes: 3, maxMinutes: 7 },
+  { questionId: 'walk_duration', minMinutes: 30, maxMinutes: 60 },
+  { questionId: 'walk_coffee_stop', minMinutes: 1, maxMinutes: 1 },
+  { questionId: 'walk_return_home', minMinutes: 179, maxMinutes: 180 },
+];
+const walkPartnerAnswers: Answer[] = [
+  { questionId: 'walk_leave_home', minMinutes: 0, maxMinutes: 0 },
+  { questionId: 'walk_arrive_at_park', minMinutes: 7, maxMinutes: 9 },
+  { questionId: 'walk_duration', minMinutes: 90, maxMinutes: 120 },
+  { questionId: 'walk_coffee_stop', minMinutes: 0, maxMinutes: 2 },
+  { questionId: 'walk_return_home', minMinutes: 0, maxMinutes: 0 },
 ];
 
 class BrowserClient {
@@ -89,9 +106,13 @@ class BrowserClient {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  submit(sessionId: string, answers: Answer[] = ownerAnswers): Promise<Reply<SessionState>> {
+  submit(
+    sessionId: string,
+    answers: Answer[] = ownerAnswers,
+    questionSetVersion = QUESTION_SET_VERSION,
+  ): Promise<Reply<SessionState>> {
     return this.request('POST', `/api/sessions/${sessionId}/submit`, {
-      questionSetVersion: QUESTION_SET_VERSION,
+      questionSetVersion,
       answers,
     });
   }
@@ -107,9 +128,10 @@ async function guest(): Promise<BrowserClient> {
 
 async function room(
   existingOwner?: BrowserClient,
+  themeId?: RoomThemeId,
 ): Promise<{ owner: BrowserClient; sessionId: string; token: string }> {
   const owner = existingOwner ?? (await guest());
-  const response = await owner.request('POST', '/api/sessions');
+  const response = await owner.request('POST', '/api/sessions', themeId ? { themeId } : undefined);
   assert.equal(response.status, 201, response.raw);
   assert.equal(typeof response.body.sessionId, 'string');
   createdRooms.push(response.body.sessionId);
@@ -646,6 +668,281 @@ describe(
         await expired.owner.request('GET', `/api/invitations/${expired.token}`),
         404,
         'INVITATION_UNAVAILABLE',
+      );
+    });
+  },
+);
+
+describe(
+  'rooms pinned to everyday or walking questions',
+  { concurrency: false, timeout: 120_000 },
+  () => {
+    it('pins each selected set in PostgreSQL and preserves a room stored before theme selection', async () => {
+      const owner = await guest();
+      const legacyId = randomUUID();
+      createdRooms.push(legacyId);
+      await pool.query(
+        "INSERT INTO sessions (id, question_set_version, invite_token, created_at, expires_at) VALUES ($1, $2, $3, now() - interval '1 hour', now() + interval '71 hours')",
+        [legacyId, 'time-ru-v1', randomBytes(32).toString('base64url')],
+      );
+      await pool.query(
+        'INSERT INTO participants (id, session_id, guest_id, slot) SELECT $1, $2, id, 1 FROM guests WHERE token_hash = $3',
+        [randomUUID(), legacyId, owner.tokenHash()],
+      );
+      const original = await owner.request('GET', `/api/sessions/${legacyId}`);
+      assert.equal(original.status, 200);
+      assert.equal(original.body.questionSetVersion, 'time-ru-v1');
+      assert.deepEqual(original.body.questions, QUESTIONS);
+
+      for (const [body, version, questions] of [
+        [undefined, QUESTION_SET_VERSION, QUESTIONS],
+        [{}, QUESTION_SET_VERSION, QUESTIONS],
+        [{ themeId: 'everyday' }, QUESTION_SET_VERSION, QUESTIONS],
+        [{ themeId: 'walk' }, WALK_THEME.questionSetVersion, WALK_THEME.questions],
+      ] as const) {
+        const created = await owner.request('POST', '/api/sessions', body);
+        assert.equal(created.status, 201);
+        const sessionId = created.body.sessionId;
+        createdRooms.push(sessionId);
+        assert.equal(created.body.questionSetVersion, version);
+        const stored = await pool.query('SELECT question_set_version FROM sessions WHERE id = $1', [
+          sessionId,
+        ]);
+        assert.deepEqual(stored.rows, [{ question_set_version: version }]);
+        const state = await owner.request('GET', `/api/sessions/${sessionId}`);
+        assert.equal(state.body.questionSetVersion, version);
+        assert.deepEqual(state.body.questions, questions);
+        assert.equal(state.body.self.answers, null);
+        const token = new URL(created.body.inviteUrl, origin).pathname.split('/').pop()!;
+        const invitation = await new BrowserClient().request('GET', `/api/invitations/${token}`);
+        assert.equal(invitation.body.questionSetVersion, version);
+        assert.equal(invitation.body.questions, undefined);
+        assert.equal(invitation.body.answers, undefined);
+      }
+      const legacyAfter = await owner.request('GET', `/api/sessions/${legacyId}`);
+      assert.deepEqual(legacyAfter.body, original.body);
+      assert.equal((await owner.submit(legacyId)).status, 200);
+      assert.deepEqual(
+        (await owner.request('GET', `/api/sessions/${legacyId}`)).body.self.answers,
+        ownerAnswers,
+      );
+    });
+
+    it('rejects invalid create selectors without adding a room or participation for the guest', async () => {
+      const owner = await guest();
+      const count = async () => {
+        const result = await pool.query(
+          'SELECT s.id FROM sessions s JOIN participants p ON p.session_id = s.id JOIN guests g ON g.id = p.guest_id WHERE g.token_hash = $1 AND p.slot = 1 ORDER BY s.id',
+          [owner.tokenHash()],
+        );
+        return result.rows;
+      };
+      const before = await count();
+      for (const body of [
+        { themeId: 'unknown' },
+        { themeId: '' },
+        { themeId: null },
+        { themeId: 1 },
+        { themeId: false },
+        { themeId: [] },
+        { themeId: {} },
+        { themeId: '__proto__' },
+        { themeId: 'constructor' },
+        { themeId: 'toString' },
+        { questionSetVersion: 'walk-ru-v1' },
+        { themeId: 'walk', questionSetVersion: 'walk-ru-v1' },
+        { themeId: 'walk', participantId: randomUUID() },
+        null,
+        [],
+        'walk',
+        42,
+        false,
+      ]) {
+        const reply = await owner.request('POST', '/api/sessions', body);
+        const returned = objectBody(reply);
+        if (typeof returned.sessionId === 'string') createdRooms.push(returned.sessionId);
+        errorIs(reply, 400, 'VALIDATION_ERROR');
+        assert.deepEqual(await count(), before, 'Rejected selectors must not create room rows.');
+      }
+    });
+
+    it('rejects cross-theme, incomplete, duplicate and invalid walking ranges without writing answers', async () => {
+      const walking = await room(undefined, 'walk');
+      const everyday = await room(walking.owner);
+      const body = (): SubmissionInput => ({
+        questionSetVersion: WALK_THEME.questionSetVersion,
+        answers: walkOwnerAnswers.map((answer) => ({ ...answer })),
+      });
+      const invalid: SubmissionInput[] = [
+        {
+          questionSetVersion: QUESTION_SET_VERSION,
+          answers: ownerAnswers.map((answer) => ({ ...answer })),
+        },
+        {
+          questionSetVersion: WALK_THEME.questionSetVersion,
+          answers: ownerAnswers.map((answer) => ({ ...answer })),
+        },
+      ];
+      for (const mutate of [
+        (value: SubmissionInput) => {
+          value.questionSetVersion = QUESTION_SET_VERSION;
+        },
+        (value: SubmissionInput) => {
+          value.answers.pop();
+        },
+        (value: SubmissionInput) => {
+          value.answers[4] = value.answers[0];
+        },
+        (value: SubmissionInput) => {
+          value.answers[0].maxMinutes = 61;
+        },
+        (value: SubmissionInput) => {
+          value.answers[2].minMinutes = 31;
+        },
+        (value: SubmissionInput) => {
+          value.answers[2].maxMinutes = 61;
+        },
+        (value: SubmissionInput) => {
+          value.answers[4].maxMinutes = 181;
+        },
+      ]) {
+        const value = body();
+        mutate(value);
+        invalid.push(value);
+      }
+      for (const value of invalid)
+        errorIs(
+          await walking.owner.request('POST', `/api/sessions/${walking.sessionId}/submit`, value),
+          400,
+          'VALIDATION_ERROR',
+        );
+      for (const value of [body(), { ...body(), questionSetVersion: QUESTION_SET_VERSION }])
+        errorIs(
+          await everyday.owner.request('POST', `/api/sessions/${everyday.sessionId}/submit`, value),
+          400,
+          'VALIDATION_ERROR',
+        );
+      for (const selected of [walking, everyday]) {
+        const state = await selected.owner.request('GET', `/api/sessions/${selected.sessionId}`);
+        assert.equal(state.body.self.answers, null);
+        assert.equal(state.body.self.status, 'answering');
+        const stored = await pool.query(
+          'SELECT answers, submitted_at FROM participants WHERE session_id = $1',
+          [selected.sessionId],
+        );
+        assert.deepEqual(stored.rows, [{ answers: null, submitted_at: null }]);
+      }
+    });
+
+    it('uses the same walking questions for both guests, keeps waiting private and preserves immutable results', async () => {
+      const { owner, sessionId, token } = await room(undefined, 'walk');
+      const submitted = await owner.submit(
+        sessionId,
+        [...walkOwnerAnswers].reverse(),
+        WALK_THEME.questionSetVersion,
+      );
+      assert.equal(submitted.status, 200);
+      assert.equal(submitted.body.questionSetVersion, WALK_THEME.questionSetVersion);
+      assert.deepEqual(submitted.body.questions, WALK_THEME.questions);
+      assert.deepEqual(submitted.body.self.answers, walkOwnerAnswers);
+      assert.equal(submitted.body.partnerStatus, 'not_joined');
+      errorIs(
+        await owner.request('GET', `/api/sessions/${sessionId}/results`),
+        409,
+        'RESULTS_NOT_READY',
+      );
+      const partner = await guest();
+      assert.equal((await partner.request('POST', `/api/invitations/${token}/join`)).status, 200);
+      const partnerState = await partner.request('GET', `/api/sessions/${sessionId}`);
+      assert.equal(partnerState.body.questionSetVersion, WALK_THEME.questionSetVersion);
+      assert.deepEqual(partnerState.body.questions, submitted.body.questions);
+      assert.equal(partnerState.body.self.answers, null);
+      assert.equal(partnerState.body.partnerStatus, 'submitted');
+      for (const answer of walkOwnerAnswers)
+        assert.equal(containsAnswer(partnerState.body, answer), false);
+      const premature = await partner.request('GET', `/api/sessions/${sessionId}/results`);
+      errorIs(premature, 409, 'RESULTS_NOT_READY');
+      for (const answer of walkOwnerAnswers)
+        assert.equal(containsAnswer(premature.body, answer), false);
+
+      const beforeRetry = await pool.query(
+        'SELECT answers, submitted_at FROM participants WHERE session_id = $1 AND slot = 1',
+        [sessionId],
+      );
+      assert.equal(
+        (await owner.submit(sessionId, walkOwnerAnswers, WALK_THEME.questionSetVersion)).status,
+        200,
+      );
+      errorIs(
+        await owner.submit(sessionId, walkPartnerAnswers, WALK_THEME.questionSetVersion),
+        409,
+        'ANSWERS_LOCKED',
+      );
+      const afterRetry = await pool.query(
+        'SELECT answers, submitted_at FROM participants WHERE session_id = $1 AND slot = 1',
+        [sessionId],
+      );
+      assert.deepEqual(afterRetry.rows, beforeRetry.rows);
+      assert.equal(
+        (await partner.submit(sessionId, walkPartnerAnswers, WALK_THEME.questionSetVersion)).status,
+        200,
+      );
+      const ownerResult = await owner.request('GET', `/api/sessions/${sessionId}/results`);
+      const partnerResult = await partner.request('GET', `/api/sessions/${sessionId}/results`);
+      assert.equal(ownerResult.status, 200);
+      assert.equal(partnerResult.status, 200);
+      assert.equal(ownerResult.body.questionSetVersion, WALK_THEME.questionSetVersion);
+      assert.deepEqual(ownerResult.body.questions, WALK_THEME.questions);
+      assert.deepEqual(partnerResult.body.questions, WALK_THEME.questions);
+      assert.deepEqual(
+        ownerResult.body.comparisons.map((comparison) => comparison.questionId),
+        walkOwnerAnswers.map((answer) => answer.questionId),
+      );
+      assert.deepEqual(
+        ownerResult.body.comparisons.map((comparison) => comparison.relation),
+        ['identical', 'overlap', 'disjoint', 'overlap', 'disjoint'],
+      );
+      assert.deepEqual(ownerResult.body.comparisons[1].intersection, {
+        minMinutes: 7,
+        maxMinutes: 7,
+      });
+      for (let index = 0; index < walkOwnerAnswers.length; index++) {
+        assert.deepEqual(
+          ownerResult.body.comparisons[index].yourRange,
+          partnerResult.body.comparisons[index].partnerRange,
+        );
+        assert.deepEqual(
+          ownerResult.body.comparisons[index].partnerRange,
+          partnerResult.body.comparisons[index].yourRange,
+        );
+      }
+      assert.equal(
+        (
+          await owner.submit(
+            sessionId,
+            [...walkOwnerAnswers].reverse(),
+            WALK_THEME.questionSetVersion,
+          )
+        ).status,
+        200,
+      );
+      assert.deepEqual(
+        (await owner.request('GET', `/api/sessions/${sessionId}/results`)).body,
+        ownerResult.body,
+      );
+      assert.equal(
+        (
+          await partner.submit(
+            sessionId,
+            [...walkPartnerAnswers].reverse(),
+            WALK_THEME.questionSetVersion,
+          )
+        ).status,
+        200,
+      );
+      assert.deepEqual(
+        (await partner.request('GET', `/api/sessions/${sessionId}/results`)).body,
+        partnerResult.body,
       );
     });
   },

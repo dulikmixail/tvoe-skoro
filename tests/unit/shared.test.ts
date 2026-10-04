@@ -2,9 +2,15 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   QUESTIONS,
+  QUESTION_SETS,
   QUESTION_SET_VERSION,
+  DEFAULT_ROOM_THEME_ID,
+  ROOM_THEMES,
+  WALK_THEME,
   ValidationError,
   compareRanges,
+  roomThemeForVersion,
+  validateCreateSession,
   validateSubmission,
 } from '../../packages/shared/src/index';
 import type { SubmissionInput } from '../support/submission-input';
@@ -21,9 +27,9 @@ function validBody(): SubmissionInput {
   return { questionSetVersion: QUESTION_SET_VERSION, answers: structuredClone(answers) };
 }
 
-function rejects(body: unknown): void {
+function rejects(body: unknown, version = QUESTION_SET_VERSION): void {
   assert.throws(
-    () => validateSubmission(body),
+    () => validateSubmission(body, version),
     (error: unknown) => {
       assert.ok(error instanceof ValidationError);
       assert.equal(typeof error.fieldErrors, 'object');
@@ -181,6 +187,236 @@ describe('fixed question set and complete submission validation', () => {
 
   it('uses the room question-set version when it is provided', () => {
     assert.throws(() => validateSubmission(validBody(), 'unknown-version'), ValidationError);
+  });
+});
+
+describe('room theme selection and version registry', () => {
+  it('keeps the original question set as the default and registers walking separately', () => {
+    assert.equal(DEFAULT_ROOM_THEME_ID, 'everyday');
+    assert.equal(QUESTION_SET_VERSION, 'time-ru-v1');
+    assert.deepEqual(
+      ROOM_THEMES.map((theme) => theme.id),
+      ['everyday', 'walk'],
+    );
+    assert.deepEqual(Object.keys(QUESTION_SETS).sort(), ['time-ru-v1', 'walk-ru-v1']);
+    assert.equal(QUESTION_SETS[QUESTION_SET_VERSION], QUESTIONS);
+    assert.equal(QUESTION_SETS[WALK_THEME.questionSetVersion], WALK_THEME.questions);
+    assert.equal(roomThemeForVersion(QUESTION_SET_VERSION), ROOM_THEMES[0]);
+    assert.equal(roomThemeForVersion(WALK_THEME.questionSetVersion), WALK_THEME);
+  });
+
+  it('defaults an absent or empty create request and accepts only explicit known theme IDs', () => {
+    for (const body of [undefined, {}, { themeId: 'everyday' }]) {
+      const theme = validateCreateSession(body);
+      assert.equal(theme.id, DEFAULT_ROOM_THEME_ID);
+      assert.equal(theme.questionSetVersion, QUESTION_SET_VERSION);
+      assert.equal(theme.questions, QUESTIONS);
+    }
+    assert.equal(validateCreateSession({ themeId: 'walk' }), WALK_THEME);
+  });
+
+  for (const [name, body] of [
+    ['unknown theme', { themeId: 'unknown' }],
+    ['empty theme', { themeId: '' }],
+    ['null theme', { themeId: null }],
+    ['number theme', { themeId: 1 }],
+    ['boolean theme', { themeId: false }],
+    ['array theme', { themeId: ['walk'] }],
+    ['object theme', { themeId: { id: 'walk' } }],
+    ['undefined theme', { themeId: undefined }],
+    ['extra field', { themeId: 'walk', participantId: 'spoofed' }],
+    ['version selection', { questionSetVersion: 'walk-ru-v1' }],
+    ['theme and version selection', { themeId: 'walk', questionSetVersion: 'walk-ru-v1' }],
+    ['null request', null],
+    ['array request', []],
+    ['string request', 'walk'],
+    ['number request', 42],
+    ['boolean request', false],
+    ['prototype key', { themeId: '__proto__' }],
+    ['constructor key', { themeId: 'constructor' }],
+    ['object method key', { themeId: 'toString' }],
+  ] as const) {
+    it(`rejects ${name} on create`, () => {
+      assert.throws(() => validateCreateSession(body), ValidationError);
+    });
+  }
+
+  it('does not resolve unknown or inherited object keys as question versions', () => {
+    for (const version of ['unknown-version', '__proto__', 'constructor', 'toString']) {
+      assert.equal(roomThemeForVersion(version), undefined);
+      rejects(validBody(), version);
+    }
+  });
+});
+
+describe('walking question set and complete submission validation', () => {
+  const walkAnswers = [
+    { questionId: 'walk_leave_home', minMinutes: 0, maxMinutes: 10 },
+    { questionId: 'walk_arrive_at_park', minMinutes: 3, maxMinutes: 7 },
+    { questionId: 'walk_duration', minMinutes: 30, maxMinutes: 60 },
+    { questionId: 'walk_coffee_stop', minMinutes: 1, maxMinutes: 1 },
+    { questionId: 'walk_return_home', minMinutes: 131, maxMinutes: 132 },
+  ];
+  const walkBody = (): SubmissionInput => ({
+    questionSetVersion: WALK_THEME.questionSetVersion,
+    answers: structuredClone(walkAnswers),
+  });
+
+  it('preserves all five walking questions in canonical order with their separate limits', () => {
+    assert.equal(WALK_THEME.questionSetVersion, 'walk-ru-v1');
+    assert.deepEqual(
+      WALK_THEME.questions.map((question) => question.id),
+      walkAnswers.map((answer) => answer.questionId),
+    );
+    assert.deepEqual(
+      WALK_THEME.questions.map(({ minMinutes, maxMinutes, step }) => ({
+        minMinutes,
+        maxMinutes,
+        step,
+      })),
+      [
+        { minMinutes: 0, maxMinutes: 60, step: 1 },
+        { minMinutes: 0, maxMinutes: 90, step: 1 },
+        { minMinutes: 0, maxMinutes: 240, step: 5 },
+        { minMinutes: 0, maxMinutes: 60, step: 1 },
+        { minMinutes: 0, maxMinutes: 180, step: 1 },
+      ],
+    );
+    assert.deepEqual(validateSubmission(walkBody(), WALK_THEME.questionSetVersion), walkAnswers);
+    const shuffled = walkBody();
+    shuffled.answers.reverse();
+    assert.deepEqual(validateSubmission(shuffled, WALK_THEME.questionSetVersion), walkAnswers);
+  });
+
+  it('accepts zero, all upper boundaries, and exact answers for every walking question', () => {
+    for (const mode of ['full-range', 'exact-zero', 'exact-maximum'] as const) {
+      const body = {
+        questionSetVersion: WALK_THEME.questionSetVersion,
+        answers: WALK_THEME.questions.map((question) => ({
+          questionId: question.id,
+          minMinutes: mode === 'exact-maximum' ? question.maxMinutes : 0,
+          maxMinutes: mode === 'exact-zero' ? 0 : question.maxMinutes,
+        })),
+      };
+      assert.deepEqual(validateSubmission(body, WALK_THEME.questionSetVersion), body.answers);
+    }
+  });
+
+  it('accepts one-minute return-home answers above the original everyday limit', () => {
+    const body = walkBody();
+    body.answers[4].minMinutes = 179;
+    body.answers[4].maxMinutes = 180;
+    assert.deepEqual(validateSubmission(body, WALK_THEME.questionSetVersion), body.answers);
+  });
+
+  for (const [name, mutate] of [
+    ['missing answer', (body: SubmissionInput) => body.answers.pop()],
+    [
+      'duplicate question',
+      (body: SubmissionInput) => {
+        body.answers[4] = body.answers[0];
+      },
+    ],
+    [
+      'foreign everyday ID',
+      (body: SubmissionInput) => {
+        body.answers[0].questionId = 'call_soon';
+      },
+    ],
+    [
+      'unknown question',
+      (body: SubmissionInput) => {
+        body.answers[0].questionId = 'walk_unknown';
+      },
+    ],
+    [
+      'negative minutes',
+      (body: SubmissionInput) => {
+        body.answers[0].minMinutes = -1;
+      },
+    ],
+    [
+      'leave-home overflow',
+      (body: SubmissionInput) => {
+        body.answers[0].maxMinutes = 61;
+      },
+    ],
+    [
+      'arrival overflow',
+      (body: SubmissionInput) => {
+        body.answers[1].maxMinutes = 91;
+      },
+    ],
+    [
+      'duration overflow',
+      (body: SubmissionInput) => {
+        body.answers[2].maxMinutes = 245;
+      },
+    ],
+    [
+      'coffee-stop overflow',
+      (body: SubmissionInput) => {
+        body.answers[3].maxMinutes = 61;
+      },
+    ],
+    [
+      'return-home overflow',
+      (body: SubmissionInput) => {
+        body.answers[4].maxMinutes = 181;
+      },
+    ],
+    [
+      'duration minimum step',
+      (body: SubmissionInput) => {
+        body.answers[2].minMinutes = 31;
+      },
+    ],
+    [
+      'duration maximum step',
+      (body: SubmissionInput) => {
+        body.answers[2].maxMinutes = 61;
+      },
+    ],
+    [
+      'reversed interval',
+      (body: SubmissionInput) => {
+        body.answers[0].minMinutes = 11;
+      },
+    ],
+    [
+      'fractional minutes',
+      (body: SubmissionInput) => {
+        body.answers[4].minMinutes = 131.5;
+      },
+    ],
+    [
+      'numeric string',
+      (body: SubmissionInput) => {
+        body.answers[4].minMinutes = '131';
+      },
+    ],
+    [
+      'wrong body version',
+      (body: SubmissionInput) => {
+        body.questionSetVersion = QUESTION_SET_VERSION;
+      },
+    ],
+  ] as const) {
+    it(`rejects ${name} for a walking room`, () => {
+      const body = walkBody();
+      mutate(body);
+      rejects(body, WALK_THEME.questionSetVersion);
+    });
+  }
+
+  it('rejects swapping either registered set into a room pinned to the other version', () => {
+    rejects(walkBody(), QUESTION_SET_VERSION);
+    rejects(validBody(), WALK_THEME.questionSetVersion);
+    rejects({ ...walkBody(), questionSetVersion: QUESTION_SET_VERSION }, QUESTION_SET_VERSION);
+    rejects(
+      { ...validBody(), questionSetVersion: WALK_THEME.questionSetVersion },
+      WALK_THEME.questionSetVersion,
+    );
   });
 });
 

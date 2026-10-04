@@ -12,6 +12,11 @@ export function phrase(questionId: string): string {
     short_visit: '«Зайдём ненадолго»',
     get_ready_quickly: '«Быстро соберусь»',
     free_in_a_bit: '«Через несколько минут»',
+    walk_leave_home: '«Сейчас выйду»',
+    walk_arrive_at_park: '«Буду через пару минут»',
+    walk_duration: '«Давай ненадолго»',
+    walk_coffee_stop: '«На минутку»',
+    walk_return_home: '«Скоро вернёмся»',
   };
-  return phrases[questionId] ?? 'Ваш ответ';
+  return Object.hasOwn(phrases, questionId) ? phrases[questionId] : 'Ваш ответ';
 }

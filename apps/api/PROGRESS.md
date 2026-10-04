@@ -1,8 +1,19 @@
 # Backend: точка продолжения
 
-Обновлено 2 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
+Обновлено 4 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
+
+## Подключение темы прогулки — готово 4 октября
+
+Подготовка зафиксирована в `6315d69`; часть 2 по отдельной команде пользователя включена в коммит `Connect walking theme to versioned rooms`. Часть 3 выбора темы в UI ещё не начата; ниже — история прежних этапов.
+
+- Shared задаёт `RoomThemeId`, `RoomTheme`, `ROOM_THEMES`, `CreateSessionRequest`, `CreatedSession` и строгий `validateCreateSession`. Без тела/`{}`/`everyday` сохраняется `time-ru-v1`; `walk` закрепляет `walk-ru-v1`. Недопустимые тела/поля/IDs возвращают 400 до транзакции/продления гостя, без новых строк. Неизвестная тема не подменяется базовой.
+- Controller передаёт body сервису; create записывает выбранную версию и возвращает её клиенту. Схема/миграции не менялись. `QUESTION_SETS` содержит обе версии; lookup/submit принимают собственные ключи, включая защиту от prototype keys. Прежние `QUESTIONS`/`QUESTION_SET_VERSION` и опубликованные тексты сохранены.
+- Invite/status/submit/results и сохранение личных ответов используют закреплённую версию. Отдельное согласие на каждый раунд, snapshot только своих ответов; архив обеих тем доступен после очистки исходных комнат и с другого устройства. TTL/приватность/immutable submission без изменений.
+- Root: `check` прошёл (lint/format/strict TS/API + web build, unit **96/96**), integration **36/36** (14,4 с), затем isolated E2E **7/7** (1,6 мин). Seeded старая комната, обе темы/невалидный create/чужие IDs/пределы/шаг/два участника/архив после cleanup проверены. Только `soon_test`, последовательные runners остановлены; 3001/3002 свободны. Внешние письма/основная БД не использовались.
+- Контракт: `docs/themes/API.md`; новые темы в UI — следующий этап. Неизвестная сохранённая версия не получает подставных вопросов. Препятствий нет; реальные устройства/публичный HTTPS не проверены, ops в этом этапе не повторялись.
 
 ## Готово
+
 - NestJS по функциям: `features/guest`, `auth`, `rooms`, `accounts`, `health`; собственные контроллеры/сервисы/модули и типы. Корневой `AppModule` собирает модули. `app.ts` сохраняет `createApp({config?:Partial<Config>})` для тестов и только настраивает/инициализирует приложение.
 - `infrastructure/config` — проверенный конфиг и единый DI token `APP_CONFIG`; `database` — pool/транзакции/очистка; `email` — SMTP. Сервисы создаёт Nest, ручные фабрики удалены; явные `@Inject` работают и в compiled Node, и под tsx без decorator metadata.
 - `common/http` — единый exception filter через `APP_FILTER`, лимиты, middleware Origin/security, JSON16КБ, статика, чтение непротиворечивой cookie и IP с явно доверенным proxy. Все API пути, статусы/ошибки/русские тексты сохранены.
@@ -12,11 +23,13 @@
 - Новый `tests/unit/api-lifecycle.test.ts`: реальный Nest DI под tsx и независимые конфиги/pools; readiness и безопасная503; ожидание очистки при shutdown. Эти проверки не подключаются к БД, не слушают порт и не отправляют письма. Пути импортов старых backend tests обновлены.
 
 ## Фактически проверено после рефакторинга
+
 - `npm run build:api` прошёл; unit49/49 (прежние46 +3 lifecycle) прошли; `git diff --check` прошёл.
 - Root после объединения: ESLint/Prettier/строгий TS тестов, полный API+web build, unit54/54, integration32/32(14,1с), E2E6/6(1,3мин) с Mailpit прошли. Проверки последовательно и исключительно в `soon_test`; QA3001/3002 после завершения свободны.
 - Angular22.2.1/npmci/audit0; CI подготовлен. Backup/restore и proxy-логи проверены локально. Production Docker buildlinux/amd64/runtime smoke прошли: миграции/готовность/nonroot/read_only/static/Origin/hostcookie и503 при недоступности собственнойisolatedsoon_test; fixturesудалены. Итог в root PROGRESS.md.
 
 ## Ограничения и продолжение
+
 - Основная БД `soon` на55432/контейнер`tvoe-skoro-db-1` не менялась;5432 чужой. Никаких внешних писем. Mailpit локально SMTP11025/UI18025; `.env`/секреты не читать в журнал.
 - In-memory IP/guest лимиты рассчитаны на один backend, сбрасываются при рестарте; SMTP email limits долговечны в PostgreSQL. DB max10; без ORM/лишнего repository слоя.
 - Публичный HTTPS, внешний SMTP, реальные Android/Samsung Internet/iOS и пилот ещё не проверены. Локальные backup/restore и deployment-инструкция готовы; scheduler/внешнее шифрованное хранилище не подключены.

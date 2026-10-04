@@ -6,8 +6,13 @@ import type { Config } from '../../infrastructure/config/config';
 import { APP_CONFIG } from '../../infrastructure/config/config.module';
 import { Database } from '../../infrastructure/database/database';
 import { GuestService } from '../guest/guest.service';
-import { CURRENT_QUESTION_SET, questionsFor } from './questions';
-import { compareRanges, validateSubmission } from '../../../../../packages/shared/src/index';
+import { questionsFor } from './questions';
+import {
+  compareRanges,
+  validateCreateSession,
+  validateSubmission,
+} from '../../../../../packages/shared/src/index';
+import type { CreatedSession } from '../../../../../packages/shared/src/index';
 import type { GuestRow } from '../guest/guest.types';
 import type { ParticipantRow, RoomIdentity, SessionRow } from './rooms.types';
 
@@ -32,14 +37,18 @@ export class RoomsService {
   private inviteUrl(session: SessionRow): string {
     return `${this.config.appOrigin}/join/${session.invite_token}`;
   }
-  async create(guest: GuestRow) {
+  async create(
+    guest: GuestRow,
+    body?: unknown,
+  ): Promise<{ body: CreatedSession; guestExpiresAt: Date }> {
+    const theme = validateCreateSession(body);
     return this.database.transaction(async (client) => {
       const guestExpiresAt = await this.guests.renew(client, guest);
       const result = await client.query<SessionRow>(
         "INSERT INTO sessions (id, question_set_version, invite_token, expires_at) VALUES ($1, $2, $3, now() + ($4::double precision * interval '1 hour')) RETURNING *",
         [
           randomUUID(),
-          CURRENT_QUESTION_SET,
+          theme.questionSetVersion,
           randomBytes(32).toString('base64url'),
           this.config.roomLifetimeHours,
         ],
@@ -54,6 +63,7 @@ export class RoomsService {
           sessionId: session.id,
           inviteUrl: this.inviteUrl(session),
           expiresAt: session.expires_at.toISOString(),
+          questionSetVersion: session.question_set_version,
         },
         guestExpiresAt,
       };

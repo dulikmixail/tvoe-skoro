@@ -33,7 +33,11 @@ export class RoomsController {
     return { guest, accountId: account?.account_id ?? null };
   }
   @Post('sessions')
-  async create(@Req() request: Request, @Res({ passthrough: true }) response: Response) {
+  async create(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Body() body: unknown,
+  ) {
     const guest = await this.guests.required(request);
     this.limiter.consume(
       `create:ip:${requestIp(request)}`,
@@ -47,7 +51,7 @@ export class RoomsController {
       3_600_000,
       response,
     );
-    const result = await this.rooms.create(guest);
+    const result = await this.rooms.create(guest, body);
     this.guests.renewCookie(request, response, result.guestExpiresAt);
     return result.body;
   }

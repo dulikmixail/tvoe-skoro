@@ -1,7 +1,15 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
-import type { Answer, Invitation, SessionResults, SessionState } from '@soon/shared';
+import type {
+  Answer,
+  CreatedSession,
+  CreateSessionRequest,
+  Invitation,
+  RoomThemeId,
+  SessionResults,
+  SessionState,
+} from '@soon/shared';
 
 @Injectable({ providedIn: 'root' })
 export class RoomApiService {
@@ -18,12 +26,11 @@ export class RoomApiService {
     }
     return this.bootstrap;
   }
-  async create(): Promise<{ sessionId: string; inviteUrl: string; expiresAt: string }> {
+  async create(themeId?: RoomThemeId): Promise<CreatedSession> {
     await this.ensureGuest();
+    const body: CreateSessionRequest = themeId === undefined ? {} : { themeId };
     return firstValueFrom(
-      this.http
-        .post<{ sessionId: string; inviteUrl: string; expiresAt: string }>('/api/sessions', {})
-        .pipe(timeout(15000)),
+      this.http.post<CreatedSession>('/api/sessions', body).pipe(timeout(15000)),
     );
   }
   invitation(token: string): Promise<Invitation> {

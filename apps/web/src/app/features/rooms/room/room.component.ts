@@ -15,6 +15,7 @@ import {
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import type { Comparison, MinuteRange, Question } from '@soon/shared';
+import { roomThemeForVersion } from '@soon/shared';
 import type { DraftValue } from '../../../core/browser-storage/guest-storage.types';
 import { BrowserStorageService } from '../../../core/browser-storage/browser-storage.service';
 import { AccountService } from '../../../core/account/account.service';
@@ -153,6 +154,11 @@ export class RoomComponent implements OnInit {
       !expiresAt
     )
       return;
+    const theme = roomThemeForVersion(results.questionSetVersion);
+    if (!theme) {
+      this.newRoundError.set('Для этой версии вопросов новый раунд пока недоступен.');
+      return;
+    }
     const identityVersion = this.accounts.identityVersion();
     const current = (): boolean =>
       !this.destroyRef.destroyed &&
@@ -162,7 +168,7 @@ export class RoomComponent implements OnInit {
     this.newRoundBusy.set(true);
     this.newRoundError.set('');
     try {
-      const result = await this.api.create();
+      const result = await this.api.create(theme.id);
       if (!current()) return;
       this.storage.remember(result.sessionId, result.expiresAt);
       await this.router.navigate(['/s', result.sessionId]);

@@ -1,5 +1,6 @@
 import type {
   AccountState,
+  CreatedSession,
   EmailChallenge,
   Invitation,
   PersonalAnswers,
@@ -20,7 +21,7 @@ export type EndpointBody<Path extends string> = Path extends '/api/auth/request-
       : Path extends `/api/account/answers/${string}`
         ? PersonalAnswers
         : Path extends '/api/sessions'
-          ? { sessionId: string; inviteUrl: string; expiresAt: string }
+          ? CreatedSession
           : Path extends `/api/sessions/${string}/personal-answers`
             ? PersonalAnswersState
             : Path extends `/api/sessions/${string}/results`

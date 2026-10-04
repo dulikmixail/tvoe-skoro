@@ -8,7 +8,9 @@ import pg from 'pg';
 import {
   QUESTIONS,
   QUESTION_SET_VERSION,
+  WALK_THEME,
   type Answer,
+  type RoomThemeId,
   type SessionState,
   type PersonalAnswersState,
   type AccountState,
@@ -44,6 +46,20 @@ const partnerAnswers: Answer[] = ownerAnswers.map((answer) => ({
   minMinutes: answer.minMinutes + 10,
   maxMinutes: answer.maxMinutes + 10,
 }));
+const walkOwnerAnswers: Answer[] = [
+  { questionId: 'walk_leave_home', minMinutes: 0, maxMinutes: 0 },
+  { questionId: 'walk_arrive_at_park', minMinutes: 2, maxMinutes: 7 },
+  { questionId: 'walk_duration', minMinutes: 30, maxMinutes: 60 },
+  { questionId: 'walk_coffee_stop', minMinutes: 1, maxMinutes: 1 },
+  { questionId: 'walk_return_home', minMinutes: 179, maxMinutes: 180 },
+];
+const walkPartnerAnswers: Answer[] = [
+  { questionId: 'walk_leave_home', minMinutes: 10, maxMinutes: 15 },
+  { questionId: 'walk_arrive_at_park', minMinutes: 8, maxMinutes: 10 },
+  { questionId: 'walk_duration', minMinutes: 90, maxMinutes: 120 },
+  { questionId: 'walk_coffee_stop', minMinutes: 5, maxMinutes: 10 },
+  { questionId: 'walk_return_home', minMinutes: 20, maxMinutes: 30 },
+];
 type Login = {
   client: BrowserClient;
   email: string;
@@ -107,9 +123,13 @@ class BrowserClient {
     for (const [name, value] of this.cookies) clone.cookies.set(name, value);
     return clone;
   }
-  submit(sessionId: string, answers: Answer[] = ownerAnswers): Promise<Reply<SessionState>> {
+  submit(
+    sessionId: string,
+    answers: Answer[] = ownerAnswers,
+    questionSetVersion = QUESTION_SET_VERSION,
+  ): Promise<Reply<SessionState>> {
     return this.request('POST', `/api/sessions/${sessionId}/submit`, {
-      questionSetVersion: QUESTION_SET_VERSION,
+      questionSetVersion,
       answers,
     });
   }
@@ -139,24 +159,32 @@ async function guest(client = new BrowserClient()): Promise<BrowserClient> {
 }
 async function room(
   owner = new BrowserClient(),
+  themeId?: RoomThemeId,
 ): Promise<{ owner: BrowserClient; sessionId: string; token: string }> {
   await guest(owner);
-  const reply = await owner.request('POST', '/api/sessions');
+  const reply = await owner.request('POST', '/api/sessions', themeId ? { themeId } : undefined);
   assert.equal(reply.status, 201, reply.raw);
   const sessionId = reply.body.sessionId as string;
   createdRooms.push(sessionId);
   const token = new URL(reply.body.inviteUrl).pathname.split('/').pop()!;
   return { owner, sessionId, token };
 }
-async function completeRoom(owner = new BrowserClient(), partner = new BrowserClient()) {
-  const created = await room(owner);
+async function completeRoom(
+  owner = new BrowserClient(),
+  partner = new BrowserClient(),
+  themeId?: RoomThemeId,
+) {
+  const created = await room(owner, themeId);
   await guest(partner);
   assert.equal(
     (await partner.request('POST', `/api/invitations/${created.token}/join`)).status,
     200,
   );
-  assert.equal((await owner.submit(created.sessionId)).status, 200);
-  assert.equal((await partner.submit(created.sessionId, partnerAnswers)).status, 200);
+  const version = themeId === 'walk' ? WALK_THEME.questionSetVersion : QUESTION_SET_VERSION;
+  const own = themeId === 'walk' ? walkOwnerAnswers : ownerAnswers;
+  const other = themeId === 'walk' ? walkPartnerAnswers : partnerAnswers;
+  assert.equal((await owner.submit(created.sessionId, own, version)).status, 200);
+  assert.equal((await partner.submit(created.sessionId, other, version)).status, 200);
   return { ...created, partner };
 }
 async function requestCode(client: BrowserClient, email = freshEmail()) {
@@ -851,7 +879,7 @@ describe(
       );
     });
 
-    it('retains only personal answers after guest expiry/cleanup, reconciles saved state and never creates an expired claim', async () => {
+    it('retains separate everyday and walking owner snapshots on another device after guest expiry and source cleanup', async () => {
       const signed = await login();
       const savedRoom = await completeRoom(signed.client);
       const saved = await signed.client.save(savedRoom.sessionId);
@@ -860,25 +888,110 @@ describe(
         'GET',
         `/api/account/answers/${saved.body.entryId}`,
       );
-      const unsavedRoom = await completeRoom(signed.client);
+      assert.deepEqual(snapshot.body.questions, QUESTIONS);
+      assert.deepEqual(snapshot.body.answers, ownerAnswers);
+      assert.equal(snapshot.body.questionSetVersion, QUESTION_SET_VERSION);
+
+      const walkingRoom = await completeRoom(signed.client, new BrowserClient(), 'walk');
+      for (const consent of [{}, { consent: false }])
+        errorIs(await signed.client.save(walkingRoom.sessionId, consent), 400, 'VALIDATION_ERROR');
+      assert.deepEqual(
+        (await signed.client.request('GET', '/api/account/answers')).body.entries.map(
+          (entry) => entry.id,
+        ),
+        [saved.body.entryId],
+        'Consent for one room must not save a later room.',
+      );
+      const walkingSaved = await signed.client.save(walkingRoom.sessionId);
+      assert.equal(walkingSaved.status, 200);
+      const walkingSnapshot = await signed.client.request(
+        'GET',
+        `/api/account/answers/${walkingSaved.body.entryId}`,
+      );
+      assert.deepEqual(walkingSnapshot.body.questions, WALK_THEME.questions);
+      assert.deepEqual(walkingSnapshot.body.answers, walkOwnerAnswers);
+      assert.equal(walkingSnapshot.body.questionSetVersion, WALK_THEME.questionSetVersion);
+      assert.deepEqual(
+        (await signed.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).body,
+        snapshot.body,
+        'Saving a new theme must preserve the earlier archive entry.',
+      );
+      const selections = [
+        { room: savedRoom, entryId: saved.body.entryId, snapshot: snapshot.body },
+        { room: walkingRoom, entryId: walkingSaved.body.entryId, snapshot: walkingSnapshot.body },
+      ];
+      const stored = await pool.query(
+        'SELECT a.source_session_id, a.question_set_version, a.questions, a.answers, p.slot FROM personal_answers a JOIN participants p ON p.id = a.source_participant_id WHERE a.account_id = $1 ORDER BY a.question_set_version',
+        [signed.accountId],
+      );
+      assert.deepEqual(stored.rows, [
+        {
+          source_session_id: savedRoom.sessionId,
+          question_set_version: QUESTION_SET_VERSION,
+          questions: QUESTIONS,
+          answers: ownerAnswers,
+          slot: 1,
+        },
+        {
+          source_session_id: walkingRoom.sessionId,
+          question_set_version: WALK_THEME.questionSetVersion,
+          questions: WALK_THEME.questions,
+          answers: walkOwnerAnswers,
+          slot: 1,
+        },
+      ]);
+      const unsavedRoom = await completeRoom(signed.client, new BrowserClient(), 'walk');
+      await allowResend(signed.email);
+      const anotherDevice = await login(new BrowserClient(), signed.email);
+      assert.equal(anotherDevice.client.cookies.has('soon_guest_dev'), false);
+      for (const selected of selections) {
+        const restored = await anotherDevice.client.request(
+          'GET',
+          `/api/sessions/${selected.room.sessionId}`,
+        );
+        assert.equal(restored.status, 200);
+        assert.deepEqual(restored.body.questions, selected.snapshot.questions);
+        assert.equal(restored.body.questionSetVersion, selected.snapshot.questionSetVersion);
+        assert.deepEqual(restored.body.self.answers, selected.snapshot.answers);
+        assert.deepEqual(
+          (await anotherDevice.client.request('GET', `/api/account/answers/${selected.entryId}`))
+            .body,
+          selected.snapshot,
+        );
+      }
+      assert.ok(
+        [401, 404].includes(
+          (await anotherDevice.client.request('GET', `/api/sessions/${unsavedRoom.sessionId}`))
+            .status,
+        ),
+      );
+      const sourceIds = [savedRoom.sessionId, walkingRoom.sessionId, unsavedRoom.sessionId];
       await pool.query(
         "UPDATE sessions SET expires_at = now() - interval '1 second' WHERE id = ANY($1::uuid[])",
-        [[savedRoom.sessionId, unsavedRoom.sessionId]],
+        [sourceIds],
       );
-      errorIs(
-        await signed.client.request('GET', `/api/sessions/${savedRoom.sessionId}/results`),
-        410,
-        'SESSION_EXPIRED',
-      );
+      for (const client of [signed.client, anotherDevice.client])
+        for (const selected of selections) {
+          errorIs(
+            await client.request('GET', `/api/sessions/${selected.room.sessionId}/results`),
+            410,
+            'SESSION_EXPIRED',
+          );
+          assert.deepEqual(
+            (
+              await client.request(
+                'GET',
+                `/api/sessions/${selected.room.sessionId}/personal-answers`,
+              )
+            ).body,
+            { status: 'saved', entryId: selected.entryId },
+          );
+        }
       errorIs(await signed.client.save(unsavedRoom.sessionId), 410, 'SESSION_EXPIRED');
-      assert.deepEqual(
-        (
-          await signed.client.request(
-            'GET',
-            `/api/sessions/${savedRoom.sessionId}/personal-answers`,
-          )
-        ).body,
-        { status: 'saved', entryId: saved.body.entryId },
+      const expiredGuestHash = hash(signed.client.cookies.get('soon_guest_dev')!);
+      await pool.query(
+        "UPDATE guests SET expires_at = now() - interval '1 second' WHERE token_hash = $1",
+        [expiredGuestHash],
       );
       const config = loadConfig({
         databaseUrl: databaseUrl!,
@@ -893,26 +1006,46 @@ describe(
         await database.onApplicationShutdown();
       }
       assert.equal(
+        (await pool.query('SELECT id FROM sessions WHERE id = ANY($1::uuid[])', [sourceIds]))
+          .rowCount,
+        0,
+      );
+      assert.equal(
         (
-          await pool.query('SELECT id FROM sessions WHERE id = ANY($1::uuid[])', [
-            [savedRoom.sessionId, unsavedRoom.sessionId],
+          await pool.query('SELECT id FROM participants WHERE session_id = ANY($1::uuid[])', [
+            sourceIds,
           ])
         ).rowCount,
         0,
       );
-      assert.deepEqual(
-        (await signed.client.request('GET', `/api/account/answers/${saved.body.entryId}`)).body,
-        snapshot.body,
+      assert.equal(
+        (await pool.query('SELECT id FROM guests WHERE token_hash = $1', [expiredGuestHash]))
+          .rowCount,
+        0,
       );
-      assert.deepEqual(
-        (
-          await signed.client.request(
-            'GET',
-            `/api/sessions/${savedRoom.sessionId}/personal-answers`,
-          )
-        ).body,
-        { status: 'saved', entryId: saved.body.entryId },
-      );
+      for (const client of [signed.client, anotherDevice.client]) {
+        for (const selected of selections) {
+          assert.deepEqual(
+            (await client.request('GET', `/api/account/answers/${selected.entryId}`)).body,
+            selected.snapshot,
+          );
+          assert.deepEqual(
+            (
+              await client.request(
+                'GET',
+                `/api/sessions/${selected.room.sessionId}/personal-answers`,
+              )
+            ).body,
+            { status: 'saved', entryId: selected.entryId },
+          );
+        }
+        assert.deepEqual(
+          (await client.request('GET', '/api/account/answers')).body.entries
+            .map((entry) => entry.questionSetVersion)
+            .sort(),
+          [QUESTION_SET_VERSION, WALK_THEME.questionSetVersion].sort(),
+        );
+      }
       assert.equal(
         (
           await pool.query('SELECT id FROM personal_answers WHERE source_session_id = $1', [

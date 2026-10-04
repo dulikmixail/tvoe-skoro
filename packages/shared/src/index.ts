@@ -1,3 +1,7 @@
+import { WALK_THEME } from './themes/walk';
+
+export { WALK_THEME } from './themes/walk';
+
 export const QUESTION_SET_VERSION = 'time-ru-v1';
 
 export interface Question {
@@ -54,10 +58,46 @@ export const QUESTIONS: readonly Question[] = [
   },
 ];
 
-// Keep previous sets until all rooms pinned to them have expired.
+export type RoomThemeId = 'everyday' | 'walk';
+export interface RoomTheme {
+  readonly id: RoomThemeId;
+  readonly title: string;
+  readonly description: string;
+  readonly shortDescription: string;
+  readonly questionSetVersion: string;
+  readonly questions: readonly Question[];
+}
+export const DEFAULT_ROOM_THEME_ID: RoomThemeId = 'everyday';
+export const EVERYDAY_THEME: RoomTheme = {
+  id: DEFAULT_ROOM_THEME_ID,
+  title: 'Повседневное «скоро»',
+  description:
+    'Звонок, встреча, визит, сборы и дела дома — пять обычных ситуаций, в которых у каждого своё время.',
+  shortDescription: 'Пять знакомых фраз о времени на каждый день.',
+  questionSetVersion: QUESTION_SET_VERSION,
+  questions: QUESTIONS,
+};
+export const ROOM_THEMES: readonly RoomTheme[] = [EVERYDAY_THEME, WALK_THEME];
+
+/** Find a selectable theme without replacing an unknown or historical version. */
+export function roomThemeForVersion(version: string): RoomTheme | undefined {
+  return ROOM_THEMES.find((theme) => theme.questionSetVersion === version);
+}
+
+// Retain published sets for rooms and personal answers pinned to their versions.
 export const QUESTION_SETS: Readonly<Record<string, readonly Question[]>> = {
   [QUESTION_SET_VERSION]: QUESTIONS,
+  [WALK_THEME.questionSetVersion]: WALK_THEME.questions,
 };
+export interface CreateSessionRequest {
+  themeId?: RoomThemeId;
+}
+export interface CreatedSession {
+  sessionId: string;
+  inviteUrl: string;
+  expiresAt: string;
+  questionSetVersion: string;
+}
 export interface MinuteRange {
   minMinutes: number;
   maxMinutes: number;
@@ -120,10 +160,30 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+/** An omitted theme preserves the original room; unknown choices never fall back. */
+export function validateCreateSession(body: unknown): RoomTheme {
+  if (body === undefined) return EVERYDAY_THEME;
+  if (!isRecord(body) || Object.keys(body).some((key) => key !== 'themeId')) {
+    throw new ValidationError(
+      { body: 'Ожидается объект только с необязательным полем themeId.' },
+      'Проверь выбранную тему комнаты.',
+    );
+  }
+  if (!Object.hasOwn(body, 'themeId')) return EVERYDAY_THEME;
+  const theme = ROOM_THEMES.find((candidate) => candidate.id === body.themeId);
+  if (!theme) {
+    throw new ValidationError(
+      { themeId: 'Выбери доступную тему комнаты.' },
+      'Эта тема комнаты недоступна.',
+    );
+  }
+  return theme;
+}
+
 /** Validate unknown JSON, reject additional keys and canonicalize answer ordering. */
 export function validateSubmission(body: unknown, version = QUESTION_SET_VERSION): Answer[] {
   const errors: Record<string, string> = {};
-  const questions = QUESTION_SETS[version];
+  const questions = Object.hasOwn(QUESTION_SETS, version) ? QUESTION_SETS[version] : undefined;
   if (!questions || !isRecord(body))
     throw new ValidationError({ body: 'Некорректный набор ответов.' });
   if (Object.keys(body).some((key) => !['questionSetVersion', 'answers'].includes(key)))
