@@ -286,9 +286,33 @@ export interface PersonalAnswers extends PersonalAnswersSummary {
 export interface PersonalAnswersList {
   entries: PersonalAnswersSummary[];
 }
+export interface PersonalDictionaryPage {
+  entries: PersonalAnswers[];
+  nextCursor: string | null;
+}
 export interface PersonalAnswersState {
   status: 'available' | 'saved' | 'deleted' | 'unavailable';
   entryId?: string;
+}
+
+export function validatePersonalDictionaryQuery(query: unknown): { before?: string } {
+  if (!isRecord(query) || Object.keys(query).some((key) => key !== 'before')) {
+    throw new ValidationError(
+      { query: 'Допустим только необязательный параметр before.' },
+      'Не удалось открыть страницу словарика. Проверь параметры запроса.',
+    );
+  }
+  if (!Object.hasOwn(query, 'before')) return {};
+  if (
+    typeof query.before !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.before)
+  ) {
+    throw new ValidationError(
+      { before: 'Укажи идентификатор сохранённой записи для продолжения.' },
+      'Не удалось открыть следующую страницу словарика.',
+    );
+  }
+  return { before: query.before };
 }
 
 function inputRecord(body: unknown, keys: readonly string[]): Record<string, unknown> {

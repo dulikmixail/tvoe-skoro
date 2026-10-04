@@ -1,6 +1,10 @@
 # Backend: точка продолжения
 
-Обновлено 4 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
+Обновлено 5 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
+
+## Словарик: часть 1 завершена 5 октября
+
+Защищённый GET `/api/account/dictionary`: до10 own undeleted snapshots с nextCursor. Query/UUID validation, owner-scoped cursor, keyset с точностью PostgreSQL/id tie-break, retained tombstone cursor; foreign/unknown404, bad query400, auth401. Старый архив/детали/согласие/удаление/72ч и схема/миграции сохранены. API build, unit112 и integration **37/37** (14,6с) прошли в `soon_test`, включая обе темы/cleanup/другое устройство/delete/страницы/микросекунды. Browser7 других сценариев + focused account1 прошли; настоящие account/logout/delete и UI cards подтверждены. Почта только локальная; свои runners остановлены. Docs `docs/dictionary/API.md`/`SCENARIO.md`. По новой команде часть включена в `Add personal dictionary cards for saved answers`; препятствий нет, новые части отдельно.
 
 ## Часть 3: выбор темы в интерфейсе, 4 октября
 

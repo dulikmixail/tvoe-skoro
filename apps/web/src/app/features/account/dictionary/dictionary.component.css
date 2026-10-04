@@ -1,0 +1,302 @@
+.dictionary-page {
+  max-width: 960px;
+}
+
+.dictionary-intro {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 26px;
+  margin: 20px 0 28px;
+}
+
+.dictionary-intro > div {
+  min-width: 0;
+}
+
+.dictionary-intro .eyebrow {
+  margin-bottom: 14px;
+}
+
+.dictionary-intro h1 {
+  font-size: clamp(2.3rem, 4.1vw, 3.5rem);
+  line-height: 1.1;
+}
+
+.dictionary-lead {
+  max-width: 570px;
+  margin-top: 18px;
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.dictionary-skorik {
+  flex-shrink: 0;
+  width: 104px;
+  height: 138px;
+  object-fit: contain;
+}
+
+.dictionary-count {
+  color: var(--muted);
+  font-size: 13px;
+  margin-bottom: 18px;
+}
+
+.dictionary-board {
+  display: grid;
+  gap: 34px;
+}
+
+.dictionary-round {
+  min-width: 0;
+  padding: 22px;
+  background: #f5efdf;
+  border-radius: 14px;
+}
+
+.dictionary-round-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.dictionary-round-heading > div {
+  min-width: 0;
+}
+
+.dictionary-round-heading h2 {
+  font-size: 21px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dictionary-round-heading p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.dictionary-source-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.dictionary-source-link:hover {
+  background: var(--card);
+}
+
+.dictionary-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.dictionary-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 22px;
+  background: var(--card);
+  border: 1.5px solid var(--ink);
+  border-radius: 5px 18px 5px 5px;
+  box-shadow: 3px 3px 0 var(--lilac);
+}
+
+.dictionary-theme {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+  margin-bottom: 12px;
+}
+
+.dictionary-phrase {
+  font-size: 22px;
+  line-height: 1.25;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.dictionary-context {
+  margin-top: 14px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.dictionary-question {
+  margin-top: 10px;
+  margin-bottom: 20px;
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.dictionary-answer {
+  margin-top: auto;
+  padding: 12px 14px;
+  border-left: 4px solid var(--sky);
+  background: var(--soft-green);
+  border-radius: 0 7px 7px 0;
+}
+
+.dictionary-answer span {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.dictionary-range {
+  display: block;
+  font-size: 24px;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.dictionary-date {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 13px;
+}
+
+.dictionary-more {
+  display: flex;
+  justify-content: center;
+  margin-top: 28px;
+}
+
+.dictionary-more .button {
+  min-width: 240px;
+}
+
+.dictionary-empty {
+  padding: 30px;
+  border: 1.5px solid var(--ink);
+  border-radius: 5px 24px 5px 5px;
+  background: var(--lilac);
+  text-align: center;
+}
+
+.dictionary-empty h2 {
+  font-size: 27px;
+  line-height: 1.25;
+}
+
+.dictionary-empty p {
+  max-width: 570px;
+  margin: 18px auto 24px;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.dictionary-note {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  margin-top: 26px;
+}
+
+.dictionary-error .button {
+  margin-top: 14px;
+}
+
+@media (max-width: 680px) {
+  .dictionary-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dictionary-round-heading {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .dictionary-source-link {
+    align-self: flex-start;
+  }
+
+  .dictionary-round {
+    padding: 18px;
+  }
+
+  .dictionary-skorik {
+    width: 76px;
+    height: 110px;
+  }
+}
+
+@media (max-width: 420px) {
+  .dictionary-intro {
+    position: relative;
+    padding-right: 52px;
+    gap: 0;
+    margin-top: 14px;
+  }
+
+  .dictionary-intro h1 {
+    font-size: 32px;
+  }
+
+  .dictionary-intro .eyebrow {
+    font-size: 9px;
+  }
+
+  .dictionary-skorik {
+    position: absolute;
+    top: 10px;
+    right: 0;
+    width: 46px;
+    height: 70px;
+  }
+
+  .dictionary-lead {
+    font-size: 14px;
+    margin-top: 14px;
+  }
+
+  .dictionary-round {
+    padding: 12px;
+  }
+
+  .dictionary-card {
+    padding: 18px;
+  }
+
+  .dictionary-empty {
+    padding: 22px 18px;
+  }
+
+  .dictionary-empty h2 {
+    font-size: 24px;
+  }
+
+  .dictionary-more .button {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (forced-colors: active) {
+  .dictionary-card {
+    box-shadow: none;
+  }
+
+  .dictionary-answer {
+    border: 1px solid CanvasText;
+  }
+}

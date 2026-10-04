@@ -37,6 +37,14 @@ export const routes: Routes = [
     title: 'Сохранить мои ответы — Твоё «скоро»',
   },
   {
+    path: 'account/dictionary',
+    loadComponent: () =>
+      import('./features/account/dictionary/dictionary.component').then(
+        (module) => module.DictionaryComponent,
+      ),
+    title: 'Словарик времени — Твоё «скоро»',
+  },
+  {
     path: 'account/answers/:id',
     loadComponent: () =>
       import('./features/account/personal-answers.component').then(

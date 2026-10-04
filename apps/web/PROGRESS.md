@@ -1,6 +1,14 @@
 # Frontend: точка продолжения
 
-Обновлено: 4 октября 2026. Перед продолжением читать корневой PROGRESS.md; требования — REQUIREMENTS.md. Действующее оформление — «Клуб скоро».
+Обновлено: 5 октября 2026. Перед продолжением читать корневой PROGRESS.md; требования — REQUIREMENTS.md. Действующее оформление — «Клуб скоро».
+
+## Словарик: часть 1 завершена 5 октября
+
+Lazy `/account/dictionary`, ссылка из `/account`; фраза/context/text/answer/date только из own snapshot, неизвестная версия нейтральна, missing не ноль, каждый раунд отдельный. Loading/empty/login/retry/showmore/404refresh/count/source; безопасный login return и guards identity/dataVersion/destroy/late200/late401. Append фокусирует новый H2 после render, если пользователь не ушёл к другому контролу; count role=status. Сверка доступа загружает первую страницу заново.
+
+API build/unit112/integration37, lint/format/strictTS и production web прошли: initial311,00kB/83,50kB transfer, dictionarylazy15,26/4,34. FullE2E7 остальных прошли; неоднозначный тестовый heading locator исправлен на level2, focused account1/1 прошёл на неизменном коде продукта. Проверены вход другого device, свои5/context/date/source, страницы10→11/retry/клавиатура/фокус без объединения, late401 после сверки, late200 после logout, redaction соседней вкладки при delete. Browser pagination/late401 — controlled HTTP, SQL — integration.
+
+Четыре ширины320/360/800/1280 без overflow/JS errors, восемь безопасных intro/board screenshots в `.local/dictionary-qa/screenshots`; выбранные просмотрены. Одна/две колонки, рисунок/тексты/диапазоны на месте. Rootjournals/roadmap/docs обновлены; по новой команде часть включена в `Add personal dictionary cards for saved answers`. Реальные устройства/AT/HTTPS/ops не проверены; onlysoon_test/локальная почта, свои QA-серверы остановлены.
 
 ## Выбор темы и повтор: часть 3 завершена 4 октября
 

@@ -1,0 +1,118 @@
+<section class="account-page dictionary-page">
+  <a class="back-link" routerLink="/account">← Все мои ответы</a>
+  <header class="dictionary-intro">
+    <div>
+      <p class="eyebrow">ТВОИ ФРАЗЫ И ОЩУЩЕНИЯ ВРЕМЕНИ</p>
+      <h1 tabindex="-1">Мой словарик <span class="hero-highlight">времени</span></h1>
+      <p class="dictionary-lead">
+        Твои сохранённые ответы — вместе с ситуацией, в которой ты отвечал.
+      </p>
+    </div>
+    <img class="dictionary-skorik" src="assets/skoriki/club-sky.svg" alt="" aria-hidden="true" />
+  </header>
+  @if (loading()) {
+    <div class="loading-state" role="status">
+      <span class="loader"></span>
+      <p>Открываем словарик…</p>
+    </div>
+  } @else if (accounts.known() && !accounts.account()) {
+    <section class="dictionary-empty">
+      <h2>Войди, чтобы открыть свой словарик</h2>
+      <p>Здесь будут только те ответы, которые ты сам решил сохранить в аккаунте.</p>
+      <a
+        class="button primary"
+        routerLink="/login"
+        [queryParams]="{ returnTo: '/account/dictionary' }"
+        >Войти по email <span aria-hidden="true">↗</span></a
+      >
+    </section>
+  } @else if (accounts.known() && accounts.account()) {
+    @if (rounds().length) {
+      <p class="dictionary-count" role="status" aria-atomic="true">
+        Загружено раундов: <strong>{{ rounds().length }}</strong> · карточек:
+        <strong>{{ cardCount() }}</strong>
+      </p>
+      <div class="dictionary-board">
+        @for (round of rounds(); track round.entry.id) {
+          <section
+            class="dictionary-round"
+            [attr.aria-labelledby]="'dictionary-round-' + round.entry.id"
+          >
+            <div class="dictionary-round-heading">
+              <div>
+                <h2 [id]="'dictionary-round-' + round.entry.id" tabindex="-1">
+                  {{ themeTitle(round.entry.questionSetVersion) }}
+                </h2>
+                <p>Раунд {{ round.entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
+              </div>
+              <a class="dictionary-source-link" [routerLink]="['/account/answers', round.entry.id]"
+                >Открыть личную запись <span aria-hidden="true">↗</span></a
+              >
+            </div>
+            <div class="dictionary-cards">
+              @for (card of round.cards; track card.question.id) {
+                <article class="dictionary-card">
+                  <p class="dictionary-theme">{{ themeTitle(round.entry.questionSetVersion) }}</p>
+                  <h3 class="dictionary-phrase">{{ card.phrase }}</h3>
+                  <p class="dictionary-context">{{ card.question.context }}</p>
+                  <p class="dictionary-question">{{ card.question.text }}</p>
+                  <div class="dictionary-answer">
+                    <span>Мой диапазон</span>
+                    <strong class="dictionary-range">{{
+                      card.answer ? format(card.answer) : 'Ответ недоступен'
+                    }}</strong>
+                  </div>
+                  <time class="dictionary-date" [attr.datetime]="round.entry.completedAt">
+                    Твой ответ {{ round.entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}
+                  </time>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      </div>
+      @if (nextCursor() && !cursorUnavailable()) {
+        <div class="dictionary-more">
+          <button
+            class="button secondary"
+            type="button"
+            [disabled]="loadingMore()"
+            (click)="showMore()"
+          >
+            {{ loadingMore() ? 'Загружаем раунды…' : 'Показать ещё раунды' }}
+          </button>
+        </div>
+      }
+    } @else if (!error()) {
+      <section class="dictionary-empty">
+        <h2>В словарике пока нет ответов</h2>
+        <p>
+          После общего результата можно отдельно сохранить свои пять ответов. Тогда они появятся
+          здесь вместе с контекстом и датой.
+        </p>
+        <a class="button primary" routerLink="/"
+          >Выбрать тему раунда <span aria-hidden="true">↗</span></a
+        >
+      </section>
+    }
+    <p class="dictionary-note">
+      Каждый раунд сохранён отдельно. Даже похожая фраза может относиться к другой ситуации. Вход не
+      добавляет ответы: ты сам выбираешь, какие раунды сохранить.
+    </p>
+  }
+  @if (error()) {
+    <div class="notice error dictionary-error" role="alert">
+      <p>{{ error() }}</p>
+      @if (!accounts.known() || accounts.account()) {
+        <button
+          class="button secondary"
+          type="button"
+          [disabled]="loading() || loadingMore()"
+          (click)="retry()"
+        >
+          {{ cursorUnavailable() ? 'Обновить словарик' : 'Повторить загрузку' }}
+        </button>
+      }
+    </div>
+  }
+</section>

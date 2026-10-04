@@ -8,6 +8,7 @@ import type {
   PersonalAnswers,
   PersonalAnswersList,
   PersonalAnswersState,
+  PersonalDictionaryPage,
 } from '@soon/shared';
 import { ambiguousSubmission } from '../http/request-errors';
 
@@ -105,10 +106,20 @@ export class AccountService {
     }
   }
   private async protectedRequest<T>(request: Promise<T>): Promise<T> {
+    const generation = this.generation;
+    const identityVersion = this.identityVersion();
+    const accountId = this.account()?.id;
     try {
       return await request;
     } catch (error) {
-      if (error instanceof HttpErrorResponse && error.status === 401) this.changed(null);
+      if (
+        error instanceof HttpErrorResponse &&
+        error.status === 401 &&
+        generation === this.generation &&
+        identityVersion === this.identityVersion() &&
+        accountId === this.account()?.id
+      )
+        this.changed(null);
       throw error;
     }
   }
@@ -166,6 +177,17 @@ export class AccountService {
     return this.protectedRequest(
       firstValueFrom(
         this.http.get<PersonalAnswersList>('/api/account/answers').pipe(timeout(15000)),
+      ),
+    );
+  }
+  dictionary(before?: string): Promise<PersonalDictionaryPage> {
+    return this.protectedRequest(
+      firstValueFrom(
+        this.http
+          .get<PersonalDictionaryPage>('/api/account/dictionary', {
+            params: before === undefined ? {} : { before },
+          })
+          .pipe(timeout(15000)),
       ),
     );
   }

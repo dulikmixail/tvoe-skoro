@@ -7,6 +7,7 @@ import {
   Inject,
   Param,
   Post,
+  Query,
   Req,
   Res,
 } from '@nestjs/common';
@@ -39,6 +40,10 @@ export class AccountsController {
   @Get('account/answers')
   async answers(@Req() request: Request) {
     return this.accounts.list(await this.auth.required(request));
+  }
+  @Get('account/dictionary')
+  async dictionary(@Req() request: Request, @Query() query: unknown) {
+    return this.accounts.dictionary(await this.auth.required(request), query);
   }
   @Get('account/answers/:id')
   async answer(@Req() request: Request, @Param('id') id: string) {

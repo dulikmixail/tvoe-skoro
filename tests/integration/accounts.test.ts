@@ -696,6 +696,10 @@ describe(
       assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, {
         entries: [],
       });
+      assert.deepEqual((await selected.owner.request('GET', '/api/account/dictionary')).body, {
+        entries: [],
+        nextCursor: null,
+      });
       for (const body of [
         {},
         { consent: false },
@@ -730,6 +734,10 @@ describe(
       errorIs(await stranger.save(selected.sessionId), 403, 'GUEST_PROOF_REQUIRED');
       assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, {
         entries: [],
+      });
+      assert.deepEqual((await selected.owner.request('GET', '/api/account/dictionary')).body, {
+        entries: [],
+        nextCursor: null,
       });
       assert.equal(
         (await selected.owner.request('GET', `/api/sessions/${other.sessionId}`)).body.self.status,
@@ -877,6 +885,11 @@ describe(
         401,
         'ACCOUNT_SESSION_REQUIRED',
       );
+      errorIs(
+        await new BrowserClient().request('GET', '/api/account/dictionary'),
+        401,
+        'ACCOUNT_SESSION_REQUIRED',
+      );
     });
 
     it('retains separate everyday and walking owner snapshots on another device after guest expiry and source cleanup', async () => {
@@ -901,6 +914,12 @@ describe(
         ),
         [saved.body.entryId],
         'Consent for one room must not save a later room.',
+      );
+      assert.deepEqual(
+        (await signed.client.request('GET', '/api/account/dictionary')).body.entries.map(
+          (entry) => entry.id,
+        ),
+        [saved.body.entryId],
       );
       const walkingSaved = await signed.client.save(walkingRoom.sessionId);
       assert.equal(walkingSaved.status, 200);
@@ -1045,6 +1064,18 @@ describe(
             .sort(),
           [QUESTION_SET_VERSION, WALK_THEME.questionSetVersion].sort(),
         );
+        const dictionary = await client.request('GET', '/api/account/dictionary');
+        assert.equal(dictionary.status, 200);
+        assert.equal(dictionary.body.nextCursor, null);
+        assert.deepEqual(
+          dictionary.body.entries.map((entry) => entry.id).sort(),
+          selections.map((selected) => selected.entryId).sort(),
+        );
+        for (const selected of selections)
+          assert.deepEqual(
+            dictionary.body.entries.find((entry) => entry.id === selected.entryId),
+            selected.snapshot,
+          );
       }
       assert.equal(
         (
@@ -1073,6 +1104,10 @@ describe(
       );
       assert.deepEqual((await signed.client.request('GET', '/api/account/answers')).body, {
         entries: [],
+      });
+      assert.deepEqual((await signed.client.request('GET', '/api/account/dictionary')).body, {
+        entries: [],
+        nextCursor: null,
       });
       assert.deepEqual(
         (
@@ -1148,6 +1183,176 @@ describe(
       );
     });
 
+    it('pages only owned dictionary snapshots with stable UUID ties, precise cursors and deleted cursor support', async () => {
+      const signed = await login();
+      const outsider = await login();
+      const idPrefix = randomUUID().slice(0, -12);
+      const ids = Array.from(
+        { length: 20 },
+        (_, index) => `${idPrefix}${index.toString(16).padStart(12, '0')}`,
+      );
+      const insert = async (
+        id: string,
+        accountId: string,
+        savedAt: string,
+        walking: boolean,
+        deleted = false,
+        foreign = false,
+      ) => {
+        const questions = (walking ? WALK_THEME.questions : QUESTIONS).map((question) => ({
+          ...question,
+          context: foreign
+            ? 'Чужая сохранённая ситуация, которую нельзя показывать.'
+            : `${question.context} Архивная формулировка.`,
+        }));
+        const answers = walking ? walkOwnerAnswers : ownerAnswers;
+        await pool.query(
+          "INSERT INTO personal_answers (id, account_id, source_session_id, source_participant_id, question_set_version, questions, answers, saved_at, completed_at, room_expires_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::timestamptz, $8::timestamptz, now() + interval '72 hours', CASE WHEN $9 THEN now() ELSE NULL END)",
+          [
+            id,
+            accountId,
+            randomUUID(),
+            randomUUID(),
+            walking ? WALK_THEME.questionSetVersion : QUESTION_SET_VERSION,
+            deleted ? null : JSON.stringify(questions),
+            deleted ? null : JSON.stringify(answers),
+            savedAt,
+            deleted,
+          ],
+        );
+      };
+      for (let index = 0; index < 18; index++)
+        await insert(
+          ids[index],
+          signed.accountId,
+          index < 12
+            ? '2026-10-04T12:00:00.123456Z'
+            : index === 12
+              ? '2026-10-04T12:00:00.123455Z'
+              : '2026-10-04T12:00:00.123454Z',
+          index % 2 === 1,
+        );
+      // A newer tombstone is never displayed but remains a valid owned pagination cursor.
+      await insert(ids[18], signed.accountId, '2026-10-04T12:00:00.123458Z', false, true);
+      const foreignId = randomUUID();
+      await insert(foreignId, outsider.accountId, '2026-10-04T12:00:00.123459Z', true, false, true);
+
+      const first = await signed.client.request('GET', '/api/account/dictionary');
+      assert.equal(first.status, 200);
+      assert.deepEqual(Object.keys(first.body).sort(), ['entries', 'nextCursor']);
+      assert.equal(first.body.entries.length, 10);
+      assert.deepEqual(
+        first.body.entries.map((entry) => entry.id),
+        ids.slice(0, 10),
+      );
+      assert.equal(first.body.nextCursor, ids[9]);
+      assert.equal(first.raw.includes('Чужая сохранённая ситуация'), false);
+      for (const entry of first.body.entries) {
+        assert.deepEqual(Object.keys(entry).sort(), [
+          'answers',
+          'completedAt',
+          'id',
+          'questionSetVersion',
+          'questions',
+          'roomExpiresAt',
+          'savedAt',
+          'sourceSessionId',
+        ]);
+        assert.deepEqual(
+          entry,
+          (await signed.client.request('GET', `/api/account/answers/${entry.id}`)).body,
+        );
+        assert.ok(
+          entry.questions.every((question) => question.context.endsWith('Архивная формулировка.')),
+        );
+        assert.deepEqual(
+          entry.answers,
+          entry.questionSetVersion === WALK_THEME.questionSetVersion
+            ? walkOwnerAnswers
+            : ownerAnswers,
+        );
+      }
+      const foreign = await signed.client.request(
+        'GET',
+        `/api/account/dictionary?before=${foreignId}`,
+      );
+      const unknown = await signed.client.request(
+        'GET',
+        `/api/account/dictionary?before=${randomUUID()}`,
+      );
+      errorIs(foreign, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
+      errorIs(unknown, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
+      assert.deepEqual(
+        foreign.body,
+        unknown.body,
+        'Foreign cursors must not disclose another account snapshot.',
+      );
+      for (const query of [
+        '?before=',
+        '?before=not-a-uuid',
+        '?before=constructor',
+        `?before=${ids[0]}&before=${ids[1]}`,
+        `?before[]=${ids[0]}`,
+        `?before[0]=${ids[0]}`,
+        '?limit=10',
+        `?before=${ids[0]}&limit=20`,
+        `?after=${ids[0]}`,
+      ])
+        errorIs(
+          await signed.client.request('GET', `/api/account/dictionary${query}`),
+          400,
+          'VALIDATION_ERROR',
+        );
+      errorIs(
+        await new BrowserClient().request('GET', '/api/account/dictionary?before=invalid'),
+        401,
+        'ACCOUNT_SESSION_REQUIRED',
+      );
+
+      // Insertion ahead of a viewed page must not move the boundary or duplicate older rows.
+      await insert(ids[19], signed.accountId, '2026-10-04T12:00:00.123457Z', true);
+      assert.equal(
+        (await signed.client.request('DELETE', `/api/account/answers/${ids[9]}`)).status,
+        204,
+      );
+      const second = await signed.client.request(
+        'GET',
+        `/api/account/dictionary?before=${first.body.nextCursor}`,
+      );
+      assert.equal(second.status, 200);
+      assert.deepEqual(
+        second.body.entries.map((entry) => entry.id),
+        ids.slice(10, 18),
+      );
+      assert.equal(second.body.nextCursor, null);
+      assert.equal(
+        second.body.entries.some((entry) =>
+          first.body.entries.some((earlier) => earlier.id === entry.id),
+        ),
+        false,
+      );
+      assert.equal(second.raw.includes('Чужая сохранённая ситуация'), false);
+      assert.deepEqual(
+        (await signed.client.request('GET', `/api/account/dictionary?before=${ids[17]}`)).body,
+        { entries: [], nextCursor: null },
+      );
+      const fromTombstone = await signed.client.request(
+        'GET',
+        `/api/account/dictionary?before=${ids[18]}`,
+      );
+      assert.equal(fromTombstone.status, 200);
+      assert.deepEqual(
+        fromTombstone.body.entries.map((entry) => entry.id),
+        [ids[19], ...ids.slice(0, 9)],
+      );
+      const foreignPage = await outsider.client.request('GET', '/api/account/dictionary');
+      assert.deepEqual(
+        foreignPage.body.entries.map((entry) => entry.id),
+        [foreignId],
+      );
+      assert.equal(foreignPage.body.nextCursor, null);
+    });
+
     it('deletes the account and all device sessions while keeping the original guest room usable', async () => {
       const signed = await login();
       const completed = await completeRoom(signed.client);
@@ -1181,6 +1386,11 @@ describe(
         assert.deepEqual((await client.request('GET', '/api/account')).body, { account: null });
         errorIs(
           await client.request('GET', '/api/account/answers'),
+          401,
+          'ACCOUNT_SESSION_REQUIRED',
+        );
+        errorIs(
+          await client.request('GET', '/api/account/dictionary'),
           401,
           'ACCOUNT_SESSION_REQUIRED',
         );

@@ -1,6 +1,13 @@
 # Проверки: точка продолжения
 
-Обновлено 4 октября 2026. Сначала читать корневой PROGRESS.md. Интеграции и очистка — только `soon_test`; основная `soon` на55432 и чужой5432 не затрагиваются.
+Обновлено 5 октября 2026. Сначала читать корневой PROGRESS.md. Интеграции и очистка — только `soon_test`; основная `soon` на55432 и чужой5432 не затрагиваются.
+
+## Словарик: проверен 5 октября
+
+- **Unit112/112**,14 suites: прежние99 +13 query/cards/login-return. Сохранённая формулировка/retired question/порядок/missing/exact0/immutable snapshot, строгий cursor/query и redirect allowlist. API + production web build, lint/format/strictTS прошли.
+- **Integration37/37**,4 suites,14,6с: прежние36 + pagination case. Own snapshots обеих тем до согласия/после удаления/cleanup/другого device; равные даты и микросекунды, новая запись между страницами, tombstone, no duplicates, чужой/неизвестный404, неверные query400, guest401. Fixtures/cleanup толькоsoon_test, runner остановил3001.
+- **E2E: 7 остальных + focused account1/1 прошли** (account1,2мин). Первый общий прогон остановил account на неоднозначном тестовом heading locator H2+5H3; исправлено на level2, повторён только account на том же коде продукта. Не выдавать это за новый единый full8/8. Empty dictionary до consent/нет импорта, login другого device с возвратом в dictionary, настоящие5walk cards snapshot/context/text/range/completedAt/source. Controlled HTTP проверяет10→11 раундов/50→55карточек, no merge, offline abort+keyboard retry с сохранением карточек/status/focus и held401 после обновления доступа того же аккаунта. Настоящий account/logout/delete и held200 проверяют redaction после выхода/удаления в соседней вкладке; поздний ответ карточки не возвращает. Прежний guest draft/cookie и комнаты сохранены.
+- **Восемь безопасных снимков** intro/board на320/360/800/1280 в ignored `.local/dictionary-qa/screenshots`; выбранные фактически просмотрены, overflow/JS errors отсутствуют. SMTP писем не добавлялось к прежнему сценарию, настоящая60с cooldown выдержана; localMailpit relay=false, trace/video/failure shots выключены. Runners последовательные, onlysoon_test; 3001/3002 свободны, dev3000/4200 не остановлены. Реальные телефоны/AT/HTTPS/ops не проверены. По новой команде часть включена в `Add personal dictionary cards for saved answers`; препятствий нет.
 
 ## Выбор темы в интерфейсе — часть 3 проверена 4 октября
 

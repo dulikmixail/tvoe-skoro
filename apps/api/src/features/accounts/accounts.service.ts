@@ -6,10 +6,12 @@ import type {
   PersonalAnswersList,
   PersonalAnswersState,
   PersonalAnswersSummary,
+  PersonalDictionaryPage,
   Question,
 } from '../../../../../packages/shared/src/index';
 import {
   validateAccountDeletion,
+  validatePersonalDictionaryQuery,
   validateSaveConsent,
 } from '../../../../../packages/shared/src/index';
 import type { PoolClient } from 'pg';
@@ -47,6 +49,9 @@ function summary(row: PersonalRow): PersonalAnswersSummary {
 function savedState(row: PersonalRow): PersonalAnswersState {
   return row.deleted_at ? { status: 'deleted' } : { status: 'saved', entryId: row.id };
 }
+function snapshot(row: PersonalRow): PersonalAnswers {
+  return { ...summary(row), questions: row.questions!, answers: row.answers! };
+}
 
 @Injectable()
 export class AccountsService {
@@ -75,6 +80,32 @@ export class AccountsService {
     ).rows;
     return { entries: rows.map(summary) };
   }
+  async dictionary(session: AuthSession, query: unknown = {}): Promise<PersonalDictionaryPage> {
+    const { before } = validatePersonalDictionaryQuery(query);
+    let cursor: { id: string; saved_at: string } | undefined;
+    if (before !== undefined) {
+      // Keep PostgreSQL's timestamp precision: a JavaScript Date would truncate microseconds.
+      // A retained tombstone can still locate a page after the owner deletes its visible card.
+      cursor = (
+        await this.database.pool.query<{ id: string; saved_at: string }>(
+          'SELECT id, saved_at::text AS saved_at FROM personal_answers WHERE account_id = $1 AND id = $2',
+          [session.account_id, before],
+        )
+      ).rows[0];
+      if (!cursor) return this.missingEntry();
+    }
+    const rows = (
+      await this.database.pool.query<PersonalRow>(
+        `SELECT * FROM personal_answers WHERE account_id = $1 AND deleted_at IS NULL${cursor ? ' AND (saved_at < $2::timestamptz OR (saved_at = $2::timestamptz AND id > $3::uuid))' : ''} ORDER BY saved_at DESC, id ASC LIMIT 11`,
+        cursor ? [session.account_id, cursor.saved_at, cursor.id] : [session.account_id],
+      )
+    ).rows;
+    const entries = rows.slice(0, 10).map(snapshot);
+    return {
+      entries,
+      nextCursor: rows.length > 10 ? entries[entries.length - 1].id : null,
+    };
+  }
   async detail(session: AuthSession, id: string): Promise<PersonalAnswers> {
     if (!UUID_PATTERN.test(id)) return this.missingEntry();
     const row = (
@@ -84,7 +115,7 @@ export class AccountsService {
       )
     ).rows[0];
     if (!row) return this.missingEntry();
-    return { ...summary(row), questions: row.questions!, answers: row.answers! };
+    return snapshot(row);
   }
   private missingEntry(): never {
     throw new ApiError(404, 'PERSONAL_ANSWERS_NOT_FOUND', 'Эти личные ответы недоступны.');

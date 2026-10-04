@@ -18,6 +18,9 @@
       Здесь только твои ответы, которые ты сам решил сохранить. Они доступны с любого устройства
       после входа.
     </p>
+    <a class="button secondary" routerLink="/account/dictionary"
+      >Открыть словарик времени <span aria-hidden="true">↗</span></a
+    >
     @if (entries().length) {
       <div class="archive-list">
         @for (entry of entries(); track entry.id) {
