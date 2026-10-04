@@ -30,6 +30,14 @@ export class RoomDraftService {
   readonly completedCount = computed(
     () => this.allAnswers().filter((item) => !validateDraft(item.question, item.answer)).length,
   );
+  readonly completedQuestionIds = computed(
+    () =>
+      new Set(
+        this.allAnswers()
+          .filter((item) => !validateDraft(item.question, item.answer))
+          .map((item) => item.question.id),
+      ),
+  );
   readonly previewRange = computed<MinuteRange | null>(() => {
     this.draftRevision();
     const question = this.current();

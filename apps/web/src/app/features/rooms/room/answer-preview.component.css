@@ -1,24 +1,29 @@
 :host {
   display: block;
-  max-width: 520px;
-  margin-top: 12px;
+  width: 100%;
+  margin-top: 16px;
 }
 .answer-preview {
   margin: 0;
-  padding: 14px 16px 12px;
-  border: 1.5px dashed var(--ink);
-  border-radius: 12px 4px 12px 4px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--line);
+  border-radius: 12px;
   background: var(--paper);
 }
 .answer-preview.has-answer {
   border-style: solid;
-  box-shadow: 3px 3px 0 var(--sky);
+  border-color: #a8d3e6;
+  background: var(--soft-green);
 }
 .preview-caption {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  min-height: 80px;
+  min-height: 60px;
   gap: 3px;
 }
 .preview-phrase {
@@ -27,7 +32,7 @@
   overflow-wrap: anywhere;
 }
 .preview-value {
-  font-size: 24px;
+  font-size: 23px;
   line-height: 1.2;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
@@ -38,8 +43,9 @@
   line-height: 1.5;
 }
 .preview-art {
-  max-width: 352px;
-  margin: 4px auto 0;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 .preview-ruler {
   display: block;
@@ -77,8 +83,16 @@
   font-size: 10px;
   line-height: 1.3;
 }
-@media (max-width: 600px) {
-  .preview-caption {
-    min-height: 64px;
+@media (max-width: 380px) {
+  .answer-preview {
+    grid-template-columns: minmax(0, 1fr) 84px;
+    padding: 12px;
+    gap: 8px;
+  }
+  .preview-phrase {
+    font-size: 12px;
+  }
+  .preview-value {
+    font-size: 21px;
   }
 }

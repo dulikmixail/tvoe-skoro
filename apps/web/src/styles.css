@@ -625,7 +625,8 @@ img {
 .room-layout {
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
-  gap: 55px;
+  gap: 32px;
+  align-items: start;
   margin-top: 36px;
   min-height: 580px;
 }
@@ -670,51 +671,10 @@ img {
   font-size: 12px;
   font-weight: 400;
 }
-.share-card {
-  padding: 18px;
-  margin-top: 24px;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
-}
-.share-card h3 {
-  font-size: 14px;
-  line-height: 1.4;
-}
-.share-card > p {
-  font-size: 12px;
-  line-height: 1.6;
-  color: var(--muted);
-  margin-top: 8px;
-}
-.invite-input {
-  display: block;
-  width: 100%;
-  min-width: 0;
-  background: var(--paper);
-  color: var(--muted);
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  font-size: 12px;
-  padding: 10px;
-  margin-top: 14px;
-}
-.share-card .button {
-  width: 100%;
-  margin-top: 12px;
-  font-size: 12px;
-  gap: 8px;
-}
-.share-card > .copy-message:empty {
-  display: none;
-}
-.share-card > .copy-message {
-  color: var(--ink);
-}
 .room-main {
   padding: 0;
   min-width: 0;
-  max-width: 720px;
+  max-width: 880px;
 }
 .question-progress {
   display: flex;
@@ -744,7 +704,7 @@ img {
   background: #8c75af;
 }
 .question-sheet {
-  background: var(--lilac);
+  background: var(--card);
   border: 2px solid var(--ink);
   border-radius: 4px 32px 4px 4px;
   box-shadow: 6px 6px 0 var(--sun);
@@ -779,72 +739,6 @@ img {
   letter-spacing: -0.025em;
   margin-top: 20px;
   max-width: 600px;
-}
-.range-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 15px minmax(0, 1fr);
-  gap: 14px;
-  max-width: 520px;
-  margin-top: 28px;
-  align-items: end;
-}
-.number-field {
-  min-width: 0;
-}
-.number-field label {
-  display: block;
-  font-size: 14px;
-  margin-bottom: 8px;
-}
-.number-input {
-  display: flex;
-  position: relative;
-  align-items: center;
-  background: var(--card);
-  border: 1.5px solid var(--ink);
-  border-radius: 4px;
-}
-.number-input input {
-  min-width: 0;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  border-radius: 4px;
-  padding: 16px 48px 16px 16px;
-  color: var(--ink);
-  font-size: 29px;
-  font-weight: 700;
-  line-height: 1.4;
-  appearance: textfield;
-  -moz-appearance: textfield;
-  font-variant-numeric: tabular-nums;
-}
-.number-input input::-webkit-outer-spin-button,
-.number-input input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-.number-input input::placeholder {
-  color: #777283;
-}
-.number-input span {
-  position: absolute;
-  right: 15px;
-  top: 27px;
-  color: var(--muted);
-  font-size: 13px;
-}
-.range-dash {
-  align-self: end;
-  text-align: center;
-  margin-bottom: 24px;
-  color: var(--muted);
-}
-.input-help {
-  font-size: 12px;
-  line-height: 1.7;
-  color: var(--muted);
-  margin-top: 14px;
 }
 .field-error {
   font-size: 13px;
@@ -1591,7 +1485,7 @@ img {
     margin: 0;
     align-self: start;
   }
-  .room-sidebar > .share-card {
+  .room-sidebar > app-invite-share {
     margin: 0;
     grid-column: 2;
     grid-row: 2;
@@ -1829,16 +1723,8 @@ img {
   .room-sidebar > .room-expiry {
     flex: 1;
   }
-  .room-sidebar > .share-card {
+  .room-sidebar > app-invite-share {
     flex-basis: 100%;
-    padding: 16px;
-  }
-  .share-card .button {
-    font-size: 13px;
-  }
-  .invite-input {
-    font-size: 16px;
-    padding: 10px;
   }
   .question-progress {
     font-size: 12px;
@@ -1862,23 +1748,6 @@ img {
   .question-text {
     font-size: 19px;
     margin-top: 18px;
-  }
-  .range-fields {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 14px;
-    margin-top: 24px;
-  }
-  .range-dash {
-    display: none;
-  }
-  .number-input input {
-    font-size: 26px;
-    padding: 14px 38px 14px 12px;
-  }
-  .number-input span {
-    font-size: 12px;
-    right: 11px;
-    top: 24px;
   }
   .question-actions {
     display: grid;

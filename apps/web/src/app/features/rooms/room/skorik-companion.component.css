@@ -61,3 +61,22 @@
     font-size: 12px;
   }
 }
+
+/* The question already has a live ribbon; keep its companion a quiet aside. */
+:host:has(.scene-question) {
+  margin: 18px 0 0;
+}
+.scene-question {
+  grid-template-columns: 50px minmax(0, 1fr);
+  gap: 10px;
+}
+.scene-question .companion-message {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+}
+.scene-question .companion-message::before {
+  display: none;
+}

@@ -1,0 +1,178 @@
+<div class="time-range-input">
+  <div class="range-input-heading">
+    <strong>Твоё время</strong>
+    <span>в минутах</span>
+  </div>
+  <div class="range-fields">
+    <div class="number-field">
+      <label for="range-min">От</label>
+      <div class="number-input">
+        <input
+          id="range-min"
+          type="number"
+          inputmode="numeric"
+          autocomplete="off"
+          [formControl]="form().controls.minMinutes"
+          [attr.disabled]="locked() ? '' : null"
+          required
+          [min]="question().minMinutes"
+          [max]="question().maxMinutes"
+          [step]="question().step"
+          placeholder="—"
+          aria-describedby="range-help range-error"
+          [attr.aria-invalid]="attempted() && !!error()"
+        /><span aria-hidden="true">мин</span>
+      </div>
+    </div>
+    <span class="range-dash" aria-hidden="true">—</span>
+    <div class="number-field">
+      <label for="range-max">До</label>
+      <div class="number-input">
+        <input
+          id="range-max"
+          type="number"
+          inputmode="numeric"
+          autocomplete="off"
+          [formControl]="form().controls.maxMinutes"
+          [attr.disabled]="locked() ? '' : null"
+          required
+          [min]="question().minMinutes"
+          [max]="question().maxMinutes"
+          [step]="question().step"
+          placeholder="—"
+          aria-describedby="range-help range-error"
+          [attr.aria-invalid]="attempted() && !!error()"
+        /><span aria-hidden="true">мин</span>
+      </div>
+    </div>
+  </div>
+  <div class="range-exact">
+    <span>Для одного числа</span>
+    <button
+      type="button"
+      [disabled]="locked() || !canMakeExact()"
+      [attr.aria-label]="
+        canMakeExact()
+          ? 'Указать точное время: ' + values().minMinutes + ' мин'
+          : 'Указать точное время: сначала заполни От'
+      "
+      (click)="makeExact()"
+    >
+      До = От
+    </button>
+  </div>
+  <p id="range-help" class="input-help">
+    От {{ question().minMinutes }} до {{ question().maxMinutes }} минут · шаг
+    {{ question().step }} мин
+  </p>
+  <p id="range-error" class="field-error" aria-live="polite">{{ attempted() ? error() : '' }}</p>
+  <div
+    class="range-picker"
+    role="group"
+    aria-labelledby="range-picker-title"
+    aria-describedby="range-sliders-help"
+  >
+    <div class="picker-heading">
+      <h3 id="range-picker-title">Выбери диапазон</h3>
+      <p id="range-sliders-help" class="picker-hint">
+        Нажми готовый вариант или потяни края шкалы.
+      </p>
+    </div>
+    @if (presets().length) {
+      <div class="range-presets">
+        @for (preset of presets(); track preset.minMinutes) {
+          <button
+            type="button"
+            [disabled]="locked()"
+            [attr.aria-pressed]="isSelected(preset)"
+            [attr.aria-label]="preset.minMinutes + '–' + preset.maxMinutes + ' минут'"
+            (click)="chooseRange(preset)"
+          >
+            {{ preset.minMinutes }}–{{ preset.maxMinutes }}
+          </button>
+        }
+      </div>
+    }
+    <div class="slider-controls">
+      <div class="slider-boundaries">
+        <button
+          type="button"
+          class="boundary-choice boundary-min"
+          aria-label="Выбрать границу От"
+          [attr.aria-pressed]="activeBoundary() === 'minMinutes'"
+          [disabled]="locked()"
+          (click)="selectBoundary('minMinutes', minSlider)"
+        >
+          <span class="boundary-dot" aria-hidden="true"></span>
+          <strong>От</strong><span>{{ sliderLabel('minMinutes') }}</span>
+        </button>
+        <button
+          type="button"
+          class="boundary-choice boundary-max"
+          aria-label="Выбрать границу До"
+          [attr.aria-pressed]="activeBoundary() === 'maxMinutes'"
+          [disabled]="locked()"
+          (click)="selectBoundary('maxMinutes', maxSlider)"
+        >
+          <span class="boundary-dot" aria-hidden="true"></span>
+          <strong>До</strong><span>{{ sliderLabel('maxMinutes') }}</span>
+        </button>
+      </div>
+      <div
+        class="range-track"
+        [class.range-chosen]="hasSliderRange()"
+        [class.range-locked]="locked()"
+        [style.--range-start]="sliderPercent('minMinutes') + '%'"
+        [style.--range-end]="sliderPercent('maxMinutes') + '%'"
+        (pointerup)="chooseOnTrack($event, minSlider, maxSlider)"
+      >
+        <div class="range-rail" aria-hidden="true"><span class="range-fill"></span></div>
+        <input
+          #minSlider
+          id="range-min-slider"
+          type="range"
+          aria-label="От, ползунок"
+          [min]="question().minMinutes"
+          [max]="question().maxMinutes"
+          [step]="question().step"
+          [value]="sliderValue('minMinutes')"
+          [attr.aria-valuemin]="question().minMinutes"
+          [attr.aria-valuemax]="sliderLimit('minMinutes')"
+          [attr.aria-valuetext]="sliderLabel('minMinutes')"
+          aria-describedby="range-sliders-help range-help range-error"
+          [disabled]="locked()"
+          [class.active-thumb]="activeBoundary() === 'minMinutes'"
+          (focus)="activeBoundary.set('minMinutes')"
+          (input)="moveBoundary('minMinutes', $event)"
+          (pointerup)="moveBoundary('minMinutes', $event)"
+          (keyup)="finishKeyboardMove('minMinutes', $event)"
+        />
+        <input
+          #maxSlider
+          id="range-max-slider"
+          type="range"
+          aria-label="До, ползунок"
+          [min]="question().minMinutes"
+          [max]="question().maxMinutes"
+          [step]="question().step"
+          [value]="sliderValue('maxMinutes')"
+          [attr.aria-valuemin]="sliderLimit('maxMinutes')"
+          [attr.aria-valuemax]="question().maxMinutes"
+          [attr.aria-valuetext]="sliderLabel('maxMinutes')"
+          aria-describedby="range-sliders-help range-help range-error"
+          [disabled]="locked()"
+          [class.active-thumb]="activeBoundary() === 'maxMinutes'"
+          (focus)="activeBoundary.set('maxMinutes')"
+          (input)="moveBoundary('maxMinutes', $event)"
+          (pointerup)="moveBoundary('maxMinutes', $event)"
+          (keyup)="finishKeyboardMove('maxMinutes', $event)"
+        />
+      </div>
+      <div class="slider-scale" aria-hidden="true">
+        <span>{{ question().minMinutes }} мин</span>
+        <span>{{ question().maxMinutes }} мин</span>
+      </div>
+      <p class="picker-note">«От» и «До» выбирают нужный край.</p>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,49 @@
+<div class="invite-card">
+  <div class="invite-heading">
+    <span class="invite-symbol" aria-hidden="true">↗</span>
+    <h3>Пригласите участника</h3>
+  </div>
+  <p class="invite-description">Отправьте ссылку лично. Можно отвечать уже сейчас.</p>
+  <input
+    #inviteLink
+    class="invite-link"
+    type="text"
+    inputmode="none"
+    aria-label="Ссылка приглашения"
+    [value]="url()"
+    readonly
+    spellcheck="false"
+    autocomplete="off"
+    (focus)="inviteLink.select()"
+    (click)="inviteLink.select()"
+  />
+  <div class="invite-actions">
+    @if (nativeShareAvailable()) {
+      <button
+        type="button"
+        class="invite-action share-action"
+        [attr.aria-disabled]="busy() !== null"
+        (click)="share()"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2" />
+        </svg>
+        {{ busy() === 'share' ? 'Открываем…' : 'Поделиться' }}
+      </button>
+    }
+    <button
+      type="button"
+      class="invite-action copy-action"
+      [class.copy-primary]="!nativeShareAvailable()"
+      [attr.aria-disabled]="busy() !== null"
+      (click)="copy(inviteLink)"
+    >
+      <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="8" y="8" width="12" height="12" rx="2" />
+        <path d="M15 8V4H4v11h4" />
+      </svg>
+      {{ busy() === 'copy' ? 'Копируем…' : 'Скопировать ссылку' }}
+    </button>
+  </div>
+  <p class="invite-message" role="status" aria-atomic="true">{{ message() }}</p>
+</div>

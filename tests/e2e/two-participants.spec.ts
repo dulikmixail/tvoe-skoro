@@ -128,6 +128,67 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expect(owner.locator('.question-sheet .companion-message')).toHaveText(
       'У каждого своё время. Какое оно у тебя?',
     );
+    await expect(owner.locator('.range-presets button[aria-pressed="true"]')).toHaveCount(0);
+    const rangePicker = owner.locator('.range-picker');
+    await expect(rangePicker).toHaveAttribute('role', 'group');
+    await expect(rangePicker).toHaveAttribute('aria-labelledby', 'range-picker-title');
+    await expect(rangePicker.locator('#range-picker-title')).not.toBeEmpty();
+    await expect(rangePicker.locator('.range-presets')).toBeVisible();
+    await expect(owner.getByLabel('От, ползунок', { exact: true })).toBeVisible();
+    const rangeTrack = rangePicker.locator('.range-track');
+    await expect(rangeTrack).toHaveCount(1);
+    await expect(rangeTrack.locator('input[type="range"]')).toHaveCount(2);
+    const sharedBounds = await rangeTrack.locator('input[type="range"]').evaluateAll((sliders) =>
+      sliders.map((slider) => {
+        const bounds = slider.getBoundingClientRect();
+        return { centerY: bounds.y + bounds.height / 2, left: bounds.left, right: bounds.right };
+      }),
+    );
+    expect(sharedBounds[0].centerY).toBeCloseTo(sharedBounds[1].centerY, 1);
+    expect(sharedBounds[0].left).toBeCloseTo(sharedBounds[1].left, 1);
+    expect(sharedBounds[0].right).toBeCloseTo(sharedBounds[1].right, 1);
+    // Choosing which handle to move or merely focusing it never creates an answer.
+    await rangePicker.getByRole('button', { name: 'Выбрать границу От', exact: true }).click();
+    await expect(owner.getByLabel('От, ползунок', { exact: true })).toBeFocused();
+    await rangePicker.getByRole('button', { name: 'Выбрать границу До', exact: true }).click();
+    await expect(owner.getByLabel('До, ползунок', { exact: true })).toBeFocused();
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('');
+    await expectEmptyPreview(owner);
+
+    // LAN pages can lack Clipboard API; a successful fallback does not need manual selection.
+    await owner.evaluate(() =>
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: undefined,
+      }),
+    );
+    await owner.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
+    await expect(owner.locator('app-invite-share [role="status"]')).toContainText(
+      'Ссылка скопирована',
+    );
+    await expect(inviteInput).not.toBeFocused();
+
+    await owner.getByRole('button', { name: '5–15 минут', exact: true }).click();
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('5');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('15');
+    await expectAnswerPreview(owner, [5, 15]);
+    const minSlider = owner.getByLabel('От, ползунок', { exact: true });
+    await minSlider.press('End');
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('15');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('15');
+    // Coincident handles remain independently keyboard accessible on the shared track.
+    await minSlider.press('ArrowLeft');
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('14');
+    await owner.getByLabel('До, ползунок', { exact: true }).press('ArrowRight');
+    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('16');
+    await expectAnswerPreview(owner, [14, 16]);
+    await owner.getByRole('button', { name: '5–15 минут', exact: true }).click();
+    await minSlider.press('ArrowRight');
+    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('6');
+    await expectAnswerPreview(owner, [6, 15]);
+    await owner.getByLabel('От', { exact: true }).fill('');
+    await owner.getByLabel('До', { exact: true }).fill('');
     await owner.getByRole('button', { name: 'Далее', exact: true }).click();
     await expect(owner.getByLabel('От', { exact: true })).toBeFocused();
     await expect(owner.locator('#range-error')).not.toBeEmpty();
@@ -164,6 +225,7 @@ test('two independent browsers preserve drafts and reveal a shared result only a
     await expectEmptyPreview(owner);
     await owner.getByRole('button', { name: '← Назад', exact: true }).click();
     await expectAnswerPreview(owner, [10, 20]);
+    await expect(owner.locator('.progress-segments .complete')).toHaveCount(1);
     await owner.reload();
     await expect(owner.getByText('2 из 5', { exact: true })).toBeVisible();
     await expectEmptyPreview(owner);

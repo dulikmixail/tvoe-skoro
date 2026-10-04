@@ -211,28 +211,16 @@
           <div class="room-expiry">
             <span aria-hidden="true">◷</span>
             <p>
-              Доступна до<br /><strong>{{
-                session.expiresAt | date: 'd MMMM, HH:mm' : '' : 'ru'
-              }}</strong>
+              До <strong>{{ session.expiresAt | date: 'd MMMM, HH:mm' : '' : 'ru' }}</strong>
             </p>
           </div>
           @if (session.inviteUrl) {
-            <div class="share-card">
-              <h3>Пригласите другого участника</h3>
-              <p>Отправьте ссылку лично. Отвечать можно уже сейчас.</p>
-              <input
-                #inviteLink
-                class="invite-input"
-                aria-label="Ссылка приглашения"
-                [value]="session.inviteUrl"
-                readonly
-                (click)="inviteLink.select()"
-              />
-              <button type="button" class="button secondary compact" (click)="copy(inviteLink)">
-                Скопировать ссылку <span aria-hidden="true">↗</span>
-              </button>
-              <p class="copy-message" role="status">{{ copyMessage() }}</p>
-            </div>
+            <app-invite-share [url]="session.inviteUrl" />
+          }
+          @if (session.partnerStatus !== 'not_joined' && session.self.status === 'answering') {
+            <p class="room-partner">
+              <span aria-hidden="true">●</span> Другой участник: {{ partnerLabel() }}
+            </p>
           }
         </aside>
         <section class="room-main">
@@ -361,100 +349,65 @@
                 @for (item of session.questions; track item.id; let i = $index) {
                   <span
                     [class.active]="i === editor.index()"
-                    [class.complete]="i < editor.index()"
+                    [class.complete]="editor.completedQuestionIds().has(item.id)"
                   ></span>
                 }
               </div>
               <div class="question-sheet">
-                <p class="eyebrow question-eyebrow">ПРЕДСТАВЬТЕ СИТУАЦИЮ</p>
-                <p id="question-context" class="question-context">{{ question.context }}</p>
-                <h1
-                  tabindex="-1"
-                  aria-describedby="question-progress question-context question-text"
-                >
-                  {{ phrase(question.id) }}
-                </h1>
-                <h2 id="question-text" class="question-text">{{ question.text }}</h2>
-                <app-skorik-companion scene="question" />
-                <form [formGroup]="editor.form" (ngSubmit)="next()" novalidate>
-                  <fieldset [disabled]="room.busy() || room.uncertain()">
-                    <legend class="sr-only">Ваш диапазон в минутах</legend>
-                    <div class="range-fields">
-                      <div class="number-field">
-                        <label for="range-min">От</label>
-                        <div class="number-input">
-                          <input
-                            id="range-min"
-                            type="number"
-                            inputmode="numeric"
-                            autocomplete="off"
-                            formControlName="minMinutes"
-                            required
-                            [min]="question.minMinutes"
-                            [max]="question.maxMinutes"
-                            [step]="question.step"
-                            placeholder="—"
-                            aria-describedby="range-help range-error"
-                            [attr.aria-invalid]="editor.attempted() && editor.form.invalid"
-                          /><span aria-hidden="true">мин</span>
-                        </div>
+                <div class="question-story">
+                  <p class="eyebrow question-eyebrow">ПРЕДСТАВЬТЕ СИТУАЦИЮ</p>
+                  <h1
+                    tabindex="-1"
+                    aria-describedby="question-progress question-context question-text"
+                  >
+                    {{ phrase(question.id) }}
+                  </h1>
+                  <p id="question-context" class="question-context">{{ question.context }}</p>
+                  <h2 id="question-text" class="question-text">{{ question.text }}</h2>
+                  <app-skorik-companion scene="question" />
+                </div>
+                <div class="question-response">
+                  <form [formGroup]="editor.form" (ngSubmit)="next()" novalidate>
+                    <fieldset [disabled]="room.busy() || room.uncertain()">
+                      <legend class="sr-only">Ваш диапазон в минутах</legend>
+                      <app-time-range-input
+                        [question]="question"
+                        [form]="editor.form"
+                        [revision]="editor.draftRevision()"
+                        [attempted]="editor.attempted()"
+                        [error]="editor.fieldError()"
+                        [disabled]="room.busy() || room.uncertain()"
+                      />
+                      <app-answer-preview [question]="question" [range]="editor.previewRange()" />
+                      <div class="question-actions">
+                        <button
+                          type="button"
+                          class="button secondary"
+                          (click)="editor.back()"
+                          [disabled]="editor.index() === 0"
+                        >
+                          ← Назад
+                        </button>
+                        <button type="submit" class="button primary">
+                          {{
+                            editor.index() === session.questions.length - 1
+                              ? 'Проверить ответы'
+                              : 'Далее'
+                          }}
+                          <span aria-hidden="true">→</span>
+                        </button>
                       </div>
-                      <span class="range-dash" aria-hidden="true">—</span>
-                      <div class="number-field">
-                        <label for="range-max">До</label>
-                        <div class="number-input">
-                          <input
-                            id="range-max"
-                            type="number"
-                            inputmode="numeric"
-                            autocomplete="off"
-                            formControlName="maxMinutes"
-                            required
-                            [min]="question.minMinutes"
-                            [max]="question.maxMinutes"
-                            [step]="question.step"
-                            placeholder="—"
-                            aria-describedby="range-help range-error"
-                            [attr.aria-invalid]="editor.attempted() && editor.form.invalid"
-                          /><span aria-hidden="true">мин</span>
-                        </div>
-                      </div>
-                    </div>
-                    <p id="range-help" class="input-help">
-                      От {{ question.minMinutes }} до {{ question.maxMinutes }} минут · шаг
-                      {{ question.step }} мин<br />Для точного числа укажите одинаковые значения.
-                    </p>
-                    <p id="range-error" class="field-error" aria-live="polite">
-                      {{ editor.attempted() ? editor.fieldError() : '' }}
-                    </p>
-                    <app-answer-preview [question]="question" [range]="editor.previewRange()" />
-                    <div class="question-actions">
-                      <button
-                        type="button"
-                        class="button secondary"
-                        (click)="editor.back()"
-                        [disabled]="editor.index() === 0"
-                      >
-                        ← Назад</button
-                      ><button type="submit" class="button primary">
-                        {{
-                          editor.index() === session.questions.length - 1
-                            ? 'Проверить ответы'
-                            : 'Далее'
-                        }}
-                        <span aria-hidden="true">→</span>
-                      </button>
-                    </div>
-                  </fieldset>
-                </form>
-                <p class="save-note">
-                  <span aria-hidden="true">{{ storage.unavailable() ? '!' : '✓' }}</span>
-                  {{
-                    storage.unavailable()
-                      ? 'Черновик хранится только на открытой странице'
-                      : 'Ответы сохраняются в этом браузере'
-                  }}
-                </p>
+                    </fieldset>
+                  </form>
+                  <p class="save-note">
+                    <span aria-hidden="true">{{ storage.unavailable() ? '!' : '✓' }}</span>
+                    {{
+                      storage.unavailable()
+                        ? 'Черновик хранится только на открытой странице'
+                        : 'Ответы сохраняются в этом браузере'
+                    }}
+                  </p>
+                </div>
               </div>
             </section>
           }

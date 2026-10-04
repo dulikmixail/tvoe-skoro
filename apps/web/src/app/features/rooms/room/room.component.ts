@@ -24,6 +24,8 @@ import { RoomDraftService } from './room-draft.service';
 import { AnswerPreviewComponent } from './answer-preview.component';
 import { SkorikCompanionComponent } from './skorik-companion.component';
 import { RoundOpeningComponent } from './round-opening.component';
+import { InviteShareComponent } from './invite-share.component';
+import { TimeRangeInputComponent } from './time-range-input.component';
 import { RoomApiService } from '../data-access/room-api.service';
 import { errorMessage, retryDelay } from '../../../core/http/request-errors';
 
@@ -38,6 +40,8 @@ import { errorMessage, retryDelay } from '../../../core/http/request-errors';
     AnswerPreviewComponent,
     SkorikCompanionComponent,
     RoundOpeningComponent,
+    InviteShareComponent,
+    TimeRangeInputComponent,
   ],
   providers: [RoomSessionService, RoomDraftService],
   templateUrl: './room.component.html',
@@ -58,7 +62,6 @@ export class RoomComponent implements OnInit {
   protected readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
   protected readonly format = formatRange;
   protected readonly phrase = phrase;
-  protected readonly copyMessage = signal('');
   protected readonly newRoundBusy = signal(false);
   protected readonly newRoundError = signal('');
   protected readonly newRoundRetryAt = signal<number | null>(null);
@@ -185,20 +188,6 @@ export class RoomComponent implements OnInit {
   protected savedAnswer(questionId: string): string {
     const answer = this.room.state()?.self.answers?.find((item) => item.questionId === questionId);
     return answer ? formatRange(answer) : '—';
-  }
-  protected async copy(input: HTMLInputElement): Promise<void> {
-    const url = this.room.state()?.inviteUrl;
-    if (!url) return;
-    try {
-      if (!navigator.clipboard) throw new Error('Clipboard unavailable');
-      await navigator.clipboard.writeText(url);
-      this.copyMessage.set('Ссылка скопирована. Отправьте её нужному человеку лично.');
-    } catch {
-      input.focus();
-      input.select();
-      input.setSelectionRange(0, url.length);
-      this.copyMessage.set('Выделили ссылку. Скопируйте её вручную и отправьте нужному человеку.');
-    }
   }
   protected comparisonQuestion(id: string): Question | undefined {
     return this.room.results()?.questions.find((question) => question.id === id);

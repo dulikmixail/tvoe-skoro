@@ -1,0 +1,125 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+.invite-card {
+  padding: 18px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+}
+
+.invite-heading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.invite-symbol {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  background: var(--sun);
+  border-radius: 10px;
+  font-size: 20px;
+  line-height: 1;
+}
+
+h3 {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -0.02em;
+}
+
+.invite-description {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.invite-link {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--muted);
+  font-size: 16px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.invite-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.invite-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 170px;
+  gap: 8px;
+  min-height: 46px;
+  padding: 11px 12px;
+  border: 1px solid var(--ink);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.share-action,
+.copy-primary {
+  background: var(--ink);
+  color: var(--card);
+}
+
+.invite-action svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.invite-action[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.invite-message {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.invite-message:empty {
+  margin-top: 0;
+}
+
+@media (hover: hover) {
+  .invite-action[aria-disabled='false']:hover {
+    background: var(--sun);
+    color: var(--ink);
+  }
+}
+
+@media (max-width: 600px) {
+  .invite-card {
+    padding: 16px;
+  }
+}
