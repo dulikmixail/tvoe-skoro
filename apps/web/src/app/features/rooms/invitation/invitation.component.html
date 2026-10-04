@@ -19,10 +19,11 @@
     </p>
     <a class="button primary" routerLink="/">На главную <span aria-hidden="true">↗</span></a>
   } @else if (invitation(); as invite) {
-    <div class="state-symbol state-mascots" aria-hidden="true">
-      <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
+    <div class="state-symbol invitation-theme-art" aria-hidden="true">
+      <img [src]="artwork(invite.questionSetVersion)" alt="" />
     </div>
     <p class="eyebrow">ПРИГЛАШЕНИЕ ДЛЯ ДВОИХ</p>
+    <p class="theme-badge">{{ themeTitle(invite.questionSetVersion) }}</p>
     <h1>Узнаем, что для вас <span class="hero-highlight">«скоро»?</span></h1>
     <p class="lead">
       Кто-то хочет чуть лучше понимать ваше время. Ответьте на пять вопросов — и сравните, что вы

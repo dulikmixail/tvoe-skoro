@@ -34,23 +34,38 @@ export class BrowserStorageService {
   rooms(): SavedRoom[] {
     const value = this.get(this.roomsKey);
     if (!Array.isArray(value)) return [];
-    return value.filter(
-      (item): item is SavedRoom =>
-        !!item &&
-        typeof item.sessionId === 'string' &&
-        typeof item.expiresAt === 'string' &&
-        Date.parse(item.expiresAt) > Date.now() &&
-        ['answering', 'waiting', 'ready'].includes(item.status),
-    );
+    return value
+      .filter(
+        (item): item is SavedRoom =>
+          !!item &&
+          typeof item.sessionId === 'string' &&
+          typeof item.expiresAt === 'string' &&
+          Date.parse(item.expiresAt) > Date.now() &&
+          ['answering', 'waiting', 'ready'].includes(item.status),
+      )
+      .map(({ questionSetVersion, ...room }) => ({
+        ...room,
+        ...(typeof questionSetVersion === 'string' && questionSetVersion.length > 0
+          ? { questionSetVersion }
+          : {}),
+      }));
   }
-  remember(sessionId: string, expiresAt: string, status: SavedRoom['status'] = 'answering'): void {
+  remember(
+    sessionId: string,
+    expiresAt: string,
+    status: SavedRoom['status'] = 'answering',
+    questionSetVersion?: string,
+  ): void {
     const rooms = this.rooms();
     const existing = rooms.find((room) => room.sessionId === sessionId);
+    const version =
+      questionSetVersion === undefined ? existing?.questionSetVersion : questionSetVersion;
     const room = {
       sessionId,
       expiresAt,
       status,
       createdAt: existing?.createdAt ?? new Date().toISOString(),
+      ...(typeof version === 'string' && version.length > 0 ? { questionSetVersion: version } : {}),
     };
     this.set(
       this.roomsKey,
@@ -66,6 +81,7 @@ export class BrowserStorageService {
         : state.self.status === 'submitted'
           ? 'waiting'
           : 'answering',
+      state.questionSetVersion,
     );
   }
   forget(id: string): void {

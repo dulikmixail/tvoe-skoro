@@ -14,12 +14,14 @@ import {
 } from '@angular/core';
 import { ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import type { Comparison, MinuteRange, Question } from '@soon/shared';
-import { roomThemeForVersion } from '@soon/shared';
+import type { Comparison, MinuteRange, Question, RoomThemeId } from '@soon/shared';
+import { DEFAULT_ROOM_THEME_ID, ROOM_THEMES, roomThemeForVersion } from '@soon/shared';
 import type { DraftValue } from '../../../core/browser-storage/guest-storage.types';
 import { BrowserStorageService } from '../../../core/browser-storage/browser-storage.service';
 import { AccountService } from '../../../core/account/account.service';
 import { formatRange, phrase } from '../../../shared/time/time-format';
+import { themeTitle } from '../../../shared/themes/theme-presentation';
+import { ThemePickerComponent } from '../../../shared/themes/theme-picker.component';
 import { RoomSessionService } from './room-session.service';
 import { RoomDraftService } from './room-draft.service';
 import { AnswerPreviewComponent } from './answer-preview.component';
@@ -43,6 +45,7 @@ import { errorMessage, retryDelay } from '../../../core/http/request-errors';
     RoundOpeningComponent,
     InviteShareComponent,
     TimeRangeInputComponent,
+    ThemePickerComponent,
   ],
   providers: [RoomSessionService, RoomDraftService],
   templateUrl: './room.component.html',
@@ -63,9 +66,12 @@ export class RoomComponent implements OnInit {
   protected readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
   protected readonly format = formatRange;
   protected readonly phrase = phrase;
+  protected readonly themeTitle = themeTitle;
   protected readonly newRoundBusy = signal(false);
   protected readonly newRoundError = signal('');
   protected readonly newRoundRetryAt = signal<number | null>(null);
+  protected readonly choosingTheme = signal(false);
+  protected readonly nextTheme = signal<RoomThemeId>(DEFAULT_ROOM_THEME_ID);
   private readonly scene = computed(() => {
     if (this.room.loading()) return 'loading';
     if (this.room.terminal()) return 'terminal';
@@ -143,7 +149,35 @@ export class RoomComponent implements OnInit {
     const answers = this.editor.answersForSubmission();
     if (answers) await this.room.submit(answers);
   }
-  protected async createRound(): Promise<void> {
+  protected chooseAnotherTheme(): void {
+    if (this.newRoundBusy() || !this.room.results()) return;
+    const currentVersion = this.room.results()!.questionSetVersion;
+    this.nextTheme.set(
+      ROOM_THEMES.find((theme) => theme.questionSetVersion !== currentVersion)?.id ??
+        DEFAULT_ROOM_THEME_ID,
+    );
+    this.newRoundError.set('');
+    this.choosingTheme.set(true);
+    this.focusAfterRender('.next-theme-panel input:checked');
+  }
+  protected cancelThemeChoice(): void {
+    if (this.newRoundBusy()) return;
+    this.choosingTheme.set(false);
+    this.newRoundError.set('');
+    this.focusAfterRender('#choose-next-theme');
+  }
+  private focusAfterRender(selector: string): void {
+    afterNextRender(
+      {
+        write: () => {
+          if (!this.destroyRef.destroyed)
+            this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+  protected async createRound(themeId?: RoomThemeId): Promise<void> {
     const results = this.room.results();
     const expiresAt = this.room.state()?.expiresAt;
     if (
@@ -154,7 +188,14 @@ export class RoomComponent implements OnInit {
       !expiresAt
     )
       return;
-    const theme = roomThemeForVersion(results.questionSetVersion);
+    if (Date.now() >= Date.parse(expiresAt)) {
+      this.newRoundError.set('Срок этой комнаты закончился. Выбери новый раунд на главной.');
+      return;
+    }
+    const theme =
+      themeId === undefined
+        ? roomThemeForVersion(results.questionSetVersion)
+        : ROOM_THEMES.find((candidate) => candidate.id === themeId);
     if (!theme) {
       this.newRoundError.set('Для этой версии вопросов новый раунд пока недоступен.');
       return;
@@ -170,7 +211,12 @@ export class RoomComponent implements OnInit {
     try {
       const result = await this.api.create(theme.id);
       if (!current()) return;
-      this.storage.remember(result.sessionId, result.expiresAt);
+      this.storage.remember(
+        result.sessionId,
+        result.expiresAt,
+        'answering',
+        result.questionSetVersion,
+      );
       await this.router.navigate(['/s', result.sessionId]);
     } catch (error) {
       if (!current()) return;

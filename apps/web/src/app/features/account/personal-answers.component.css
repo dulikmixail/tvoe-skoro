@@ -1,0 +1,21 @@
+.personal-theme {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 12px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 12px 16px;
+  margin-top: 22px;
+  background: var(--lilac);
+  border: 1.5px solid var(--ink);
+  border-radius: 4px;
+}
+
+.personal-theme span {
+  font-size: 13px;
+}
+
+.personal-theme strong {
+  font-size: 18px;
+}

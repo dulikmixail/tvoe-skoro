@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type {
@@ -8,6 +8,7 @@ import type {
   SessionResults,
   SessionState,
 } from '@soon/shared';
+import { EVERYDAY_THEME, WALK_THEME } from '@soon/shared';
 
 // Invitation links and guest cookies must not appear in failure artifacts.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -36,6 +37,103 @@ const partnerAnswers = [
 const walkPrompt =
   'Как заранее назвать длительность всей прогулки, включая остановки и возвращение домой?';
 const screenshotDirectory = process.env.SOON_THEME_QA_DIR;
+
+async function expectThemePickerWidths(
+  page: Page,
+  picker: Locator,
+  screenshotPrefix: string,
+  screenshotScope = picker,
+): Promise<void> {
+  for (const width of [320, 360, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(
+      picker.getByRole('radio', { name: EVERYDAY_THEME.title, exact: true }),
+    ).toBeVisible();
+    await expect(picker.getByRole('radio', { name: WALK_THEME.title, exact: true })).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+    for (const card of await picker.locator('.theme-card').all()) {
+      const box = await card.boundingBox();
+      expect(box !== null && box.width >= 44 && box.height >= 44).toBe(true);
+    }
+    for (const radio of await picker.getByRole('radio').all()) {
+      const box = await radio.boundingBox();
+      expect(box !== null && box.width >= 44 && box.height >= 44).toBe(true);
+    }
+    await expect
+      .poll(() =>
+        picker
+          .locator('img')
+          .evaluateAll(
+            (images) =>
+              images.length === 2 &&
+              images.every(
+                (image) =>
+                  image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0,
+              ),
+          ),
+      )
+      .toBe(true);
+    if (screenshotDirectory) {
+      await screenshotScope.locator('img').evaluateAll(async (images) => {
+        await Promise.all(
+          images
+            .filter((image) => image instanceof HTMLImageElement)
+            .map((image) => image.decode()),
+        );
+        await new Promise<void>((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+        );
+      });
+      await screenshotScope.screenshot({
+        path: join(screenshotDirectory, `${screenshotPrefix}-${width}.png`),
+        animations: 'disabled',
+      });
+    }
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+}
+
+async function createByDoubleClick(
+  page: Page,
+  button: Locator,
+  themeId: 'everyday' | 'walk',
+): Promise<CreatedSession> {
+  const element = await button.elementHandle();
+  if (!element) throw new Error('Кнопка создания комнаты не найдена.');
+  let release = () => {};
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requests = 0;
+  const matcher = '**/api/sessions';
+  await page.route(matcher, async (route) => {
+    requests++;
+    await gate;
+    await route.continue();
+  });
+  const response = page.waitForResponse(
+    (reply) =>
+      new URL(reply.url()).pathname === '/api/sessions' && reply.request().method() === 'POST',
+  );
+  try {
+    await button.dblclick();
+    await expect.poll(() => requests).toBe(1);
+    await expect
+      .poll(() => element.evaluate((node) => node instanceof HTMLButtonElement && node.disabled))
+      .toBe(true);
+    for (const radio of await page.getByRole('radio').all()) await expect(radio).toBeDisabled();
+  } finally {
+    release();
+  }
+  const created = await response;
+  await page.unroute(matcher);
+  expect(created.status()).toBe(201);
+  expect(created.request().postDataJSON()).toEqual({ themeId });
+  expect(requests).toBe(1);
+  return created.json();
+}
 
 async function navigate(page: Page, url: string): Promise<void> {
   try {
@@ -169,7 +267,7 @@ async function completeWalk(
   await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
 }
 
-test('walking rooms keep their questions through drafts, both submissions and a new round', async ({
+test('theme choices create walking rooms and preserve drafts, results and separate new rounds', async ({
   browser,
   baseURL,
 }) => {
@@ -183,7 +281,40 @@ test('walking rooms keep their questions through drafts, both submissions and a 
     const pageErrors: Error[] = [];
     owner.on('pageerror', (error) => pageErrors.push(error));
     partner.on('pageerror', (error) => pageErrors.push(error));
-    const created = await createSession(owner, origin, { themeId: 'walk' });
+    let creations = 0;
+    owner.on('request', (request) => {
+      if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/sessions')
+        creations++;
+    });
+    await navigate(owner, origin);
+    const homePicker = owner.getByRole('group', { name: 'О чём поговорим?', exact: true });
+    const everydayRadio = homePicker.getByRole('radio', {
+      name: EVERYDAY_THEME.title,
+      exact: true,
+    });
+    const walkRadio = homePicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
+    await expect(homePicker.getByRole('radio')).toHaveCount(2);
+    await expect(everydayRadio).toBeChecked();
+    await expect(walkRadio).not.toBeChecked();
+    await everydayRadio.focus();
+    await everydayRadio.press('ArrowRight');
+    await expect(walkRadio).toBeChecked();
+    await expect(walkRadio).toBeFocused();
+    await walkRadio.press('ArrowLeft');
+    await expect(everydayRadio).toBeChecked();
+    await everydayRadio.press('ArrowRight');
+    await expect(walkRadio).toBeChecked();
+    expect(creations).toBe(0);
+    await everydayRadio.check();
+    await expectThemePickerWidths(owner, homePicker, 'home-everyday', owner.locator('.home-grid'));
+    await walkRadio.check();
+    await expectThemePickerWidths(owner, homePicker, 'home-walk', owner.locator('.home-grid'));
+    const created = await createByDoubleClick(
+      owner,
+      owner.getByRole('button', { name: 'Пригласить друга', exact: true }),
+      'walk',
+    );
+    expect(creations).toBe(1);
     expect(created.questionSetVersion).toBe('walk-ru-v1');
     expect(new URL(created.inviteUrl).pathname.startsWith('/join/')).toBe(true);
     const roomUrl = `${origin}/s/${created.sessionId}`;
@@ -202,6 +333,7 @@ test('walking rooms keep their questions through drafts, both submissions and a 
     expect(initial.self).toEqual({ slot: 1, status: 'answering', answers: null });
     expect(initial.partnerStatus).toBe('not_joined');
     await navigate(owner, roomUrl);
+    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
     await expectQuestion(owner, 0, initial.questions);
     await expectEmptyAnswer(owner);
 
@@ -255,13 +387,30 @@ test('walking rooms keep their questions through drafts, both submissions and a 
         ownerGuest.value !== partnerGuest.value,
     ).toBe(true);
     await navigate(partner, created.inviteUrl);
+    await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
     await expect(
       partner.getByRole('button', { name: 'Присоединиться', exact: true }),
     ).toBeVisible();
+    for (const width of [320, 360, 800, 1280]) {
+      await partner.setViewportSize({ width, height: 900 });
+      await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
+      await expect
+        .poll(() =>
+          partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+        )
+        .toBe(true);
+      if (screenshotDirectory)
+        await partner.locator('.invitation-page').screenshot({
+          path: join(screenshotDirectory, `invitation-walk-${width}.png`),
+          animations: 'disabled',
+        });
+    }
+    await partner.setViewportSize({ width: 390, height: 844 });
     expect((await state(owner, origin, created.sessionId)).partnerStatus).toBe('not_joined');
     await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
     await expect.poll(() => partner.url() === roomUrl).toBe(true);
     const joined = await state(partner, origin, created.sessionId);
+    await expect(partner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
     expect(joined.questions).toEqual(initial.questions);
     expect(joined.questionSetVersion).toBe('walk-ru-v1');
     expect(joined.self).toEqual({ slot: 2, status: 'answering', answers: null });
@@ -279,6 +428,7 @@ test('walking rooms keep their questions through drafts, both submissions and a 
         page.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
       ).toBeVisible({ timeout: 15_000 });
       await expect(page.locator('.comparison-card')).toHaveCount(5);
+      await expect(page.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
       const response = await page.request.get(
         `${origin}/api/sessions/${created.sessionId}/results`,
       );
@@ -348,10 +498,12 @@ test('walking rooms keep their questions through drafts, both submissions and a 
     const repeated: CreatedSession = await repeatResponse.json();
     expect(repeated.questionSetVersion).toBe('walk-ru-v1');
     expect(repeated.sessionId !== created.sessionId).toBe(true);
+    expect(creations).toBe(2);
     await expect
       .poll(() => new URL(owner.url()).pathname === `/s/${repeated.sessionId}`)
       .toBe(true);
     await expectQuestion(owner, 0, initial.questions);
+    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
     await expectEmptyAnswer(owner);
     await expect(owner.locator('.result-opening, .comparison-card')).toHaveCount(0);
     const repeatState = await state(owner, origin, repeated.sessionId);
@@ -367,6 +519,96 @@ test('walking rooms keep their questions through drafts, both submissions and a 
     ).toBeVisible();
     await expect(owner.locator('.comparison-card')).toHaveCount(5);
     await expect(owner.locator('.result-opening .conversation-prompt')).toHaveText(walkPrompt);
+
+    // Choosing a different theme keeps the completed result intact until explicit creation.
+    const previousResult: SessionResults = await (
+      await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
+    ).json();
+    const otherTheme = owner.getByRole('button', { name: 'Попробовать другую тему', exact: true });
+    await otherTheme.click();
+    const nextPicker = owner.getByRole('group', { name: 'Выбери следующую тему', exact: true });
+    const nextEveryday = nextPicker.getByRole('radio', { name: EVERYDAY_THEME.title, exact: true });
+    const nextWalk = nextPicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
+    await expect(nextEveryday).toBeChecked();
+    await nextEveryday.focus();
+    await nextEveryday.press('ArrowRight');
+    await expect(nextWalk).toBeChecked();
+    await nextWalk.press('ArrowLeft');
+    await expect(nextEveryday).toBeChecked();
+    expect(creations).toBe(2);
+    await expect(owner.locator('.comparison-card')).toHaveCount(5);
+    await owner.getByRole('button', { name: 'Остаться с результатом', exact: true }).click();
+    await expect(nextPicker).toHaveCount(0);
+    await expect(otherTheme).toBeFocused();
+    expect(creations).toBe(2);
+    await otherTheme.click();
+    await expect(nextEveryday).toBeChecked();
+    await expectThemePickerWidths(
+      owner,
+      nextPicker,
+      'result-themes',
+      owner.locator('.next-theme-panel'),
+    );
+
+    // A rate limit keeps the selection and result, then permits one explicit retry.
+    await owner.route('**/api/sessions', (route) =>
+      route.fulfill({
+        status: 429,
+        headers: { 'Content-Type': 'application/json', 'Retry-After': '1' },
+        body: JSON.stringify({ code: 'RATE_LIMITED', message: 'Попробуй снова через секунду.' }),
+      }),
+    );
+    const rateLimited = owner.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/sessions' && response.status() === 429,
+    );
+    await owner.getByRole('button', { name: 'Начать новый раунд', exact: true }).click();
+    await rateLimited;
+    await expect(owner.getByRole('alert')).toContainText('Слишком много запросов.');
+    await expect(
+      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+    ).toBeDisabled();
+    await expect(nextEveryday).toBeChecked();
+    await expect(owner.locator('.comparison-card')).toHaveCount(5);
+    expect(creations).toBe(3);
+    await owner.unroute('**/api/sessions');
+    await expect(
+      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+    ).toBeEnabled();
+    expect(creations).toBe(3);
+    const changed = await createByDoubleClick(
+      owner,
+      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+      'everyday',
+    );
+    expect(creations).toBe(4);
+    expect(changed.questionSetVersion).toBe('time-ru-v1');
+    expect(
+      changed.sessionId !== created.sessionId && changed.sessionId !== repeated.sessionId,
+    ).toBe(true);
+    await expect.poll(() => new URL(owner.url()).pathname === `/s/${changed.sessionId}`).toBe(true);
+    await expectEmptyAnswer(owner);
+    await expect(owner.locator('.question-sheet h1')).toHaveText('«Скоро перезвоню»');
+    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(EVERYDAY_THEME.title);
+    const changedState = await state(owner, origin, changed.sessionId);
+    expect(changedState.questionSetVersion).toBe('time-ru-v1');
+    expect(changedState.questions.map((question) => question.id)).toEqual([
+      'call_soon',
+      'late_a_little',
+      'short_visit',
+      'get_ready_quickly',
+      'free_in_a_bit',
+    ]);
+    expect(changedState.self.answers).toBeNull();
+    expect(changedState.partnerStatus).toBe('not_joined');
+    await owner.goBack();
+    await expect.poll(() => owner.url() === roomUrl).toBe(true);
+    await expect(owner.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
+    await expect(owner.locator('.comparison-card')).toHaveCount(5);
+    const preserved: SessionResults = await (
+      await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
+    ).json();
+    expect(preserved).toEqual(previousResult);
 
     // The existing empty POST contract still creates the original five-question room.
     const base = await ownerContext.newPage();
@@ -395,4 +637,61 @@ test('walking rooms keep their questions through drafts, both submissions and a 
     await ownerContext.close();
     await partnerContext.close();
   }
+});
+
+test('saved room theme metadata remains honest until the server restores the pinned walking version', async ({
+  page,
+  baseURL,
+}) => {
+  const origin = new URL(baseURL!).origin;
+  const created = await createSession(page, origin, { themeId: 'walk' });
+  await navigate(page, origin);
+  for (const questionSetVersion of [undefined, null, 42, false, [], {}, '']) {
+    await page.evaluate(
+      ({ sessionId, expiresAt, questionSetVersion }) => {
+        localStorage.setItem(
+          'soon:rooms:v1',
+          JSON.stringify([
+            {
+              sessionId,
+              expiresAt,
+              createdAt: new Date().toISOString(),
+              status: 'answering',
+              questionSetVersion,
+            },
+          ]),
+        );
+      },
+      { sessionId: created.sessionId, expiresAt: created.expiresAt, questionSetVersion },
+    );
+    await page.reload();
+    await expect(page.locator('.saved-room')).toHaveCount(1);
+    await expect(page.locator('.saved-room')).toContainText('Тема не указана');
+    await expect(page.locator('.saved-room')).not.toContainText(EVERYDAY_THEME.title);
+    await expect(page.locator('.saved-room')).not.toContainText(WALK_THEME.title);
+  }
+  await page.evaluate(() => {
+    const records = JSON.parse(localStorage.getItem('soon:rooms:v1')!);
+    records[0].questionSetVersion = 'archived-ru-v1';
+    localStorage.setItem('soon:rooms:v1', JSON.stringify(records));
+  });
+  await page.reload();
+  await expect(page.locator('.saved-room')).toContainText('Сохранённая тема');
+  await expect(page.locator('.saved-room')).not.toContainText(EVERYDAY_THEME.title);
+  await page.locator('.saved-room').click();
+  await expect(page.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
+  await expectEmptyAnswer(page);
+  expect(
+    await page.evaluate((sessionId) => {
+      const records = JSON.parse(localStorage.getItem('soon:rooms:v1')!);
+      return (
+        records.find((record: { sessionId: string }) => record.sessionId === sessionId)
+          ?.questionSetVersion === 'walk-ru-v1'
+      );
+    }, created.sessionId),
+  ).toBe(true);
+  await navigate(page, origin);
+  await expect(page.locator('.saved-room')).toContainText(WALK_THEME.title);
+  await expect(page.locator('.saved-room')).not.toContainText('Тема не указана');
+  await expect(page.locator('.saved-room')).not.toContainText('Сохранённая тема');
 });

@@ -69,6 +69,7 @@
         <div class="results-intro">
           <div class="results-heading-copy">
             <p class="eyebrow">ВАШЕ ВРЕМЯ РЯДОМ</p>
+            <p class="theme-badge">{{ themeTitle(result.questionSetVersion) }}</p>
             <h1 tabindex="-1">Теперь <span class="hero-highlight">понятнее.</span></h1>
             <p class="lead">
               Одни и те же слова могут означать разное.<br />Вот как это получилось у вас двоих.
@@ -151,24 +152,78 @@
             }
           }
         </div>
-        <section class="repeat-round-card" aria-labelledby="repeat-round-title">
+        <section
+          class="repeat-round-card"
+          [class.repeat-round-choosing]="choosingTheme()"
+          aria-labelledby="repeat-round-title"
+        >
           <div>
             <p class="eyebrow">ЕЩЁ ОДИН РАЗГОВОР?</p>
-            <h2 id="repeat-round-title">А как скажет другой человек?</h2>
+            <h2 id="repeat-round-title">
+              {{ choosingTheme() ? 'О чём поговорим теперь?' : 'А как скажет другой человек?' }}
+            </h2>
             <p>
-              У каждого своё «скоро». Пригласи кого-нибудь ещё в новую комнату: пять вопросов те же,
-              ответы начинаются с чистого листа.
+              @if (choosingTheme()) {
+                Выбери тему для нового приглашения. Этот результат останется в прежней комнате.
+              } @else {
+                У каждого своё «скоро». Пригласи кого-нибудь ещё в новую комнату: пять вопросов те
+                же, ответы начинаются с чистого листа.
+              }
             </p>
           </div>
-          <button
-            type="button"
-            class="button primary"
-            [disabled]="newRoundBusy() || newRoundRetryAt() !== null || room.offline()"
-            (click)="createRound()"
-          >
-            {{ newRoundBusy() ? 'Создаём новую комнату…' : 'Попробовать с другим человеком' }}
-            <span aria-hidden="true">↗</span>
-          </button>
+          @if (!choosingTheme()) {
+            <div class="repeat-round-actions">
+              <button
+                type="button"
+                class="button primary"
+                [disabled]="newRoundBusy() || newRoundRetryAt() !== null || room.offline()"
+                (click)="createRound()"
+              >
+                {{ newRoundBusy() ? 'Создаём новую комнату…' : 'Попробовать с другим человеком' }}
+                <span aria-hidden="true">↗</span>
+              </button>
+              <button
+                id="choose-next-theme"
+                type="button"
+                class="button secondary"
+                [disabled]="newRoundBusy()"
+                (click)="chooseAnotherTheme()"
+              >
+                Попробовать другую тему
+              </button>
+            </div>
+          }
+          @if (choosingTheme()) {
+            <div class="next-theme-panel">
+              <app-theme-picker
+                name="result-theme"
+                legend="Выбери следующую тему"
+                [selected]="nextTheme()"
+                (selectedChange)="nextTheme.set($event)"
+                [disabled]="newRoundBusy()"
+              />
+              <p class="small muted">Новое приглашение. Ответы начинаются с чистого листа.</p>
+              <div class="next-theme-actions">
+                <button
+                  type="button"
+                  class="button primary"
+                  [disabled]="newRoundBusy() || newRoundRetryAt() !== null || room.offline()"
+                  (click)="createRound(nextTheme())"
+                >
+                  {{ newRoundBusy() ? 'Создаём новую комнату…' : 'Начать новый раунд' }}
+                  <span aria-hidden="true">↗</span>
+                </button>
+                <button
+                  type="button"
+                  class="text-button"
+                  [disabled]="newRoundBusy()"
+                  (click)="cancelThemeChoice()"
+                >
+                  Остаться с результатом
+                </button>
+              </div>
+            </div>
+          }
           @if (newRoundError()) {
             <p class="repeat-round-error" role="alert">{{ newRoundError() }}</p>
           }
@@ -207,6 +262,7 @@
         <aside class="room-sidebar">
           <a class="back-link" routerLink="/">← На главную</a>
           <p class="eyebrow">ВАША КОМНАТА</p>
+          <p class="theme-badge">{{ themeTitle(session.questionSetVersion) }}</p>
           <h2>У каждого<br />своё <span class="hero-highlight">«скоро».</span></h2>
           <div class="room-expiry">
             <span aria-hidden="true">◷</span>

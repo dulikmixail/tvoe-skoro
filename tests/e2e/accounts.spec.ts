@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { expect, test, type Page } from '@playwright/test';
+import { WALK_THEME } from '@soon/shared';
 
 // The optional account scenario sends real SMTP to a local Mailpit, never to a public inbox.
 // Disable artifacts containing one-time codes, cookies or email message bodies.
-test.use({ trace: 'off', screenshot: 'off' });
+test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 const mailpitUrl = process.env.TEST_MAILPIT_URL;
+const screenshotDirectory = process.env.SOON_THEME_QA_DIR;
 test.skip(!mailpitUrl, 'Set TEST_MAILPIT_URL explicitly for the isolated account/SMTP scenario.');
 
 const ownerAnswers = [
@@ -22,6 +26,22 @@ const partnerAnswers = [
   [10, 20],
   [0, 0],
 ];
+
+async function inspectArchiveWidths(page: Page, selector: string, prefix: string): Promise<void> {
+  for (const width of [320, 360, 800, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator(selector)).toBeVisible();
+    await expect
+      .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+      .toBe(true);
+    if (screenshotDirectory)
+      await page.locator(selector).screenshot({
+        path: join(screenshotDirectory, `${prefix}-${width}.png`),
+        animations: 'disabled',
+      });
+  }
+  await page.setViewportSize({ width: 360, height: 800 });
+}
 
 async function completeQuestions(page: Page, answers: number[][]): Promise<void> {
   for (let index = 0; index < answers.length; index++) {
@@ -97,6 +117,7 @@ test('guest result → optional email account → explicit own archive → secon
     );
   }
   const email = `e2e-${randomUUID()}@integration.invalid`;
+  if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });
   const seenMessages = new Set<string>();
   const ownerContext = await browser.newContext({
     viewport: { width: 360, height: 800 },
@@ -118,10 +139,12 @@ test('guest result → optional email account → explicit own archive → secon
     const partner = await partnerContext.newPage();
     const otherDevice = await otherContext.newPage();
     await owner.goto(baseURL!);
+    await owner.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
     await owner.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
     await expect(owner).toHaveURL(/\/s\/[^/?#]+$/);
     const roomUrl = owner.url();
     const sessionId = new URL(roomUrl).pathname.split('/').pop()!;
+    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
     const invitation = await owner
       .getByRole('textbox', { name: 'Ссылка приглашения', exact: true })
       .inputValue();
@@ -190,11 +213,14 @@ test('guest result → optional email account → explicit own archive → secon
     await expect(owner).toHaveURL(/\/account\/answers\/[^/?#]+$/);
     const entryUrl = owner.url();
     await expect(owner.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
+    await expect(owner.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
+    await inspectArchiveWidths(owner, '.personal-theme', 'archive-detail-walk');
     await expect(owner.locator('.comparison-card')).toHaveCount(0);
     const entryId = new URL(entryUrl).pathname.split('/').pop()!;
     const saved = await (
       await owner.request.get(`${baseURL}/api/account/answers/${entryId}`)
     ).json();
+    expect(saved.questionSetVersion).toBe('walk-ru-v1');
     expect(
       saved.answers.map((answer: { minMinutes: number; maxMinutes: number }) => [
         answer.minMinutes,
@@ -209,11 +235,14 @@ test('guest result → optional email account → explicit own archive → secon
     await verifyCode(otherDevice, await mailCode(email, seenMessages));
     await expect(otherDevice).toHaveURL(/\/account$/);
     await expect(otherDevice.locator('.archive-card')).toHaveCount(1);
+    await expect(otherDevice.locator('.archive-card h2')).toHaveText(WALK_THEME.title);
+    await inspectArchiveWidths(otherDevice, '.archive-list', 'archive-list-walk');
     expect((await otherContext.cookies()).some((cookie) => /soon_guest/.test(cookie.name))).toBe(
       false,
     );
     await otherDevice.locator('.archive-card').click();
     await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
+    await expect(otherDevice.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
     await otherDevice.getByRole('link', { name: 'Открыть общее сравнение', exact: true }).click();
     await expect(
       otherDevice.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),

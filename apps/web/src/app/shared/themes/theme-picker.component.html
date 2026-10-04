@@ -1,0 +1,33 @@
+<fieldset class="theme-picker" [disabled]="disabled()">
+  <legend>{{ legend() }}</legend>
+  <div class="theme-options">
+    @for (theme of themes; track theme.id) {
+      <label
+        class="theme-card"
+        [class.theme-card-selected]="selected() === theme.id"
+        [class.theme-card-walk]="theme.id === 'walk'"
+        [class.theme-card-disabled]="disabled()"
+        [for]="name() + '-' + theme.id"
+      >
+        <input
+          class="theme-radio"
+          type="radio"
+          [id]="name() + '-' + theme.id"
+          [name]="name()"
+          [value]="theme.id"
+          [checked]="selected() === theme.id"
+          [attr.aria-labelledby]="name() + '-' + theme.id + '-title'"
+          [attr.aria-describedby]="name() + '-' + theme.id + '-description'"
+          (change)="choose(theme.id)"
+        />
+        <span class="theme-art" aria-hidden="true">
+          <img [src]="artwork(theme.id)" alt="" width="120" height="90" />
+        </span>
+        <span class="theme-copy">
+          <strong [id]="name() + '-' + theme.id + '-title'">{{ theme.title }}</strong>
+          <span [id]="name() + '-' + theme.id + '-description'">{{ theme.shortDescription }}</span>
+        </span>
+      </label>
+    }
+  </div>
+</fieldset>

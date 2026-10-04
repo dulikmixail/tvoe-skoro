@@ -13,6 +13,7 @@ import type { PersonalAnswersSummary } from '@soon/shared';
 import { AccountService } from '../../core/account/account.service';
 import { accountError } from '../../core/account/account-errors';
 import { ambiguousSubmission } from '../../core/http/request-errors';
+import { themeTitle } from '../../shared/themes/theme-presentation';
 
 @Component({
   selector: 'app-account',
@@ -29,6 +30,7 @@ export class AccountComponent implements OnDestroy {
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly confirmDelete = signal(false);
+  protected readonly themeTitle = themeTitle;
   private request = 0;
   private destroyed = false;
 

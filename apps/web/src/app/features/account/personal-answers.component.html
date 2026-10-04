@@ -14,6 +14,9 @@
   } @else if (entry(); as saved) {
     <p class="eyebrow">ПЯТЬ ЛИЧНЫХ ОЩУЩЕНИЙ ВРЕМЕНИ</p>
     <h1>Моё <span class="hero-highlight">«скоро».</span></h1>
+    <p class="personal-theme">
+      <span>Тема раунда</span><strong>{{ themeTitle(saved.questionSetVersion) }}</strong>
+    </p>
     <p class="lead">Раунд {{ saved.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}.</p>
     <p class="small muted">Сохранено {{ saved.savedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
     <div class="personal-answer-list detail-answer-list">

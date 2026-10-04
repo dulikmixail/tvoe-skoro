@@ -8,4 +8,5 @@ export interface SavedRoom {
   expiresAt: string;
   createdAt: string;
   status: 'answering' | 'waiting' | 'ready';
+  questionSetVersion?: string;
 }

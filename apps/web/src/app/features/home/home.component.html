@@ -2,10 +2,26 @@
   <section class="hero-copy">
     <p class="eyebrow">МАЛЕНЬКОЕ ОТКРЫТИЕ О ВАС</p>
     <h1>Твоё <span class="hero-highlight">«скоро»</span><br />— это сколько?</h1>
-    <p class="hero-description">Одни слова.<br />Два ощущения времени.</p>
+    <p class="hero-description">Одни слова. Два ощущения времени.</p>
     <p class="hero-explainer">
       Ответьте вдвоём на пять вопросов и узнайте, что каждый имеет в виду.
     </p>
+    <section class="home-example" aria-labelledby="home-example-title">
+      <p><span>Пример</span><strong id="home-example-title">«Скоро буду»</strong></p>
+      <div class="home-example-ranges">
+        <div><span>Один человек</span><strong class="example-ribbon-you">20–30 мин</strong></div>
+        <div><span>Другой человек</span><strong class="example-ribbon-other">5–10 мин</strong></div>
+      </div>
+    </section>
+  </section>
+  <section class="hero-choice" aria-label="Тема нового раунда">
+    <app-theme-picker
+      name="home-theme"
+      legend="О чём поговорим?"
+      [selected]="selectedTheme()"
+      [disabled]="busy()"
+      (selectedChange)="selectedTheme.set($event)"
+    />
     <button class="button primary hero-button" type="button" (click)="create()" [disabled]="busy()">
       {{ busy() ? 'Создаём приглашение…' : 'Пригласить друга' }} <span aria-hidden="true">↗</span>
     </button>
@@ -16,20 +32,6 @@
     @if (error()) {
       <p class="notice error" role="alert">{{ error() }}</p>
     }
-  </section>
-  <section
-    class="illustration club-hero-art"
-    role="img"
-    aria-label="Два Скорика с разными лентами времени. Пример: «Скоро буду» — для одного 20–30, для другого 5–10 минут."
-  >
-    <div class="speech-bubble" aria-hidden="true">«Скоро буду»</div>
-    <img class="skoriki-duo hero-duo" src="assets/skoriki/club-duo.svg" alt="" aria-hidden="true" />
-    <div class="example-values hero-art-values" aria-hidden="true">
-      <span class="hero-art-value">20–30 мин</span><span class="hero-art-value">5–10 мин</span>
-    </div>
-    <p class="illustration-caption hero-art-caption" aria-hidden="true">
-      Наше «скоро» немного растянулось.
-    </p>
   </section>
 </div>
 <section class="steps-section" aria-labelledby="how-title">
@@ -69,13 +71,14 @@
       @for (room of rooms(); track room.sessionId) {
         <a class="saved-room" [routerLink]="['/s', room.sessionId]"
           ><div>
-            <strong>{{
+            <strong class="saved-room-theme">{{ themeTitle(room.questionSetVersion) }}</strong>
+            <span class="saved-room-status">{{
               room.status === 'answering'
                 ? 'Продолжить ответы'
                 : room.status === 'waiting'
                   ? 'Ждём другого участника'
                   : 'Посмотреть сравнение'
-            }}</strong
+            }}</span
             ><span>Доступна до {{ room.expiresAt | date: 'd MMM, HH:mm' : '' : 'ru' }}</span>
           </div>
           <span aria-hidden="true">↗</span></a

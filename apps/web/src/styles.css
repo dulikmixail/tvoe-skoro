@@ -23,6 +23,17 @@
 * {
   box-sizing: border-box;
 }
+.theme-badge {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 6px 12px;
+  border: 1px solid #a6cad9;
+  border-radius: 5px;
+  background: var(--soft-green);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.5;
+}
 body {
   margin: 0;
 }

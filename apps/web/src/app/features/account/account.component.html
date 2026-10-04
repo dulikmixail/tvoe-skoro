@@ -24,7 +24,7 @@
           <a class="archive-card" [routerLink]="['/account/answers', entry.id]"
             ><span class="archive-mark" aria-hidden="true">◷</span>
             <div>
-              <h2>Моё «скоро»</h2>
+              <h2>{{ themeTitle(entry.questionSetVersion) }}</h2>
               <p>Раунд {{ entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
               <span class="small muted">5 личных ответов</span>
             </div>

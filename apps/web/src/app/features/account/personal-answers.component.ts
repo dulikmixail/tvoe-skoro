@@ -15,6 +15,7 @@ import { AccountService } from '../../core/account/account.service';
 import { accountError } from '../../core/account/account-errors';
 import { ambiguousSubmission } from '../../core/http/request-errors';
 import { formatRange, phrase } from '../../shared/time/time-format';
+import { themeTitle } from '../../shared/themes/theme-presentation';
 
 @Component({
   selector: 'app-personal-answers',
@@ -22,6 +23,7 @@ import { formatRange, phrase } from '../../shared/time/time-format';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink],
   templateUrl: './personal-answers.component.html',
+  styleUrl: './personal-answers.component.css',
 })
 export class PersonalAnswersComponent implements OnDestroy {
   protected readonly accounts = inject(AccountService);
@@ -35,6 +37,7 @@ export class PersonalAnswersComponent implements OnDestroy {
   protected readonly confirmDelete = signal(false);
   protected readonly now = signal(Date.now());
   protected readonly phrase = phrase;
+  protected readonly themeTitle = themeTitle;
   private request = 0;
   private destroyed = false;
   private readonly timer = setInterval(() => this.now.set(Date.now()), 30000);
