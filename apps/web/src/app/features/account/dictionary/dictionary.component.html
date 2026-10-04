@@ -10,10 +10,64 @@
     </div>
     <img class="dictionary-skorik" src="assets/skoriki/club-sky.svg" alt="" aria-hidden="true" />
   </header>
+  @if (filtersAvailable()) {
+    <form class="dictionary-filters" (submit)="submitSearch($event)">
+      <div class="dictionary-search-field">
+        <label for="dictionary-search">Поиск по фразе</label>
+        <input
+          #search
+          id="dictionary-search"
+          type="search"
+          maxlength="80"
+          autocomplete="off"
+          placeholder="Например, «Скоро перезвоню»"
+          aria-describedby="dictionary-search-hint"
+          [value]="searchDraft()"
+          (input)="changeSearch(search.value)"
+        />
+        <p id="dictionary-search-hint">Ищем слова в сохранённых фразах. Ситуации остаются рядом.</p>
+      </div>
+      <fieldset class="dictionary-theme-filter">
+        <legend>Тема</legend>
+        <div class="dictionary-theme-options">
+          <label class="dictionary-theme-option" [class.selected]="selectedTheme() === undefined">
+            <input
+              type="radio"
+              name="dictionary-theme"
+              value="all"
+              [checked]="selectedTheme() === undefined"
+              (change)="chooseTheme(undefined)"
+            />
+            <span>Все темы</span>
+          </label>
+          @for (theme of themes; track theme.id) {
+            <label class="dictionary-theme-option" [class.selected]="selectedTheme() === theme.id">
+              <input
+                type="radio"
+                name="dictionary-theme"
+                [value]="theme.id"
+                [checked]="selectedTheme() === theme.id"
+                (change)="chooseTheme(theme.id)"
+              />
+              <span>{{ theme.title }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+      <button
+        class="dictionary-reset"
+        type="button"
+        [disabled]="!canResetFilters()"
+        (click)="resetFilters()"
+      >
+        Сбросить фильтры
+      </button>
+    </form>
+  }
   @if (loading()) {
     <div class="loading-state" role="status">
       <span class="loader"></span>
-      <p>Открываем словарик…</p>
+      <p>{{ hasFilters() ? 'Ищем сохранённые фразы…' : 'Открываем словарик…' }}</p>
     </div>
   } @else if (accounts.known() && !accounts.account()) {
     <section class="dictionary-empty">
@@ -29,7 +83,8 @@
   } @else if (accounts.known() && accounts.account()) {
     @if (rounds().length) {
       <p class="dictionary-count" role="status" aria-atomic="true">
-        Загружено раундов: <strong>{{ rounds().length }}</strong> · карточек:
+        {{ hasFilters() ? 'Загружено подходящих раундов:' : 'Загружено раундов:' }}
+        <strong>{{ rounds().length }}</strong> · карточек:
         <strong>{{ cardCount() }}</strong>
       </p>
       <div class="dictionary-board">
@@ -84,16 +139,29 @@
         </div>
       }
     } @else if (!error()) {
-      <section class="dictionary-empty">
-        <h2>В словарике пока нет ответов</h2>
-        <p>
-          После общего результата можно отдельно сохранить свои пять ответов. Тогда они появятся
-          здесь вместе с контекстом и датой.
-        </p>
-        <a class="button primary" routerLink="/"
-          >Выбрать тему раунда <span aria-hidden="true">↗</span></a
-        >
-      </section>
+      @if (hasFilters()) {
+        <section class="dictionary-empty dictionary-no-results">
+          <h2>Ничего не найдено</h2>
+          <p>
+            Попробуй другую фразу или тему. Можно убрать фильтры и посмотреть все сохранённые
+            ответы.
+          </p>
+          <button class="button primary" type="button" (click)="resetFilters()">
+            Показать все фразы
+          </button>
+        </section>
+      } @else {
+        <section class="dictionary-empty">
+          <h2>В словарике пока нет ответов</h2>
+          <p>
+            После общего результата можно отдельно сохранить свои пять ответов. Тогда они появятся
+            здесь вместе с контекстом и датой.
+          </p>
+          <a class="button primary" routerLink="/"
+            >Выбрать тему раунда <span aria-hidden="true">↗</span></a
+          >
+        </section>
+      }
     }
     <p class="dictionary-note">
       Каждый раунд сохранён отдельно. Даже похожая фраза может относиться к другой ситуации. Вход не

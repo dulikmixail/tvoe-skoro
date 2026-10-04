@@ -75,6 +75,29 @@ describe('dictionary cards keep the saved question context', () => {
     assert.equal(cards[1].answer?.minMinutes, 17);
   });
 
+  it('filters cards by their saved phrase while preserving an exact zero answer', () => {
+    const entry = snapshot();
+    const cards = dictionaryCards(entry, '«ЧЕРЕЗ   МГНОВЕНИЕ»');
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].question, entry.questions[0]);
+    assert.deepEqual(cards[0].answer, { questionId: 'call_soon', minMinutes: 0, maxMinutes: 0 });
+    assert.deepEqual(dictionaryCards(entry, 'скоро перезвоню'), []);
+    assert.deepEqual(dictionaryCards(entry, 'сохраненная ситуация'), []);
+  });
+
+  it('filters retired question text without inventing an answer for a missing matching card', () => {
+    const entry = snapshot();
+    entry.answers = entry.answers.filter((answer) => answer.questionId !== 'retired_question');
+    const cards = dictionaryCards(entry, 'ДЛИЛАСЬ ПАУЗА');
+    assert.equal(cards.length, 1);
+    assert.equal(cards[0].question.id, 'retired_question');
+    assert.equal(cards[0].answer, undefined);
+  });
+
+  it('returns all saved cards in question order when the normalized search is empty', () => {
+    assert.deepEqual(dictionaryCards(snapshot(), ' «"» '), dictionaryCards(snapshot()));
+  });
+
   it('does not mutate the snapshot while presenting its values', () => {
     const entry = snapshot();
     const before = structuredClone(entry);
@@ -83,7 +106,7 @@ describe('dictionary cards keep the saved question context', () => {
     Object.freeze(entry.questions);
     Object.freeze(entry.answers);
     Object.freeze(entry);
-    dictionaryCards(entry);
+    dictionaryCards(entry, 'мгновение');
     assert.deepEqual(entry, before);
   });
 });

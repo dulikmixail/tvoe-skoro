@@ -489,6 +489,39 @@ test('guest result → optional email account → explicit own archive → secon
       .toBe(true);
     await expectWalkingDictionary(otherDevice, saved);
     await inspectDictionaryWidths(otherDevice);
+    const search = otherDevice.getByRole('searchbox', { name: 'Поиск по фразе', exact: true });
+    await search.fill('«НА  МИНУТКУ»');
+    const filteredReply = otherDevice.waitForResponse((reply) => {
+      const url = new URL(reply.url());
+      return (
+        url.pathname === '/api/account/dictionary' &&
+        url.searchParams.get('q') === 'на минутку' &&
+        url.searchParams.get('themeId') === 'walk'
+      );
+    });
+    await otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
+    const filteredResponse = await filteredReply;
+    expect(filteredResponse.status()).toBe(200);
+    const filteredSnapshot: PersonalDictionaryPage = await filteredResponse.json();
+    expect(filteredSnapshot).toEqual({ entries: [saved], nextCursor: null });
+    await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
+    await expect(otherDevice.locator('.dictionary-phrase')).toHaveText('«На минутку»');
+    await expect(otherDevice.locator('.dictionary-context')).toHaveText(saved.questions[3].context);
+    await expect(otherDevice.locator('.dictionary-question')).toHaveText(saved.questions[3].text);
+    await expect(otherDevice.locator('.dictionary-range')).toHaveText('5–15 мин');
+    await expect(otherDevice.locator('.dictionary-date')).toHaveAttribute(
+      'datetime',
+      saved.completedAt,
+    );
+    await expect(otherDevice.locator('.dictionary-count')).toContainText('карточек: 1');
+    await otherDevice.getByRole('radio', { name: 'Повседневное «скоро»', exact: true }).check();
+    await expect(
+      otherDevice.getByRole('heading', { name: 'Ничего не найдено', exact: true }),
+    ).toBeVisible();
+    await otherDevice.getByRole('button', { name: 'Показать все фразы', exact: true }).click();
+    await expectWalkingDictionary(otherDevice, saved);
+    await expect(search).toHaveValue('');
+    await expect(search).toBeFocused();
     await otherDevice.getByRole('link', { name: '← Все мои ответы', exact: true }).click();
     await expect(otherDevice).toHaveURL(/\/account$/);
     await expect(otherDevice.locator('.archive-card')).toHaveCount(1);

@@ -2,6 +2,18 @@
 
 Обновлено 5 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
 
+## История ситуации: правила части 1 готовы, 5 октября
+
+`docs/dictionary/HISTORY.md`: весь own consented undeleted архив, exact version + saved id/context/text/min/max/step; выбранная запись включена, старые формулировки не заменяются текущим registry. completedAt означает завершение общего раунда (max двух submitted_at), не собственную отправку; DESC + ID ASC, missing≠0, общий масштаб/точки, без средних/оценок. Будущий сервер определит ситуацию через own исходную запись/question ID и проверку владельца; конкретный контракт пока не задан. Consent/delete/72 часа прежние.
+
+Самостоятельный макет на вымышленных ответах готов; standalone file:// Chromium QA5/5 и форматирование/синтаксис прошли. API/routes/shared/SQL/schema/БД этой частью не менялись; integration/SMTP/build не повторялись. Старые search diffs сохранены. API+Angular — следующая отдельная часть; новые изменения без коммита, препятствий нет.
+
+## Поиск и фильтры: завершены 5 октября
+
+Основа `1b94cc5`. GET `/api/account/dictionary` принимает строгие одиночные `q` (до 80 символов), `themeId` из реестра и прежний UUID `before`. Shared задаёт нормализацию/извлечение сохранённой фразы. SQL применяет поиск и тему ко всей собственной коллекции до LIMIT 11, параметризован и ищет буквальную подстроку; регистр/е-ё/кавычки/JS whitespace совпадают с UI. Возвращаются полные snapshots, до 10 подходящих раундов и nextCursor; owner/tombstone/микросекунды сохранены. Схема, миграции, согласие, удаление и 72 часа не менялись.
+
+API build, lint/format/строгий TS, unit **127/127**, integration **37/37** (14,7 с) прошли. Проверены сочетания поиска/темы/курсора, совпадения за исходной первой десяткой, literal %/_/апостроф, historical fallback, foreign/deleted и точная пагинация. Настоящий account E2E подтвердил поиск с темой и полный DTO; все 9 браузерных сценариев проверены как 8 остальных + отдельный dictionary 1/1 после правки тестовых часов, продукт не менялся. DB runners только `soon_test`, последовательно; локальная почта без relay, свои QA-серверы остановлены. Новые изменения без коммита, препятствий нет.
+
 ## Словарик: часть 1 завершена 5 октября
 
 Защищённый GET `/api/account/dictionary`: до10 own undeleted snapshots с nextCursor. Query/UUID validation, owner-scoped cursor, keyset с точностью PostgreSQL/id tie-break, retained tombstone cursor; foreign/unknown404, bad query400, auth401. Старый архив/детали/согласие/удаление/72ч и схема/миграции сохранены. API build, unit112 и integration **37/37** (14,6с) прошли в `soon_test`, включая обе темы/cleanup/другое устройство/delete/страницы/микросекунды. Browser7 других сценариев + focused account1 прошли; настоящие account/logout/delete и UI cards подтверждены. Почта только локальная; свои runners остановлены. Docs `docs/dictionary/API.md`/`SCENARIO.md`. По новой команде часть включена в `Add personal dictionary cards for saved answers`; препятствий нет, новые части отдельно.

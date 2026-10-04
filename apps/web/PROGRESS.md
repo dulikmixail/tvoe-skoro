@@ -2,6 +2,22 @@
 
 Обновлено: 5 октября 2026. Перед продолжением читать корневой PROGRESS.md; требования — REQUIREMENTS.md. Действующее оформление — «Клуб скоро».
 
+## История ситуации: правила и макет готовы, 5 октября
+
+Standalone `docs/design/dictionary-history/` (HTML/CSS/JS/README) в «Клубе скоро», вымышленные данные с постоянной пометкой. Native card→history→demo source и назад с возвратом фокуса; отдельные saved контексты одной фразы, dates общего completedAt, 0–60 scale/точка0, stable ID tie-break. Many/single/empty/loading/error/unavailable, текущий retry/count focus, radio не перехватывает фокус; при недоступности fixture DOM очищен во всех view.
+
+Explicit format 7 файлов/JS syntax и **standalone Chromium QA5/5, 9,2 с** прошли. 44 просмотра/44 основных PNG на320/360/800/1280; geometry/overflow/JS errors/actions44/keyboard/skip/reduced-motion/backfocus/context/data/redaction и no network/storage/cookies. Root просмотрел12 выбранных +2 новых fullpage. В single320 locator-capture ошибочно вклеивал fixed/sticky: обычная viewport/geometry чистые; пересняты4single fullPage, без CSS/product changes, +4 diagnostic shots. Всё в ignored `.local/dictionary-history-qa`.
+
+Рабочий Angular/routes/shared/API не менялись этой частью; прежние search diffs сохраняются. Appbuild/DB/SMTP не запускались. История ещё не подключена к аккаунту. Часть2 API+Angular, затем часть3 usability/приёмка — отдельно. Реальные устройства/AT/HTTPS не проверены; новые изменения без коммита, препятствий нет.
+
+## Поиск и фильтры: завершены 5 октября
+
+Основа `1b94cc5`. Общая панель с подписанным native search и radio тем из реестра, debounce 300 мс/Enter/немедленный выбор темы, сброс/возврат фокуса/нет совпадений. Server query передаёт q/themeId/before; из полных snapshots выводятся только matching cards. Счётчик относится к загруженным подходящим раундам. Смена условий сразу отменяет актуальность старого ответа/курсора; retry продолжает текущий запрос, сбой append сохраняет карточки. Сверка того же владельца сохраняет условия/фокус; подтверждённый выход или другой владелец очищают их. Карточки при неизвестном доступе скрыты; late responses не возвращают данные. Таймеры отменяются при уничтожении.
+
+Production web, global lint/format/строгий TS прошли: initial **311,10 kB / 83,49 kB transfer**, dictionary lazy **22,94 / 5,95**. Unit127/integration37; browser **8 остальных + focused dictionary 1/1** на неизменном продукте (исправлены pausedClock sequencing/cleanup теста). Проверены настоящий поиск с аккаунтом, Enter/клавиатура/reset, текущие страницы/retry, старые ответы, same-owner Broadcast/focus/online и отзыв доступа.
+
+320/360/800/1280 px: overflow/JS errors нет, действия ≥44 px. 16 снимков в ignored `.local/dictionary-filter-qa/screenshots`; все новые 8 panel/card фактически просмотрены, пересечений/обрезаний нет. Узкие темы одной колонкой, широкие в строке, поиск/диапазон/дата читаются. Только `soon_test`/локальная почта, свои серверы остановлены. Реальные устройства/AT/HTTPS/ops не проверялись. Docs/журналы обновлены; новые изменения без коммита, препятствий нет.
+
 ## Словарик: часть 1 завершена 5 октября
 
 Lazy `/account/dictionary`, ссылка из `/account`; фраза/context/text/answer/date только из own snapshot, неизвестная версия нейтральна, missing не ноль, каждый раунд отдельный. Loading/empty/login/retry/showmore/404refresh/count/source; безопасный login return и guards identity/dataVersion/destroy/late200/late401. Append фокусирует новый H2 после render, если пользователь не ушёл к другому контролу; count role=status. Сверка доступа загружает первую страницу заново.

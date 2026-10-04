@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <title>История ситуации — макет «Твоё скоро»</title>
+    <link rel="stylesheet" href="history.css" />
+    <script src="history.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">К содержимому</a>
+    <div class="mockup-banner">Макет истории · вымышленные ответы</div>
+    <header class="site-header shell">
+      <a class="wordmark" href="#dictionary" aria-label="Твоё скоро — к словарику">
+        <span class="brand-symbol" aria-hidden="true">≈</span>
+        твоё скоро
+      </a>
+      <div class="header-companion">
+        <span>У каждого своё время</span>
+        <img
+          src="../../../apps/web/src/assets/skoriki/club-sky.svg"
+          width="44"
+          height="58"
+          alt=""
+          aria-hidden="true"
+        />
+      </div>
+    </header>
+    <main id="main-content" class="shell" tabindex="-1"></main>
+    <aside class="shell prototype-tools" aria-label="Управление макетом">
+      <details class="state-panel" open>
+        <summary>Состояния макета</summary>
+        <p class="state-help">Переключи состояние, чтобы посмотреть разные экраны истории.</p>
+        <fieldset>
+          <legend class="sr-only">Состояние истории</legend>
+          <div class="state-options">
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="many" checked />
+              <span>Несколько ответов</span>
+            </label>
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="single" />
+              <span>Один ответ</span>
+            </label>
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="empty" />
+              <span>Пока нет ответов</span>
+            </label>
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="loading" />
+              <span>Загрузка</span>
+            </label>
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="error" />
+              <span>Ошибка загрузки</span>
+            </label>
+            <label class="state-control">
+              <input type="radio" name="mockup-state" value="unavailable" />
+              <span>Нет доступа</span>
+            </label>
+          </div>
+        </fieldset>
+      </details>
+    </aside>
+    <footer class="site-footer shell">
+      <p>Только свои ответы. Каждая ситуация — отдельно.</p>
+      <p>Сохранение всегда по твоему выбору.</p>
+    </footer>
+    <noscript>
+      <p class="shell noscript-note">Для переходов между экранами макета включи JavaScript.</p>
+    </noscript>
+  </body>
+</html>

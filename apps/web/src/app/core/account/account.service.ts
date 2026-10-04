@@ -9,6 +9,7 @@ import type {
   PersonalAnswersList,
   PersonalAnswersState,
   PersonalDictionaryPage,
+  PersonalDictionaryQuery,
 } from '@soon/shared';
 import { ambiguousSubmission } from '../http/request-errors';
 
@@ -180,12 +181,16 @@ export class AccountService {
       ),
     );
   }
-  dictionary(before?: string): Promise<PersonalDictionaryPage> {
+  dictionary(query: PersonalDictionaryQuery = {}): Promise<PersonalDictionaryPage> {
+    const params: Record<string, string> = {};
+    if (query.before !== undefined) params.before = query.before;
+    if (query.q !== undefined) params.q = query.q;
+    if (query.themeId !== undefined) params.themeId = query.themeId;
     return this.protectedRequest(
       firstValueFrom(
         this.http
           .get<PersonalDictionaryPage>('/api/account/dictionary', {
-            params: before === undefined ? {} : { before },
+            params,
           })
           .pipe(timeout(15000)),
       ),

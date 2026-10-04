@@ -10,6 +10,7 @@ import type {
   Question,
 } from '../../../../../packages/shared/src/index';
 import {
+  ROOM_THEMES,
   validateAccountDeletion,
   validatePersonalDictionaryQuery,
   validateSaveConsent,
@@ -23,6 +24,13 @@ import type { GuestRow } from '../guest/guest.types';
 import type { ParticipantRow, SessionRow } from '../rooms/rooms.types';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// The exact JavaScript \s set, rather than PostgreSQL's locale-dependent space class.
+const DICTIONARY_WHITESPACE =
+  '[\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+';
+// Explicit Russian folding also works when the database locale only lowercases ASCII.
+// The final quote characters have no counterparts, so translate removes them.
+const DICTIONARY_FOLD_FROM = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯё«»"';
+const DICTIONARY_FOLD_TO = 'абвгдеежзийклмнопрстуфхцчшщъыьэюяе';
 interface PersonalRow {
   id: string;
   account_id: string;
@@ -81,7 +89,7 @@ export class AccountsService {
     return { entries: rows.map(summary) };
   }
   async dictionary(session: AuthSession, query: unknown = {}): Promise<PersonalDictionaryPage> {
-    const { before } = validatePersonalDictionaryQuery(query);
+    const { before, q, themeId } = validatePersonalDictionaryQuery(query);
     let cursor: { id: string; saved_at: string } | undefined;
     if (before !== undefined) {
       // Keep PostgreSQL's timestamp precision: a JavaScript Date would truncate microseconds.
@@ -94,10 +102,44 @@ export class AccountsService {
       ).rows[0];
       if (!cursor) return this.missingEntry();
     }
+    const values: unknown[] = [session.account_id];
+    const filters = ['account_id = $1', 'deleted_at IS NULL'];
+    if (cursor) {
+      values.push(cursor.saved_at, cursor.id);
+      filters.push(
+        '(saved_at < $2::timestamptz OR (saved_at = $2::timestamptz AND id > $3::uuid))',
+      );
+    }
+    if (themeId) {
+      values.push(
+        ROOM_THEMES.filter((theme) => theme.id === themeId).map(
+          (theme) => theme.questionSetVersion,
+        ),
+      );
+      filters.push(`question_set_version = ANY($${values.length}::text[])`);
+    }
+    if (q) {
+      const first = values.length + 1;
+      values.push(q, DICTIONARY_WHITESPACE, DICTIONARY_FOLD_FROM, DICTIONARY_FOLD_TO);
+      // Match the same saved phrase as dictionaryPhrase/normalizeDictionarySearch.
+      // strpos treats percent, underscore and apostrophe as literal search characters.
+      filters.push(`EXISTS (
+        SELECT 1 FROM jsonb_array_elements(questions) AS saved_question(value)
+        WHERE strpos(
+          btrim(regexp_replace(
+            translate(lower(COALESCE(
+              substring(saved_question.value ->> 'context' FROM '«[^»]+»'),
+              saved_question.value ->> 'text'
+            )), $${first + 2}::text, $${first + 3}::text),
+            $${first + 1}::text, ' ', 'g'
+          )), $${first}::text
+        ) > 0
+      )`);
+    }
     const rows = (
       await this.database.pool.query<PersonalRow>(
-        `SELECT * FROM personal_answers WHERE account_id = $1 AND deleted_at IS NULL${cursor ? ' AND (saved_at < $2::timestamptz OR (saved_at = $2::timestamptz AND id > $3::uuid))' : ''} ORDER BY saved_at DESC, id ASC LIMIT 11`,
-        cursor ? [session.account_id, cursor.saved_at, cursor.id] : [session.account_id],
+        `SELECT * FROM personal_answers WHERE ${filters.join(' AND ')} ORDER BY saved_at DESC, id ASC LIMIT 11`,
+        values,
       )
     ).rows;
     const entries = rows.slice(0, 10).map(snapshot);

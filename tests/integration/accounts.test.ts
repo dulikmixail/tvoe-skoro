@@ -1183,12 +1183,12 @@ describe(
       );
     });
 
-    it('pages only owned dictionary snapshots with stable UUID ties, precise cursors and deleted cursor support', async () => {
+    it('filters owned saved phrases before paging with precise cursors, registered themes and deleted cursor support', async () => {
       const signed = await login();
       const outsider = await login();
       const idPrefix = randomUUID().slice(0, -12);
       const ids = Array.from(
-        { length: 20 },
+        { length: 21 },
         (_, index) => `${idPrefix}${index.toString(16).padStart(12, '0')}`,
       );
       const insert = async (
@@ -1198,12 +1198,20 @@ describe(
         walking: boolean,
         deleted = false,
         foreign = false,
+        matching = false,
       ) => {
-        const questions = (walking ? WALK_THEME.questions : QUESTIONS).map((question) => ({
+        const questions = (walking ? WALK_THEME.questions : QUESTIONS).map((question, index) => ({
           ...question,
           context: foreign
             ? 'Чужая сохранённая ситуация, которую нельзя показывать.'
             : `${question.context} Архивная формулировка.`,
+          ...(matching && index === 0
+            ? {
+                context:
+                  "В сохранённой записи сказали «РЕДКАЯ  ПАУЗА ЁЖИКА 50%_Soon's». Контекст-секрет. Архивная формулировка.",
+                text: 'Вопрос-секрет: сколько ждать в сохранённой ситуации?',
+              }
+            : {}),
         }));
         const answers = walking ? walkOwnerAnswers : ownerAnswers;
         await pool.query(
@@ -1231,11 +1239,22 @@ describe(
               ? '2026-10-04T12:00:00.123455Z'
               : '2026-10-04T12:00:00.123454Z',
           index % 2 === 1,
+          false,
+          false,
+          index >= 7,
         );
       // A newer tombstone is never displayed but remains a valid owned pagination cursor.
       await insert(ids[18], signed.accountId, '2026-10-04T12:00:00.123458Z', false, true);
       const foreignId = randomUUID();
-      await insert(foreignId, outsider.accountId, '2026-10-04T12:00:00.123459Z', true, false, true);
+      await insert(
+        foreignId,
+        outsider.accountId,
+        '2026-10-04T12:00:00.123459Z',
+        true,
+        false,
+        true,
+        true,
+      );
 
       const first = await signed.client.request('GET', '/api/account/dictionary');
       assert.equal(first.status, 200);
@@ -1272,6 +1291,88 @@ describe(
             : ownerAnswers,
         );
       }
+      const search = (params: { before?: string; q?: string; themeId?: string }) => {
+        const query = new URLSearchParams();
+        for (const [key, value] of Object.entries(params))
+          if (value !== undefined) query.set(key, value);
+        return signed.client.request('GET', `/api/account/dictionary?${query}`);
+      };
+      for (const q of ['редкая пауза', ' \t«РЕДКАЯ\u00a0 ПАУЗА ЁЖИКА» " ', '%_', "Soon's"]) {
+        const filtered = await search({ q });
+        assert.equal(filtered.status, 200);
+        assert.deepEqual(
+          filtered.body.entries.map((entry) => entry.id),
+          ids.slice(7, 17),
+        );
+        assert.equal(filtered.body.nextCursor, ids[16]);
+        assert.ok(filtered.body.nextCursor);
+        assert.equal(filtered.raw.includes('Чужая сохранённая ситуация'), false);
+        for (const entry of filtered.body.entries) {
+          assert.equal(
+            entry.questions.length,
+            5,
+            'Filtering a round must return its full saved snapshot.',
+          );
+          assert.equal(entry.answers.length, 5);
+          assert.deepEqual(
+            entry,
+            (await signed.client.request('GET', `/api/account/answers/${entry.id}`)).body,
+          );
+        }
+        const lastFiltered = await search({ q, before: filtered.body.nextCursor });
+        assert.deepEqual(
+          lastFiltered.body.entries.map((entry) => entry.id),
+          [ids[17]],
+        );
+        assert.equal(lastFiltered.body.nextCursor, null);
+        assert.equal(
+          lastFiltered.body.entries.some((entry) =>
+            filtered.body.entries.some((previous) => previous.id === entry.id),
+          ),
+          false,
+        );
+      }
+      for (const { themeId, expectedIds } of [
+        {
+          themeId: 'everyday',
+          expectedIds: ids.slice(7, 18).filter((_, index) => index % 2 === 1),
+        },
+        { themeId: 'walk', expectedIds: ids.slice(7, 18).filter((_, index) => index % 2 === 0) },
+      ]) {
+        const filtered = await search({ q: 'редкая пауза', themeId });
+        assert.deepEqual(
+          filtered.body.entries.map((entry) => entry.id),
+          expectedIds,
+        );
+        assert.equal(filtered.body.nextCursor, null);
+      }
+      assert.deepEqual(
+        (await search({ themeId: 'walk' })).body.entries.map((entry) => entry.id),
+        ids.slice(0, 18).filter((_, index) => index % 2 === 1),
+      );
+      assert.deepEqual(
+        (await search({ q: 'скоро перезвоню' })).body.entries.map((entry) => entry.id),
+        [ids[0], ids[2], ids[4], ids[6]],
+        "Search must not substitute today's phrase for a saved question with the same id.",
+      );
+      assert.deepEqual((await search({ q: ' "«» ' })).body, first.body);
+      for (const q of ['контекст-секрет', 'вопрос-секрет', '50anything', 'нет такой фразы'])
+        assert.deepEqual((await search({ q })).body, { entries: [], nextCursor: null });
+      const nonmatchingCursor = await search({
+        before: ids[6],
+        q: 'редкая пауза',
+        themeId: 'walk',
+      });
+      assert.deepEqual(
+        nonmatchingCursor.body.entries.map((entry) => entry.id),
+        [ids[7], ids[9], ids[11], ids[13], ids[15], ids[17]],
+      );
+      const foreignFiltered = await search({
+        before: foreignId,
+        q: 'редкая пауза',
+        themeId: 'walk',
+      });
+      errorIs(foreignFiltered, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
       const foreign = await signed.client.request(
         'GET',
         `/api/account/dictionary?before=${foreignId}`,
@@ -1297,6 +1398,16 @@ describe(
         '?limit=10',
         `?before=${ids[0]}&limit=20`,
         `?after=${ids[0]}`,
+        '?q=one&q=two',
+        '?q[]=one',
+        '?q[phrase]=one',
+        `?q=${'x'.repeat(81)}`,
+        '?themeId=walk&themeId=everyday',
+        '?themeId[]=walk',
+        '?themeId[id]=walk',
+        '?themeId=',
+        '?themeId=unknown',
+        '?themeId=constructor',
       ])
         errorIs(
           await signed.client.request('GET', `/api/account/dictionary${query}`),
@@ -1351,6 +1462,48 @@ describe(
         [foreignId],
       );
       assert.equal(foreignPage.body.nextCursor, null);
+      const filteredAfterDelete = await search({ q: 'редкая пауза', before: ids[9] });
+      assert.deepEqual(
+        filteredAfterDelete.body.entries.map((entry) => entry.id),
+        ids.slice(10, 18),
+      );
+      const filteredFromTombstone = await search({ q: 'редкая пауза', before: ids[18] });
+      assert.deepEqual(
+        filteredFromTombstone.body.entries.map((entry) => entry.id),
+        ids.slice(7, 18).filter((id) => id !== ids[9]),
+      );
+      assert.equal(filteredFromTombstone.body.nextCursor, null);
+
+      // Unknown historical versions are searchable under All, using saved text as fallback.
+      await insert(ids[20], signed.accountId, '2026-10-04T12:00:00.123450Z', false);
+      const fallbackQuestions = QUESTIONS.map((question, index) =>
+        index === 0
+          ? {
+              ...question,
+              context: 'В сохранённом контексте нет цитаты.',
+              text: "Старинная реплика «Пауза 77%_O'Brien»",
+            }
+          : { ...question },
+      );
+      await pool.query(
+        'UPDATE personal_answers SET question_set_version = $2, questions = $3::jsonb WHERE id = $1',
+        [ids[20], 'retired-ru-v7', JSON.stringify(fallbackQuestions)],
+      );
+      const fallback = await search({ q: "77%_O'Brien" });
+      assert.deepEqual(
+        fallback.body.entries.map((entry) => entry.id),
+        [ids[20]],
+      );
+      assert.deepEqual(fallback.body.entries[0].questions, fallbackQuestions);
+      assert.deepEqual(fallback.body.entries[0].answers, ownerAnswers);
+      assert.equal(fallback.body.entries[0].questionSetVersion, 'retired-ru-v7');
+      for (const themeId of ['everyday', 'walk'])
+        assert.deepEqual((await search({ q: "77%_O'Brien", themeId })).body, {
+          entries: [],
+          nextCursor: null,
+        });
+      for (const q of ['Пауза 77X_O', 'в сохраненном контексте'])
+        assert.deepEqual((await search({ q })).body, { entries: [], nextCursor: null });
     });
 
     it('deletes the account and all device sessions while keeping the original guest room usable', async () => {
