@@ -7,6 +7,7 @@ import type {
   PersonalAnswersList,
   PersonalAnswersState,
   PersonalDictionaryPage,
+  PersonalHistoryPage,
   SessionResults,
   SessionState,
 } from '../../packages/shared/src/index';
@@ -21,21 +22,23 @@ export type EndpointBody<Path extends string> = Path extends '/api/auth/request-
       ? PersonalDictionaryPage
       : Path extends '/api/account/answers'
         ? PersonalAnswersList
-        : Path extends `/api/account/answers/${string}`
-          ? PersonalAnswers
-          : Path extends '/api/sessions'
-            ? CreatedSession
-            : Path extends `/api/sessions/${string}/personal-answers`
-              ? PersonalAnswersState
-              : Path extends `/api/sessions/${string}/results`
-                ? SessionResults
-                : Path extends `/api/sessions/${string}`
-                  ? SessionState
-                  : Path extends `/api/invitations/${string}/join`
-                    ? { sessionId: string }
-                    : Path extends `/api/invitations/${string}`
-                      ? Invitation & Record<string, unknown>
-                      : Record<string, unknown>;
+        : Path extends `/api/account/answers/${string}/history/${string}`
+          ? PersonalHistoryPage
+          : Path extends `/api/account/answers/${string}`
+            ? PersonalAnswers
+            : Path extends '/api/sessions'
+              ? CreatedSession
+              : Path extends `/api/sessions/${string}/personal-answers`
+                ? PersonalAnswersState
+                : Path extends `/api/sessions/${string}/results`
+                  ? SessionResults
+                  : Path extends `/api/sessions/${string}`
+                    ? SessionState
+                    : Path extends `/api/invitations/${string}/join`
+                      ? { sessionId: string }
+                      : Path extends `/api/invitations/${string}`
+                        ? Invitation & Record<string, unknown>
+                        : Record<string, unknown>;
 
 export function objectBody(reply: Reply): Record<string, unknown> {
   if (!reply.body || typeof reply.body !== 'object' || Array.isArray(reply.body))

@@ -1,5 +1,13 @@
 # Frontend: точка продолжения
 
+## История ситуации, часть 2: готова 5 октября
+
+`ac144e2` создан перед частью. Lazy history route с own saved контекстом/фразой/версией/общей шкалой/round completedAt; card→history→ownsource и назад. 0/points/null и uneven tickпозиции честные. Страницы/retry/404clear, reactiveparams/access/data/destroy/late replies guards; AccountService stale401 учитываетdataVersion.
+
+Memory journey: q/theme/pages/place/focus доexitchain/logout/otherowner; privatecache5мин, exactsameowner/currentaccess+data. Stale/unknown сразускрываетprivatearrays, sameownerreturnreplayspreviouspagesfreshcursors. Seedownerприunknown-return; deletedtargetfocusвидимыйH1. Source savedphrase, provenance/back, operationbusyresetroute/identity/owner (own204dataVersion не отменяетdelete).
+
+Root productionbuildPASS: initial311,62/83,62transfer, historylazy21,91/6,14kB. lint/format/strictTS, unit142/142, integration39/39; все11E2E через10full+focused dictionary1. Исправленcompile nullablefocus; oldpausedclocktest адаптированкnew2pages behavior. 4widths320/360/800/1280, overflow/errors0/actions≥44,8safePNGs ignored;4просмотрены. Реальные устройства/AT/HTTPS не проверены. Часть 2 включена в коммит `Connect saved answer history and preserve navigation`. По просьбе пользователя — логическая пауза; часть 3 и новые проверки только по следующей команде. Препятствий нет.
+
 Обновлено: 5 октября 2026. Перед продолжением читать корневой PROGRESS.md; требования — REQUIREMENTS.md. Действующее оформление — «Клуб скоро».
 
 ## История ситуации: правила и макет готовы, 5 октября

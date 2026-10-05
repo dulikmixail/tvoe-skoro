@@ -13,6 +13,30 @@ describe('login return destinations', () => {
       assert.equal(safeReturnTo(destination), destination);
   });
 
+  it('returns to one canonical history route for a saved Unicode question', () => {
+    const id = randomUUID();
+    for (const questionId of ['walk_coffee_stop', 'retired_question-2', 'пауза_Ёжика-２']) {
+      const destination = `/account/dictionary/history/${id}/${encodeURIComponent(questionId)}`;
+      assert.equal(safeReturnTo(destination), destination);
+    }
+  });
+
+  it('does not broaden history return paths into arbitrary account destinations', () => {
+    const id = randomUUID();
+    for (const destination of [
+      `/account/dictionary/history/not-a-uuid/walk_coffee_stop`,
+      `/account/dictionary/history/${id}/`,
+      `/account/dictionary/history/${id}/a%2Fb`,
+      `/account/dictionary/history/${id}/../account`,
+      `/account/dictionary/history/${id}/walk_coffee_stop/other`,
+      `/account/dictionary/history/${id}/walk_coffee_stop?before=${id}`,
+      `/account/dictionary/history/${id}/walk_coffee_stop#answer`,
+      `/account/dictionary/history/${id}/${'a'.repeat(129)}`,
+      `/account/dictionary/history/${id}/%ZZ`,
+    ])
+      assert.equal(safeReturnTo(destination), '/account');
+  });
+
   it('does not turn the dictionary destination into an open redirect or a broad account prefix', () => {
     for (const destination of [
       null,

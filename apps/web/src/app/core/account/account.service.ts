@@ -10,6 +10,8 @@ import type {
   PersonalAnswersState,
   PersonalDictionaryPage,
   PersonalDictionaryQuery,
+  PersonalHistoryPage,
+  PersonalHistoryQuery,
 } from '@soon/shared';
 import { ambiguousSubmission } from '../http/request-errors';
 
@@ -109,6 +111,7 @@ export class AccountService {
   private async protectedRequest<T>(request: Promise<T>): Promise<T> {
     const generation = this.generation;
     const identityVersion = this.identityVersion();
+    const dataVersion = this.dataVersion();
     const accountId = this.account()?.id;
     try {
       return await request;
@@ -118,6 +121,7 @@ export class AccountService {
         error.status === 401 &&
         generation === this.generation &&
         identityVersion === this.identityVersion() &&
+        dataVersion === this.dataVersion() &&
         accountId === this.account()?.id
       )
         this.changed(null);
@@ -192,6 +196,24 @@ export class AccountService {
           .get<PersonalDictionaryPage>('/api/account/dictionary', {
             params,
           })
+          .pipe(timeout(15000)),
+      ),
+    );
+  }
+  history(
+    entryId: string,
+    questionId: string,
+    query: PersonalHistoryQuery = {},
+  ): Promise<PersonalHistoryPage> {
+    const params: Record<string, string> = {};
+    if (query.before !== undefined) params.before = query.before;
+    return this.protectedRequest(
+      firstValueFrom(
+        this.http
+          .get<PersonalHistoryPage>(
+            `/api/account/answers/${encodeURIComponent(entryId)}/history/${encodeURIComponent(questionId)}`,
+            { params },
+          )
           .pipe(timeout(15000)),
       ),
     );

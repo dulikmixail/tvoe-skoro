@@ -37,6 +37,14 @@ export const routes: Routes = [
     title: 'Сохранить мои ответы — Твоё «скоро»',
   },
   {
+    path: 'account/dictionary/history/:entryId/:questionId',
+    loadComponent: () =>
+      import('./features/account/history/history.component').then(
+        (module) => module.HistoryComponent,
+      ),
+    title: 'История ситуации — Твоё «скоро»',
+  },
+  {
     path: 'account/dictionary',
     loadComponent: () =>
       import('./features/account/dictionary/dictionary.component').then(

@@ -336,27 +336,39 @@ test('dictionary search and theme filters keep query, focus and page boundaries 
     await expect(walk).toBeChecked();
     await expect(page.locator('.dictionary-card')).toHaveCount(0);
     const confirmed = waitForDictionary('на минутку', 'walk');
+    const confirmedLast = waitForDictionary('на минутку', 'walk', walking[9].id);
     const accountConfirmed = page.waitForResponse(
       (reply) => new URL(reply.url()).pathname === '/api/account',
     );
     releaseAccount();
-    // Account signals schedule the dependent dictionary read on the paused render clock.
+    // The freshness check replays both opened pages, then the paused clock renders them.
     await receive(accountConfirmed);
     await receive(confirmed);
+    await receive(confirmedLast);
     await expect(search).toBeFocused();
     await expect(walk).toBeChecked();
-    await expect(page.locator('.dictionary-card')).toHaveCount(10);
+    await expect(page.locator('.dictionary-round')).toHaveCount(11);
+    await expect(page.locator('.dictionary-card')).toHaveCount(11);
     for (const type of ['online', 'focus']) {
+      const freshnessStart = requests.length;
       const fresh = waitForDictionary('на минутку', 'walk');
+      const freshLast = waitForDictionary('на минутку', 'walk', walking[9].id);
       const accessRefreshed = page.waitForResponse(
         (reply) => new URL(reply.url()).pathname === '/api/account',
       );
       await page.evaluate((type) => window.dispatchEvent(new Event(type)), type);
       await receive(accessRefreshed);
       await receive(fresh);
+      await receive(freshLast);
       await expect(search).toHaveValue('На минутку');
       await expect(search).toBeFocused();
       await expect(walk).toBeChecked();
+      await expect(page.locator('.dictionary-round')).toHaveCount(11);
+      await expect(page.locator('.dictionary-card')).toHaveCount(11);
+      expect(requests.slice(freshnessStart)).toEqual([
+        { q: 'на минутку', themeId: 'walk', before: null },
+        { q: 'на минутку', themeId: 'walk', before: walking[9].id },
+      ]);
     }
 
     if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });

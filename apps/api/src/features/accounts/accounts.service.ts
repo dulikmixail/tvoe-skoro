@@ -2,17 +2,21 @@ import { randomUUID } from 'node:crypto';
 import { Inject, Injectable } from '@nestjs/common';
 import type {
   Answer,
+  MinuteRange,
   PersonalAnswers,
   PersonalAnswersList,
   PersonalAnswersState,
   PersonalAnswersSummary,
   PersonalDictionaryPage,
+  PersonalHistoryPage,
   Question,
 } from '../../../../../packages/shared/src/index';
 import {
   ROOM_THEMES,
+  isHistoryQuestionId,
   validateAccountDeletion,
   validatePersonalDictionaryQuery,
+  validatePersonalHistoryQuery,
   validateSaveConsent,
 } from '../../../../../packages/shared/src/index';
 import type { PoolClient } from 'pg';
@@ -44,6 +48,14 @@ interface PersonalRow {
   room_expires_at: Date;
   deleted_at: Date | null;
 }
+interface HistoryRow {
+  question_set_version: string;
+  question: Question;
+  cursor_valid: boolean;
+  entry_id: string | null;
+  completed_at: Date | null;
+  answer: unknown;
+}
 function summary(row: PersonalRow): PersonalAnswersSummary {
   return {
     id: row.id,
@@ -59,6 +71,27 @@ function savedState(row: PersonalRow): PersonalAnswersState {
 }
 function snapshot(row: PersonalRow): PersonalAnswers {
   return { ...summary(row), questions: row.questions!, answers: row.answers! };
+}
+function historyRange(value: unknown, question: Question): MinuteRange | null {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
+  const { minMinutes, maxMinutes } = value as Record<string, unknown>;
+  if (
+    typeof minMinutes !== 'number' ||
+    typeof maxMinutes !== 'number' ||
+    !Number.isInteger(minMinutes) ||
+    !Number.isInteger(maxMinutes) ||
+    !Number.isInteger(question.minMinutes) ||
+    !Number.isInteger(question.maxMinutes) ||
+    !Number.isInteger(question.step) ||
+    question.step <= 0 ||
+    minMinutes < question.minMinutes ||
+    maxMinutes > question.maxMinutes ||
+    minMinutes > maxMinutes ||
+    minMinutes % question.step !== 0 ||
+    maxMinutes % question.step !== 0
+  )
+    return null;
+  return { minMinutes, maxMinutes };
 }
 
 @Injectable()
@@ -158,6 +191,78 @@ export class AccountsService {
     ).rows[0];
     if (!row) return this.missingEntry();
     return snapshot(row);
+  }
+  async history(
+    session: AuthSession,
+    entryId: string,
+    questionId: string,
+    query: unknown = {},
+  ): Promise<PersonalHistoryPage> {
+    const { before } = validatePersonalHistoryQuery(query);
+    if (!UUID_PATTERN.test(entryId) || !isHistoryQuestionId(questionId)) return this.missingEntry();
+    // Anchor, exact situation, cursor and page share one PostgreSQL statement snapshot.
+    // A history cursor must retain its question: an erased tombstone cannot prove a match.
+    const rows = (
+      await this.database.pool.query<HistoryRow>(
+        `WITH anchor AS (
+          SELECT personal.question_set_version, saved_question.value AS question
+          FROM personal_answers AS personal
+          CROSS JOIN LATERAL jsonb_array_elements(personal.questions) AS saved_question(value)
+          WHERE personal.account_id = $1 AND personal.id = $2 AND personal.deleted_at IS NULL
+            AND saved_question.value -> 'id' = to_jsonb($3::text)
+          LIMIT 1
+        ), matching AS (
+          SELECT personal.id, personal.completed_at, personal.answers
+          FROM personal_answers AS personal CROSS JOIN anchor
+          WHERE personal.account_id = $1 AND personal.deleted_at IS NULL
+            AND personal.question_set_version COLLATE "C" = anchor.question_set_version COLLATE "C"
+            AND EXISTS (
+              SELECT 1 FROM jsonb_array_elements(personal.questions) AS saved_question(value)
+              WHERE saved_question.value @> jsonb_build_object(
+                'id', anchor.question -> 'id',
+                'context', anchor.question -> 'context',
+                'text', anchor.question -> 'text',
+                'minMinutes', anchor.question -> 'minMinutes',
+                'maxMinutes', anchor.question -> 'maxMinutes',
+                'step', anchor.question -> 'step'
+              )
+            )
+        ), history_cursor AS (
+          SELECT id, completed_at::text AS completed_at FROM matching WHERE id = $4::uuid
+        ), history_page AS (
+          SELECT matching.* FROM matching LEFT JOIN history_cursor ON true
+          WHERE $4::uuid IS NULL OR (
+            matching.completed_at < history_cursor.completed_at::timestamptz OR
+            (matching.completed_at = history_cursor.completed_at::timestamptz AND matching.id > history_cursor.id)
+          )
+          ORDER BY matching.completed_at DESC, matching.id ASC LIMIT 11
+        )
+        SELECT anchor.question_set_version, anchor.question,
+          ($4::uuid IS NULL OR EXISTS (SELECT 1 FROM history_cursor)) AS cursor_valid,
+          history_page.id AS entry_id, history_page.completed_at,
+          (SELECT saved_answer.value
+            FROM jsonb_array_elements(history_page.answers) AS saved_answer(value)
+            WHERE saved_answer.value -> 'questionId' = to_jsonb($3::text)
+            LIMIT 1) AS answer
+        FROM anchor LEFT JOIN history_page ON true
+        ORDER BY history_page.completed_at DESC, history_page.id ASC`,
+        [session.account_id, entryId, questionId, before ?? null],
+      )
+    ).rows;
+    const anchor = rows[0];
+    if (!anchor || !anchor.cursor_valid) return this.missingEntry();
+    const page = rows.filter((row) => row.entry_id !== null);
+    const entries = page.slice(0, 10).map((row) => ({
+      entryId: row.entry_id!,
+      completedAt: row.completed_at!.toISOString(),
+      answer: historyRange(row.answer, anchor.question),
+    }));
+    return {
+      questionSetVersion: anchor.question_set_version,
+      question: anchor.question,
+      entries,
+      nextCursor: page.length > 10 ? entries[entries.length - 1].entryId : null,
+    };
   }
   private missingEntry(): never {
     throw new ApiError(404, 'PERSONAL_ANSWERS_NOT_FOUND', 'Эти личные ответы недоступны.');

@@ -1,0 +1,150 @@
+<section class="account-page history-page">
+  <a class="back-link" routerLink="/account/dictionary">← К словарику</a>
+  <header class="history-intro">
+    <div>
+      <p class="eyebrow">ОДНА СИТУАЦИЯ · ТВОИ СОХРАНЁННЫЕ ОТВЕТЫ</p>
+      <h1 tabindex="-1">{{ page() ? phrase(page()!.question) : 'История ситуации' }}</h1>
+      <p class="history-lead">Как ты понимал эту фразу в одной и той же сохранённой ситуации.</p>
+    </div>
+    <img class="history-skorik" src="assets/skoriki/club-sky.svg" alt="" aria-hidden="true" />
+  </header>
+  @if (loading()) {
+    <div class="loading-state" role="status">
+      <span class="loader"></span>
+      <p>Загружаем ответы…</p>
+    </div>
+  } @else if (accounts.known() && !accounts.account()) {
+    <section class="history-state history-sign-in">
+      <h2>Войди, чтобы открыть историю</h2>
+      <p>Здесь доступны только твои ответы из раундов, которые ты сам решил сохранить.</p>
+      <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: returnTo() }"
+        >Войти по email</a
+      >
+    </section>
+  } @else if (unavailable()) {
+    <section class="history-state history-unavailable">
+      <h2>Эта история недоступна</h2>
+      <p>
+        Исходная личная запись могла быть удалена. Открой словарик, чтобы выбрать доступную
+        ситуацию.
+      </p>
+      <a class="button primary" routerLink="/account/dictionary">Вернуться к словарику</a>
+    </section>
+  } @else if (page(); as saved) {
+    <section class="history-context" aria-label="Сохранённая ситуация">
+      <p class="history-theme">{{ themeTitle(saved.questionSetVersion) }}</p>
+      <p class="history-context-label">Сохранённая ситуация</p>
+      <p class="saved-context">{{ saved.question.context }}</p>
+      <p class="saved-question">{{ saved.question.text }}</p>
+      <p class="history-context-note">
+        Та же фраза в другом контексте остаётся отдельной историей.
+      </p>
+    </section>
+    @if (records().length) {
+      <p class="history-count" role="status" aria-atomic="true" tabindex="-1">
+        Показано сохранённых ответов: <strong>{{ records().length }}</strong>
+      </p>
+      @if (records().length === 1) {
+        <p class="history-single-note">
+          Показан один сохранённый ответ. Здесь собираются твои ответы на ту же ситуацию.
+        </p>
+      }
+      <ol class="history-records" aria-label="Мои ответы по датам завершения раундов">
+        @for (record of records(); track record.entryId) {
+          <li>
+            <article class="history-record" [attr.data-entry-id]="record.entryId">
+              <div class="history-record-heading">
+                <h2 [id]="'history-record-' + record.entryId" tabindex="-1">
+                  <time class="history-date" [attr.datetime]="record.completedAt"
+                    >Раунд завершён
+                    {{ record.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</time
+                  >
+                </h2>
+                <p class="history-range">
+                  {{ record.scale && record.answer ? format(record.answer) : 'Ответ недоступен' }}
+                </p>
+              </div>
+              @if (record.scale; as scale) {
+                <div
+                  class="history-scale"
+                  aria-hidden="true"
+                  [attr.data-scale-min]="saved.question.minMinutes"
+                  [attr.data-scale-max]="saved.question.maxMinutes"
+                  [attr.data-scale-step]="saved.question.step"
+                >
+                  <div class="scale-track">
+                    @if (scale.point) {
+                      <span class="range-point" [style.left.%]="scale.left"></span>
+                    } @else {
+                      <span
+                        class="range-fill"
+                        [style.left.%]="scale.left"
+                        [style.width.%]="scale.width"
+                      ></span>
+                    }
+                  </div>
+                  <div class="scale-labels">
+                    @for (tick of ticks(); track tick) {
+                      <span [style.left.%]="tickPosition(saved.question, tick)">{{ tick }}</span>
+                    }
+                  </div>
+                </div>
+              }
+              <p class="history-scale-note">
+                Шкала сохранённого вопроса: {{ saved.question.minMinutes }}–{{
+                  saved.question.maxMinutes
+                }}
+                мин · шаг {{ saved.question.step }} мин
+              </p>
+              <a
+                class="history-source-link"
+                [id]="'history-source-' + record.entryId"
+                [attr.data-source-entry]="record.entryId"
+                [href]="'/account/answers/' + record.entryId"
+                (click)="openSource($event, record.entryId)"
+              >
+                Открыть личную запись <span aria-hidden="true">↗</span>
+              </a>
+            </article>
+          </li>
+        }
+      </ol>
+      @if (saved.nextCursor && !cursorUnavailable()) {
+        <div class="history-more">
+          <button
+            class="button secondary"
+            type="button"
+            (click)="showMore()"
+            [disabled]="loadingMore()"
+          >
+            {{ loadingMore() ? 'Загружаем ответы…' : 'Показать ещё ответы' }}
+          </button>
+        </div>
+      }
+    } @else {
+      <section class="history-state history-empty">
+        <h2>Нет доступных записей</h2>
+        <p>Для этой ситуации сейчас нет доступных сохранённых ответов.</p>
+      </section>
+    }
+    <p class="history-note">
+      Каждый диапазон — твой отдельный ответ, без усреднения и оценок. Дата относится к завершению
+      общего раунда, а не к моменту твоей отправки.
+    </p>
+  }
+  @if (error()) {
+    <div class="notice error history-error" role="alert">
+      <p>{{ error() }}</p>
+      @if (!accounts.known() || accounts.account()) {
+        <button
+          class="button secondary"
+          type="button"
+          (click)="retry()"
+          [disabled]="loading() || loadingMore()"
+        >
+          {{ cursorUnavailable() ? 'Обновить историю' : 'Повторить загрузку' }}
+        </button>
+      }
+    </div>
+  }
+</section>

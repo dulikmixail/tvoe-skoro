@@ -14,6 +14,7 @@ import {
   type SessionState,
   type PersonalAnswersState,
   type AccountState,
+  type Question,
 } from '../../packages/shared/src/index';
 import { CleanupService } from '../../apps/api/src/infrastructure/database/cleanup.service';
 import { loadConfig } from '../../apps/api/src/infrastructure/config/config';
@@ -223,6 +224,58 @@ async function allowResend(email: string): Promise<void> {
     "UPDATE email_challenges SET created_at = now() - interval '61 seconds' WHERE email = $1",
     [email],
   );
+}
+
+async function historySnapshot(
+  accountId: string,
+  question: Question,
+  options: {
+    id?: string;
+    version?: string;
+    completedAt: string;
+    savedAt?: string;
+    answers?: unknown[];
+    deleted?: boolean;
+  },
+): Promise<string> {
+  const id = options.id ?? randomUUID();
+  const unrelated: Question[] = Array.from({ length: 4 }, (_, index) => ({
+    id: `unrelated_private_question_${index}`,
+    context: 'PRIVATE_OTHER_CONTEXT',
+    text: 'PRIVATE_OTHER_QUESTION',
+    minMinutes: 0,
+    maxMinutes: 180,
+    step: 1,
+  }));
+  const otherAnswers = unrelated.map((value) => ({
+    questionId: value.id,
+    minMinutes: 137,
+    maxMinutes: 179,
+  }));
+  await pool.query(
+    "INSERT INTO personal_answers (id, account_id, source_session_id, source_participant_id, question_set_version, questions, answers, saved_at, completed_at, room_expires_at, deleted_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::timestamptz, $9::timestamptz, now() - interval '1 day', CASE WHEN $10 THEN now() ELSE NULL END)",
+    [
+      id,
+      accountId,
+      randomUUID(),
+      randomUUID(),
+      options.version ?? 'archived-ru-v9',
+      options.deleted ? null : JSON.stringify([question, ...unrelated]),
+      options.deleted
+        ? null
+        : JSON.stringify([
+            ...(options.answers ?? [{ questionId: question.id, minMinutes: 0, maxMinutes: 0 }]),
+            ...otherAnswers,
+            ...(options.answers?.length === 0
+              ? [{ questionId: 'missing_selected_answer', minMinutes: 137, maxMinutes: 179 }]
+              : []),
+          ]),
+      options.savedAt ?? '2026-10-05T12:00:00Z',
+      options.completedAt,
+      options.deleted ?? false,
+    ],
+  );
+  return id;
 }
 
 before(async () => {
@@ -1048,6 +1101,28 @@ describe(
             (await client.request('GET', `/api/account/answers/${selected.entryId}`)).body,
             selected.snapshot,
           );
+          const question = selected.snapshot.questions[0];
+          const answer = selected.snapshot.answers.find(
+            (value) => value.questionId === question.id,
+          );
+          assert.ok(answer);
+          const history = await client.request(
+            'GET',
+            `/api/account/answers/${selected.entryId}/history/${question.id}`,
+          );
+          assert.equal(history.status, 200);
+          assert.deepEqual(history.body, {
+            questionSetVersion: selected.snapshot.questionSetVersion,
+            question,
+            entries: [
+              {
+                entryId: selected.entryId,
+                completedAt: selected.snapshot.completedAt,
+                answer: { minMinutes: answer.minMinutes, maxMinutes: answer.maxMinutes },
+              },
+            ],
+            nextCursor: null,
+          });
           assert.deepEqual(
             (
               await client.request(
@@ -1109,6 +1184,14 @@ describe(
         entries: [],
         nextCursor: null,
       });
+      errorIs(
+        await signed.client.request(
+          'GET',
+          `/api/account/answers/${saved.body.entryId}/history/call_soon`,
+        ),
+        404,
+        'PERSONAL_ANSWERS_NOT_FOUND',
+      );
       assert.deepEqual(
         (
           await signed.client.request(
@@ -1181,6 +1264,265 @@ describe(
         participants.rows.every((row) => row.account_id === null),
         'Expired claims must not leave a partial ownership link.',
       );
+    });
+
+    it('reads only the exact owned saved situation and exposes one range without consulting current questions', async () => {
+      const signed = await login();
+      const outsider = await login();
+      const question: Question = {
+        id: 'retired_pause_ёжика',
+        context: 'Человек сказал «На минутку». Это сохранённый прежний контекст.',
+        text: 'Сколько минут ты ожидал в этой прежней ситуации?',
+        minMinutes: 0,
+        maxMinutes: 60,
+        step: 5,
+      };
+      const ranges = [
+        { minMinutes: 0, maxMinutes: 0 },
+        { minMinutes: 5, maxMinutes: 15 },
+        null,
+        { minMinutes: 0, maxMinutes: 65 },
+        { minMinutes: 1, maxMinutes: 5 },
+        { minMinutes: 20, maxMinutes: 10 },
+        { minMinutes: '0', maxMinutes: 5 },
+      ];
+      const matching: string[] = [];
+      for (const [index, answer] of ranges.entries())
+        matching.push(
+          await historySnapshot(signed.accountId, question, {
+            completedAt: `2026-10-04T12:00:0${index}Z`,
+            answers: answer === null ? [] : [{ questionId: question.id, ...answer }],
+          }),
+        );
+      const anchor = matching[0];
+      const variants = [
+        { question: { ...question }, version: 'archived-ru-v10' },
+        { question: { ...question, id: 'different_saved_id' } },
+        { question: { ...question, context: question.context.toUpperCase() } },
+        { question: { ...question, context: `${question.context} ` } },
+        { question: { ...question, text: `${question.text} Другой текст.` } },
+        { question: { ...question, minMinutes: 5 } },
+        { question: { ...question, maxMinutes: 120 } },
+        { question: { ...question, step: 1 } },
+      ];
+      const mismatching: string[] = [];
+      for (const variant of variants)
+        mismatching.push(
+          await historySnapshot(signed.accountId, variant.question, {
+            version: variant.version,
+            completedAt: '2026-10-05T12:00:00Z',
+          }),
+        );
+      const foreign = await historySnapshot(outsider.accountId, question, {
+        completedAt: '2026-10-06T12:00:00Z',
+      });
+      const deleted = await historySnapshot(signed.accountId, question, {
+        completedAt: '2026-10-07T12:00:00Z',
+        deleted: true,
+      });
+      const path =
+        `/api/account/answers/${anchor}/history/${encodeURIComponent(question.id)}` as const;
+      const page = await signed.client.request('GET', path);
+      assert.equal(page.status, 200);
+      assert.deepEqual(Object.keys(page.body).sort(), [
+        'entries',
+        'nextCursor',
+        'question',
+        'questionSetVersion',
+      ]);
+      assert.equal(page.body.questionSetVersion, 'archived-ru-v9');
+      assert.deepEqual(page.body.question, question);
+      assert.equal(page.body.nextCursor, null);
+      assert.deepEqual(
+        page.body.entries.map((entry) => entry.entryId),
+        [...matching].reverse(),
+      );
+      for (const entry of page.body.entries) {
+        assert.deepEqual(Object.keys(entry).sort(), ['answer', 'completedAt', 'entryId']);
+        const index = matching.indexOf(entry.entryId);
+        assert.equal(entry.completedAt, new Date(`2026-10-04T12:00:0${index}Z`).toISOString());
+        assert.deepEqual(entry.answer, index < 2 ? ranges[index] : null);
+      }
+      for (const privateField of [
+        'PRIVATE_OTHER_CONTEXT',
+        'PRIVATE_OTHER_QUESTION',
+        'unrelated_private_question',
+        'sourceSessionId',
+        'answers',
+        'savedAt',
+        foreign,
+        deleted,
+      ])
+        assert.equal(
+          page.raw.includes(privateField),
+          false,
+          'History must expose only the selected owner range.',
+        );
+      assert.equal(
+        page.body.entries.some((entry) => entry.entryId === anchor),
+        true,
+        'The selected round is part of its history.',
+      );
+      const unknown = await signed.client.request(
+        'GET',
+        `/api/account/answers/${randomUUID()}/history/${encodeURIComponent(question.id)}`,
+      );
+      errorIs(unknown, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
+      for (const id of [foreign, deleted, 'not-a-uuid']) {
+        const inaccessible = await signed.client.request(
+          'GET',
+          `/api/account/answers/${id}/history/${encodeURIComponent(question.id)}`,
+        );
+        errorIs(inaccessible, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
+        assert.deepEqual(inaccessible.body, unknown.body);
+      }
+      for (const id of [
+        'missing_saved_id',
+        '__proto__',
+        'constructor',
+        'bad/question',
+        'bad question',
+        'a'.repeat(129),
+      ])
+        errorIs(
+          await signed.client.request(
+            'GET',
+            `/api/account/answers/${anchor}/history/${encodeURIComponent(id)}`,
+          ),
+          404,
+          'PERSONAL_ANSWERS_NOT_FOUND',
+        );
+      for (const before of [...mismatching, foreign, deleted, randomUUID()])
+        errorIs(
+          await signed.client.request('GET', `${path}?before=${before}`),
+          404,
+          'PERSONAL_ANSWERS_NOT_FOUND',
+        );
+      for (const query of [
+        '?before=',
+        '?before=invalid',
+        `?before=${anchor}&before=${matching[1]}`,
+        `?before[]=${anchor}`,
+        `?before[id]=${anchor}`,
+        '?q=на%20минутку',
+        '?themeId=walk',
+        '?limit=10',
+        '?accountId=someone',
+      ])
+        errorIs(await signed.client.request('GET', `${path}${query}`), 400, 'VALIDATION_ERROR');
+      errorIs(
+        await new BrowserClient().request('GET', `${path}?before=invalid`),
+        401,
+        'ACCOUNT_SESSION_REQUIRED',
+      );
+      const foreignAccess = await outsider.client.request('GET', path);
+      errorIs(foreignAccess, 404, 'PERSONAL_ANSWERS_NOT_FOUND');
+      assert.deepEqual(foreignAccess.body, unknown.body);
+      const original = await signed.client.request('GET', `/api/account/answers/${anchor}`);
+      assert.deepEqual(original.body.questions[0], question);
+      assert.deepEqual(original.body.answers[0], {
+        questionId: question.id,
+        minMinutes: 0,
+        maxMinutes: 0,
+      });
+      assert.equal(original.body.answers.length, 5);
+    });
+
+    it('pages history by completed round time with precise ties and rejects deleted history cursors and anchors', async () => {
+      const signed = await login();
+      const question = { ...WALK_THEME.questions[3] };
+      const prefix = randomUUID().slice(0, -12);
+      const ids = Array.from(
+        { length: 14 },
+        (_, index) => `${prefix}${index.toString(16).padStart(12, '0')}`,
+      );
+      for (let index = 0; index < 13; index++)
+        await historySnapshot(signed.accountId, question, {
+          id: ids[index],
+          version: WALK_THEME.questionSetVersion,
+          completedAt: index < 12 ? '2026-10-04T12:00:00.123456Z' : '2026-10-04T12:00:00.123455Z',
+          savedAt: `2026-10-${String(index + 5).padStart(2, '0')}T12:00:00Z`,
+        });
+      const anchor = ids[12];
+      const path = `/api/account/answers/${anchor}/history/${question.id}` as const;
+      const first = await signed.client.request('GET', path);
+      assert.equal(first.status, 200);
+      assert.deepEqual(
+        first.body.entries.map((entry) => entry.entryId),
+        ids.slice(0, 10),
+      );
+      assert.equal(first.body.nextCursor, ids[9]);
+      assert.ok(
+        first.body.entries.every((entry) => entry.completedAt === '2026-10-04T12:00:00.123Z'),
+      );
+      // A later insertion and a deleted displayed row cannot move a viewed keyset boundary.
+      await historySnapshot(signed.accountId, question, {
+        id: ids[13],
+        version: WALK_THEME.questionSetVersion,
+        completedAt: '2026-10-04T12:00:00.123457Z',
+        savedAt: '2026-10-01T12:00:00Z',
+      });
+      assert.equal(
+        (await signed.client.request('DELETE', `/api/account/answers/${ids[0]}`)).status,
+        204,
+      );
+      const second = await signed.client.request('GET', `${path}?before=${first.body.nextCursor}`);
+      assert.equal(second.status, 200);
+      assert.deepEqual(
+        second.body.entries.map((entry) => entry.entryId),
+        ids.slice(10, 13),
+      );
+      assert.equal(second.body.nextCursor, null);
+      assert.equal(
+        second.body.entries.some((entry) =>
+          first.body.entries.some((previous) => previous.entryId === entry.entryId),
+        ),
+        false,
+      );
+      assert.deepEqual(
+        (await signed.client.request('GET', `${path}?before=${anchor}`)).body.entries,
+        [],
+      );
+      assert.equal(
+        (await signed.client.request('DELETE', `/api/account/answers/${ids[9]}`)).status,
+        204,
+      );
+      errorIs(
+        await signed.client.request('GET', `${path}?before=${ids[9]}`),
+        404,
+        'PERSONAL_ANSWERS_NOT_FOUND',
+      );
+      const fresh = await signed.client.request('GET', path);
+      assert.deepEqual(
+        fresh.body.entries.map((entry) => entry.entryId),
+        [ids[13], ...ids.slice(1, 9), ids[10]],
+      );
+      assert.equal(fresh.body.nextCursor, ids[10]);
+      const freshLast = await signed.client.request(
+        'GET',
+        `${path}?before=${fresh.body.nextCursor}`,
+      );
+      assert.deepEqual(
+        freshLast.body.entries.map((entry) => entry.entryId),
+        [ids[11], anchor],
+      );
+      assert.equal(freshLast.body.nextCursor, null);
+      assert.equal(
+        (await signed.client.request('DELETE', `/api/account/answers/${anchor}`)).status,
+        204,
+      );
+      for (const suffix of ['', `?before=${ids[10]}`])
+        errorIs(
+          await signed.client.request('GET', `${path}${suffix}`),
+          404,
+          'PERSONAL_ANSWERS_NOT_FOUND',
+        );
+      const tombstone = await pool.query(
+        'SELECT questions, answers FROM personal_answers WHERE id = $1',
+        [anchor],
+      );
+      assert.equal(tombstone.rows[0].questions, null);
+      assert.equal(tombstone.rows[0].answers, null);
     });
 
     it('filters owned saved phrases before paging with precise cursors, registered themes and deleted cursor support', async () => {
@@ -1509,7 +1851,8 @@ describe(
     it('deletes the account and all device sessions while keeping the original guest room usable', async () => {
       const signed = await login();
       const completed = await completeRoom(signed.client);
-      assert.equal((await signed.client.save(completed.sessionId)).status, 200);
+      const saved = await signed.client.save(completed.sessionId);
+      assert.equal(saved.status, 200);
       await allowResend(signed.email);
       const otherDevice = await login(new BrowserClient(), signed.email);
       const revokedCredentials = signed.client.clone();
@@ -1544,6 +1887,14 @@ describe(
         );
         errorIs(
           await client.request('GET', '/api/account/dictionary'),
+          401,
+          'ACCOUNT_SESSION_REQUIRED',
+        );
+        errorIs(
+          await client.request(
+            'GET',
+            `/api/account/answers/${saved.body.entryId}/history/call_soon?before=invalid`,
+          ),
           401,
           'ACCOUNT_SESSION_REQUIRED',
         );

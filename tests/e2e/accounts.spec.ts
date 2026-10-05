@@ -57,6 +57,7 @@ async function expectWalkingDictionary(page: Page, saved: PersonalAnswers): Prom
     await expect(card.locator('.dictionary-range')).toHaveText(range);
     await expect(card.locator('.dictionary-date')).toHaveAttribute('datetime', saved.completedAt);
     await expect(card.locator('.dictionary-date')).not.toBeEmpty();
+    await expect(card.locator('.dictionary-date')).toContainText('Раунд завершён');
   }
   const source = page.getByRole('link', { name: 'Открыть личную запись', exact: true });
   expect(
@@ -514,6 +515,43 @@ test('guest result → optional email account → explicit own archive → secon
       saved.completedAt,
     );
     await expect(otherDevice.locator('.dictionary-count')).toContainText('карточек: 1');
+    const historyAction = otherDevice.locator(
+      `[data-history-entry="${saved.id}"][data-history-question="walk_coffee_stop"]`,
+    );
+    await expect(historyAction).toHaveAccessibleName('История этой ситуации');
+    await historyAction.focus();
+    await historyAction.press('Enter');
+    await expect(otherDevice.locator('.history-page h1')).toBeFocused();
+    await expect(otherDevice.locator('.history-record')).toHaveCount(1);
+    await expect(otherDevice.locator('.history-context')).toContainText(saved.questions[3].context);
+    await expect(otherDevice.locator('.history-context')).toContainText(saved.questions[3].text);
+    await expect(otherDevice.locator('.history-theme')).toHaveText(WALK_THEME.title);
+    await expect(otherDevice.locator('.history-range')).toHaveText('5–15 мин');
+    await expect(otherDevice.locator('.history-date')).toHaveAttribute(
+      'datetime',
+      saved.completedAt,
+    );
+    await expect(otherDevice.locator('.history-date')).toContainText('Раунд завершён');
+    await expect(otherDevice.locator('.comparison-card')).toHaveCount(0);
+    const historySource = otherDevice.getByRole('link', {
+      name: 'Открыть личную запись',
+      exact: true,
+    });
+    expect(new URL((await historySource.getAttribute('href'))!, otherDevice.url()).pathname).toBe(
+      `/account/answers/${saved.id}`,
+    );
+    await historySource.click();
+    await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
+    await otherDevice.getByRole('link', { name: '← К истории ситуации', exact: true }).click();
+    await expect(otherDevice.locator('.history-record')).toHaveCount(1);
+    await expect(historySource).toBeFocused();
+    await otherDevice.getByRole('link', { name: '← К словарику', exact: true }).click();
+    await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
+    await expect(search).toHaveValue('«НА  МИНУТКУ»');
+    await expect(
+      otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }),
+    ).toBeChecked();
+    await expect(historyAction).toBeFocused();
     await otherDevice.getByRole('radio', { name: 'Повседневное «скоро»', exact: true }).check();
     await expect(
       otherDevice.getByRole('heading', { name: 'Ничего не найдено', exact: true }),
@@ -551,6 +589,9 @@ test('guest result → optional email account → explicit own archive → secon
     const liveDictionaryTab = await otherContext.newPage();
     await liveDictionaryTab.goto(`${baseURL}/account/dictionary`);
     await expectWalkingDictionary(liveDictionaryTab, saved);
+    const liveHistoryTab = await otherContext.newPage();
+    await liveHistoryTab.goto(`${baseURL}/account/dictionary/history/${saved.id}/walk_coffee_stop`);
+    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(1);
 
     // A successful server read captured before logout must never restore private cards later.
     const staleDictionaryTab = await ownerContext.newPage();
@@ -630,6 +671,18 @@ test('guest result → optional email account → explicit own archive → secon
     await expect(otherDevice).toHaveURL(/\/account$/);
     await expect(otherDevice.locator('.archive-card')).toHaveCount(0);
     await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
+    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
+    await expect(liveHistoryTab.locator('.history-context')).toHaveCount(0);
+    await expect(
+      liveHistoryTab.getByRole('heading', { name: 'Эта история недоступна', exact: true }),
+    ).toBeVisible();
+    expect(
+      (
+        await otherDevice.request.get(
+          `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
+        )
+      ).status(),
+    ).toBe(404);
     await expect(
       liveDictionaryTab.getByRole('heading', { name: 'В словарике пока нет ответов', exact: true }),
     ).toBeVisible();
@@ -657,6 +710,17 @@ test('guest result → optional email account → explicit own archive → secon
     ).toBeVisible();
     await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
     expect((await otherDevice.request.get(`${baseURL}/api/account/dictionary`)).status()).toBe(401);
+    await expect(
+      liveHistoryTab.getByRole('heading', { name: 'Войди, чтобы открыть историю', exact: true }),
+    ).toBeVisible();
+    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
+    expect(
+      (
+        await otherDevice.request.get(
+          `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
+        )
+      ).status(),
+    ).toBe(401);
     await owner.goto(draftRoomUrl);
     await owner.getByRole('button', { name: '← Назад', exact: true }).click();
     await expect(owner.getByLabel('От', { exact: true })).toHaveValue('3');

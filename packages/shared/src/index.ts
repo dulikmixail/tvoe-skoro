@@ -295,6 +295,20 @@ export interface PersonalDictionaryQuery {
   q?: string;
   themeId?: RoomThemeId;
 }
+export interface PersonalHistoryQuery {
+  before?: string;
+}
+export interface PersonalHistoryEntry {
+  entryId: string;
+  completedAt: string;
+  answer: MinuteRange | null;
+}
+export interface PersonalHistoryPage {
+  questionSetVersion: string;
+  question: Question;
+  entries: PersonalHistoryEntry[];
+  nextCursor: string | null;
+}
 export interface PersonalAnswersState {
   status: 'available' | 'saved' | 'deleted' | 'unavailable';
   entryId?: string;
@@ -363,6 +377,34 @@ export function validatePersonalDictionaryQuery(query: unknown): PersonalDiction
       'Не удалось открыть страницу словарика. Проверь параметры запроса.',
     );
   return result;
+}
+
+/** Historical IDs need a safe path shape, without a current-question allowlist. */
+export function isHistoryQuestionId(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    value.length >= 1 &&
+    value.length <= 128 &&
+    /^[\p{L}\p{N}_-]+$/u.test(value)
+  );
+}
+
+export function validatePersonalHistoryQuery(query: unknown): PersonalHistoryQuery {
+  if (!isRecord(query) || Object.keys(query).some((key) => key !== 'before'))
+    throw new ValidationError(
+      { query: 'Допустим только необязательный параметр before.' },
+      'Не удалось открыть историю. Проверь параметры запроса.',
+    );
+  if (!Object.hasOwn(query, 'before')) return {};
+  if (
+    typeof query.before !== 'string' ||
+    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.before)
+  )
+    throw new ValidationError(
+      { before: 'Укажи идентификатор сохранённой записи для продолжения.' },
+      'Не удалось открыть следующую страницу истории.',
+    );
+  return { before: query.before };
 }
 
 function inputRecord(body: unknown, keys: readonly string[]): Record<string, unknown> {

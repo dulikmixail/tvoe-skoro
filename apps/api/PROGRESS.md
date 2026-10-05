@@ -1,5 +1,9 @@
 # Backend: точка продолжения
 
+## История ситуации, часть 2: готова 5 октября
+
+Перед этапом создан `ac144e2`. Protected history GET по own anchor/saved question, exact signature доLIMIT11, весь own undeleted архив;10/page, completedAtDESC/IDASC иSQLmicros, минимальный selectedrange/null DTO. Unknown savedversion/UnicodeID безregistryallowlist. Deleted historycursor404; tombstone очищает вопросы, consent/schema/72ч прежние. APIbuild/lint/format/strictTS и root integration39/39 (14,94с) passed; realaccount/history E2E passed. DB толькоsoon_test, serialmanagedprocessesостановлены. Часть 2 включена в коммит `Connect saved answer history and preserve navigation`. По просьбе пользователя — логическая пауза; часть 3 и новые проверки только по следующей команде. Препятствий нет.
+
 Обновлено 5 октября 2026. Не начинать реализацию заново; требования и общая точка — `REQUIREMENTS.md`, `PROGRESS.md`.
 
 ## История ситуации: правила части 1 готовы, 5 октября

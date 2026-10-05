@@ -3,18 +3,27 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
-  OnDestroy,
+  DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
   effect,
   inject,
   signal,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { dictionaryPhrase } from '@soon/shared';
 import type { PersonalAnswers } from '@soon/shared';
 import { AccountService } from '../../core/account/account.service';
 import { accountError } from '../../core/account/account-errors';
+import { DictionaryNavigationStateService } from '../../core/account/dictionary-navigation-state.service';
+import type { AccountAccess } from '../../core/account/dictionary-navigation-state.service';
+import { isPersonalEntryId } from '../../core/account/history-route';
 import { ambiguousSubmission } from '../../core/http/request-errors';
-import { formatRange, phrase } from '../../shared/time/time-format';
+import { formatRange } from '../../shared/time/time-format';
 import { themeTitle } from '../../shared/themes/theme-presentation';
 
 @Component({
@@ -25,115 +34,219 @@ import { themeTitle } from '../../shared/themes/theme-presentation';
   templateUrl: './personal-answers.component.html',
   styleUrl: './personal-answers.component.css',
 })
-export class PersonalAnswersComponent implements OnDestroy {
+export class PersonalAnswersComponent {
   protected readonly accounts = inject(AccountService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly id = this.route.snapshot.paramMap.get('id') ?? '';
-  protected readonly entry = signal<PersonalAnswers | null>(null);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly navigation = inject(DictionaryNavigationStateService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly parameters = toSignal(this.route.paramMap, {
+    initialValue: this.route.snapshot.paramMap,
+  });
+  private readonly id = computed(() => this.parameters().get('id') ?? '');
+  private readonly snapshot = signal<PersonalAnswers | null>(null);
+  private readonly snapshotAccess = signal<AccountAccess | null>(null);
+  protected readonly entry = computed(() =>
+    this.navigation.hasAccess(this.snapshotAccess()) ? this.snapshot() : null,
+  );
+  protected readonly historyReturn = computed(() => this.navigation.sourceReturn(this.id()));
+  protected readonly returnTo = computed(() => `/account/answers/${encodeURIComponent(this.id())}`);
   protected readonly loading = signal(true);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
   protected readonly confirmDelete = signal(false);
   protected readonly now = signal(Date.now());
-  protected readonly phrase = phrase;
+  protected readonly phrase = dictionaryPhrase;
   protected readonly themeTitle = themeTitle;
   private request = 0;
-  private destroyed = false;
-  private readonly timer = setInterval(() => this.now.set(Date.now()), 30000);
+  private verification = 0;
+  private operation = 0;
+  private routeId = '';
+  private focusOnLoad = false;
+  private operationIdentityVersion = -1;
+  private operationOwnerId: string | null | undefined;
 
   constructor() {
+    const timer = setInterval(() => this.now.set(Date.now()), 30000);
     effect(() => {
+      const id = this.id();
       const known = this.accounts.known();
       const account = this.accounts.account();
-      this.accounts.identityVersion();
+      const identityVersion = this.accounts.identityVersion();
       this.accounts.dataVersion();
       untracked(() => {
+        const ownerId = account?.id ?? null;
+        if (
+          id !== this.routeId ||
+          identityVersion !== this.operationIdentityVersion ||
+          ownerId !== this.operationOwnerId
+        ) {
+          this.operation += 1;
+          this.busy.set(false);
+        }
+        this.operationIdentityVersion = identityVersion;
+        this.operationOwnerId = ownerId;
+        if (id !== this.routeId) {
+          this.routeId = id;
+          this.focusOnLoad = true;
+        }
         this.request += 1;
-        this.entry.set(null);
+        this.verification += 1;
+        this.snapshot.set(null);
+        this.snapshotAccess.set(null);
         this.confirmDelete.set(false);
+        this.error.set('');
+        if (!known || !account) this.busy.set(false);
         if (known && account) void this.load();
-        else this.loading.set(!known);
+        else if (!known) void this.checkAccess();
+        else {
+          this.loading.set(false);
+          this.focusHeading();
+        }
       });
     });
-    void this.accounts.refresh().catch((error) => {
-      this.loading.set(false);
-      this.error.set(accountError(error));
+    this.destroyRef.onDestroy(() => {
+      this.request += 1;
+      this.verification += 1;
+      this.operation += 1;
+      this.snapshot.set(null);
+      this.snapshotAccess.set(null);
+      clearInterval(timer);
     });
   }
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    this.request += 1;
-    clearInterval(this.timer);
+
+  private focusHeading(): void {
+    if (!this.focusOnLoad) return;
+    this.focusOnLoad = false;
+    afterNextRender(
+      () => {
+        if (!this.destroyRef.destroyed)
+          this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
-  async retry(): Promise<void> {
-    this.error.set('');
+
+  private async checkAccess(): Promise<void> {
+    const verification = ++this.verification;
+    const identityVersion = this.accounts.identityVersion();
+    const id = this.id();
     this.loading.set(true);
     try {
       await this.accounts.refresh();
-      if (this.accounts.account()) await this.load();
-      else this.loading.set(false);
     } catch (error) {
-      this.loading.set(false);
-      this.error.set(accountError(error));
+      if (
+        !this.destroyRef.destroyed &&
+        verification === this.verification &&
+        this.id() === id &&
+        identityVersion === this.accounts.identityVersion()
+      ) {
+        this.loading.set(false);
+        this.error.set(accountError(error));
+        this.focusHeading();
+      }
     }
   }
+
+  async retry(): Promise<void> {
+    if (this.loading() || this.busy()) return;
+    this.error.set('');
+    if (!this.accounts.known()) await this.checkAccess();
+    else if (this.accounts.account()) await this.load();
+  }
+
   roomActive(): boolean {
     return Date.parse(this.entry()?.roomExpiresAt ?? '') > this.now();
   }
+
   answer(questionId: string): string {
     const answer = this.entry()?.answers.find((value) => value.questionId === questionId);
-    return answer ? formatRange(answer) : '—';
+    return answer ? formatRange(answer) : 'Ответ недоступен';
   }
-  async load(): Promise<void> {
-    const accountId = this.accounts.account()?.id;
-    if (!accountId || this.destroyed) return;
+
+  private async load(): Promise<void> {
+    const access = this.navigation.access();
+    if (!access || this.destroyRef.destroyed) return;
+    const id = this.id();
     const request = ++this.request;
+    const current = (): boolean =>
+      !this.destroyRef.destroyed &&
+      request === this.request &&
+      this.id() === id &&
+      this.navigation.hasAccess(access);
     this.loading.set(true);
     this.error.set('');
+    if (!isPersonalEntryId(id)) {
+      this.loading.set(false);
+      this.error.set('Эта личная запись недоступна.');
+      this.focusHeading();
+      return;
+    }
     try {
-      const entry = await this.accounts.entry(this.id);
-      if (!this.destroyed && request === this.request && accountId === this.accounts.account()?.id)
-        this.entry.set(entry);
-    } catch (error) {
-      if (!this.destroyed && request === this.request) {
-        this.entry.set(null);
-        this.error.set(accountError(error));
+      const entry = await this.accounts.entry(id);
+      if (current()) {
+        this.snapshot.set(entry);
+        this.snapshotAccess.set(access);
       }
+    } catch (error) {
+      if (current()) this.error.set(accountError(error));
     } finally {
-      if (!this.destroyed && request === this.request) this.loading.set(false);
+      if (current()) {
+        this.loading.set(false);
+        this.focusHeading();
+      }
     }
   }
+
+  private async afterDeletion(id: string): Promise<void> {
+    await this.router.navigateByUrl(this.navigation.sourceReturn(id) ?? '/account');
+  }
+
   async remove(): Promise<void> {
     if (!this.confirmDelete() || this.busy()) return;
-    const accountId = this.accounts.account()?.id;
+    const access = this.navigation.access();
+    if (!access) return;
+    const id = this.id();
+    const operation = ++this.operation;
+    // Our own successful deletion changes dataVersion. Ownership and the route still must match.
+    const current = (): boolean =>
+      !this.destroyRef.destroyed &&
+      operation === this.operation &&
+      this.id() === id &&
+      this.accounts.known() &&
+      this.accounts.account()?.id === access.accountId &&
+      this.accounts.identityVersion() === access.identityVersion;
     this.busy.set(true);
     this.error.set('');
     try {
-      await this.accounts.deleteEntry(this.id);
-      if (!this.destroyed && accountId === this.accounts.account()?.id)
-        await this.router.navigateByUrl('/account');
+      await this.accounts.deleteEntry(id);
+      if (current()) await this.afterDeletion(id);
     } catch (error) {
-      if (this.destroyed || accountId !== this.accounts.account()?.id) return;
+      if (!current()) return;
       if (ambiguousSubmission(error)) {
         try {
-          await this.accounts.entry(this.id);
-          this.error.set('Запись ещё доступна. Можно повторить удаление.');
+          await this.accounts.entry(id);
+          if (current()) this.error.set('Запись ещё доступна. Можно повторить удаление.');
         } catch (check) {
-          if (
-            check instanceof HttpErrorResponse &&
-            check.status === 404 &&
-            accountId === this.accounts.account()?.id
-          )
-            await this.router.navigateByUrl('/account');
-          else
+          if (!current()) return;
+          if (check instanceof HttpErrorResponse && check.status === 404) {
+            // Revalidate cache data after an acknowledged deletion whose first response was lost.
+            try {
+              await this.accounts.refresh();
+            } catch {
+              this.navigation.clear();
+            }
+            if (current()) await this.afterDeletion(id);
+          } else
             this.error.set(
               'Пока не удалось проверить удаление. Восстанови подключение и повтори проверку.',
             );
         }
       } else this.error.set(accountError(error));
     } finally {
-      this.busy.set(false);
+      if (current()) this.busy.set(false);
     }
   }
 }

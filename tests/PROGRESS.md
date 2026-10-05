@@ -1,5 +1,15 @@
 # Проверки: точка продолжения
 
+## История ситуации, часть 2: проверки завершены 5 октября
+
+- `ac144e2` создан перед новой частью. Lint/format/strictTStests/APIbuild и productionwebPASS; initial311,62/83,62transfer, historylazy21,91/6,14kB. Sandboxdevbuild134безdiagnostics; productionescalation показалnullablefocusTS18047, исправлен и повторPASS.
+- Allunit142/142,18suites (0,43с); history ID/query/route/savedscale/ticks/zero/null/invalid/immutable. Rootmanagedintegration39/39,4suites (14,94с): exactsignature/fullownarchive/minimalDTO/micros/newinsert/cursors/deletion/otherdevice/cleanup.
+- FullisolatedE2E:10passed из11 (1,9мин), включаяrealaccount иобеnewcontrolledhistorycases. Olddictionary:348 ожидал10cards/одинreply наpausedclock, аnewfreshnessreplays2pages. Test-onlywaitfirst+second и11cards/currentfilters/cursor исправлены; focused dictionary1/1PASS (1,1с) на неизменном продукте. Все11сценариевподтверждены10+1; это не новый единыйfull11/11.
+- Historybrowser:10→11/dedupe, appendoffline/retry/keyboardfocus, source/back, TTL300001freshrefetch/q/theme/pages/scroll/actionfocus, sameownerunknown BrowserBack и fresh2pages/newcursor, ownsourceDELETE/historyrefetch/H1fallback, exitchain/storageabsence. Late401 aftersameownerfocus200/dataVersion, late200logout, cursor/anchor404redaction, otherowner/destroy. Unknownsavedcontext/nonzero10..40step5/range20..35 иactual tickrectpositions проверены.
+- QA320/360/800/1280/action≥44/overflow0/pageerrors0;8safewalk+unknownPNG в ignored `.local/dictionary-history-live-qa/screenshots`, fullPage+clip/scroll0/decode2RAF/focusguard. Rootпросмотрел4narrow/wide. Реальные устройства/AT/HTTPS/пилот не проверены.
+- DBтолькоsoon_test, прогоныserial; managedAPI3001/3002остановлены. Основнаяsoon55432/чужой5432 не затронуты. QA временныйMailpit11125/18125остановлен(--rm); старыйprojectmailstaleNetwork восстановленпересозданиемтолькоmail(no-deps), UI18025ready/relayfalse. Тестовыеписьмаоставалисьлокально; ихсодержимоевжурналахнет.
+- Часть 2 включена в коммит `Connect saved answer history and preserve navigation`. По просьбе пользователя — логическая пауза; часть 3 и новые проверки только по следующей команде. Препятствий нет.
+
 Обновлено 5 октября 2026. Сначала читать корневой PROGRESS.md. Интеграции и очистка — только `soon_test`; основная `soon` на55432 и чужой5432 не затрагиваются.
 
 ## История ситуации: QA макета завершён, 5 октября

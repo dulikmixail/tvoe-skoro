@@ -13,7 +13,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { ROOM_THEMES, normalizeDictionarySearch, roomThemeForVersion } from '@soon/shared';
 import type { PersonalAnswers, PersonalDictionaryQuery, RoomThemeId } from '@soon/shared';
 import { AccountService } from '../../../core/account/account.service';
@@ -21,12 +21,12 @@ import { accountError } from '../../../core/account/account-errors';
 import { themeTitle } from '../../../shared/themes/theme-presentation';
 import { formatRange } from '../../../shared/time/time-format';
 import { dictionaryCards } from './dictionary-cards';
-
-interface DictionaryAccess {
-  accountId: string;
-  identityVersion: number;
-  dataVersion: number;
-}
+import { DictionaryNavigationStateService } from '../../../core/account/dictionary-navigation-state.service';
+import type {
+  AccountAccess,
+  DictionaryMemory,
+} from '../../../core/account/dictionary-navigation-state.service';
+import { historyPath } from '../../../core/account/history-route';
 
 type DictionaryFilters = Pick<PersonalDictionaryQuery, 'q' | 'themeId'>;
 
@@ -43,8 +43,11 @@ export class DictionaryComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly navigation = inject(DictionaryNavigationStateService);
   private readonly snapshots = signal<PersonalAnswers[]>([]);
-  private readonly snapshotAccess = signal<DictionaryAccess | null>(null);
+  private readonly snapshotAccess = signal<AccountAccess | null>(null);
+  private readonly loadedPages = signal(0);
   private readonly appliedQuery = signal<DictionaryFilters>({});
   private readonly confirmedAccountId = signal<string | null | undefined>(undefined);
   protected readonly filtersAvailable = computed(
@@ -69,6 +72,7 @@ export class DictionaryComponent {
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly themeTitle = themeTitle;
   protected readonly format = formatRange;
+  protected readonly historyPath = historyPath;
   protected readonly rounds = computed(() => {
     const access = this.snapshotAccess();
     if (!access || !this.hasAccess(access)) return [];
@@ -85,8 +89,21 @@ export class DictionaryComponent {
   private verification = 0;
   private failedBefore: string | undefined;
   private searchTimer: ReturnType<typeof setTimeout> | undefined;
+  private desiredPages = 1;
+  private failedPages = 1;
+  private returnPosition: Pick<DictionaryMemory, 'scrollY' | 'focus'> | null = null;
 
   constructor() {
+    let memory = this.navigation.dictionary();
+    const returning = memory !== null;
+    if (memory) {
+      this.searchDraft.set(memory.draft);
+      this.selectedTheme.set(memory.themeId);
+      this.confirmedAccountId.set(this.navigation.ownerId());
+      this.desiredPages = Math.max(1, memory.loadedPages);
+      this.returnPosition = { scrollY: memory.scrollY, focus: memory.focus };
+    }
+    let initial = true;
     effect(() => {
       const accountId = this.accounts.account()?.id;
       const known = this.accounts.known();
@@ -98,20 +115,35 @@ export class DictionaryComponent {
           if (this.confirmedAccountId() !== confirmedAccountId) {
             this.searchDraft.set('');
             this.selectedTheme.set(undefined);
+            this.desiredPages = 1;
+            this.loadedPages.set(0);
+            this.returnPosition = null;
           }
           this.confirmedAccountId.set(confirmedAccountId);
         }
-        this.restartPage();
+        if (initial && memory && this.navigation.hasAccess(memory.access)) {
+          this.appliedQuery.set(memory.query);
+          this.snapshots.set(memory.entries);
+          this.snapshotAccess.set(memory.access);
+          this.nextCursor.set(memory.nextCursor);
+          this.loadedPages.set(memory.loadedPages);
+          this.loading.set(false);
+          this.restoreReturnPosition();
+        } else this.restartPage(Math.max(this.desiredPages, this.loadedPages()));
+        initial = false;
+        memory = null;
       });
     });
     afterNextRender(() => {
-      this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      if (!returning)
+        this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     });
     this.destroyRef.onDestroy(() => {
       this.request += 1;
       this.verification += 1;
       this.cancelSearchTimer();
       this.clearSnapshots();
+      this.navigation.cancelPositionRestore();
     });
   }
 
@@ -145,18 +177,23 @@ export class DictionaryComponent {
     this.error.set('');
     this.cursorUnavailable.set(false);
     this.failedBefore = undefined;
+    this.navigation.cancelPositionRestore();
     this.loading.set(!this.accounts.known() || this.accounts.account() !== null);
   }
 
-  private restartPage(): void {
+  private restartPage(pages = 1): void {
+    this.desiredPages = Math.max(1, pages);
     this.cancelSearchTimer();
     this.invalidateResults();
     this.appliedQuery.set(this.draftQuery());
-    if (this.accounts.known() && this.accounts.account()) void this.loadPage();
+    if (this.accounts.known() && this.accounts.account())
+      void this.loadPage(undefined, this.desiredPages);
     else if (!this.accounts.known()) void this.checkAccess();
   }
 
   protected changeSearch(value: string): void {
+    this.returnPosition = null;
+    this.desiredPages = 1;
     this.searchDraft.set(value);
     this.cancelSearchTimer();
     this.invalidateResults();
@@ -168,15 +205,18 @@ export class DictionaryComponent {
 
   protected submitSearch(event: Event): void {
     event.preventDefault();
+    this.returnPosition = null;
     this.restartPage();
   }
 
   protected chooseTheme(themeId: RoomThemeId | undefined): void {
+    this.returnPosition = null;
     this.selectedTheme.set(themeId);
     this.restartPage();
   }
 
   protected resetFilters(): void {
+    this.returnPosition = null;
     this.searchDraft.set('');
     this.selectedTheme.set(undefined);
     this.restartPage();
@@ -185,19 +225,15 @@ export class DictionaryComponent {
       ?.focus({ preventScroll: true });
   }
 
-  private hasAccess(access: DictionaryAccess): boolean {
-    return (
-      this.accounts.known() &&
-      this.accounts.account()?.id === access.accountId &&
-      this.accounts.identityVersion() === access.identityVersion &&
-      this.accounts.dataVersion() === access.dataVersion
-    );
+  private hasAccess(access: AccountAccess): boolean {
+    return this.navigation.hasAccess(access);
   }
 
   private clearSnapshots(): void {
     this.snapshots.set([]);
     this.snapshotAccess.set(null);
     this.nextCursor.set(null);
+    this.loadedPages.set(0);
   }
 
   private async checkAccess(): Promise<void> {
@@ -219,10 +255,10 @@ export class DictionaryComponent {
     }
   }
 
-  private async loadPage(before?: string): Promise<void> {
+  private async loadPage(before?: string, pages = 1): Promise<void> {
     const accountId = this.accounts.account()?.id;
     if (!accountId || !this.accounts.known() || this.destroyRef.destroyed) return;
-    const access: DictionaryAccess = {
+    const access: AccountAccess = {
       accountId,
       identityVersion: this.accounts.identityVersion(),
       dataVersion: this.accounts.dataVersion(),
@@ -240,45 +276,61 @@ export class DictionaryComponent {
     this.loadingMore.set(before !== undefined);
     this.error.set('');
     this.cursorUnavailable.set(false);
-    this.failedBefore = before;
+    let cursor = before;
     try {
-      const result = await this.accounts.dictionary({
-        ...query,
-        ...(before !== undefined ? { before } : {}),
-      });
-      if (!current()) return;
-      const entries = before === undefined ? [] : this.snapshots();
-      const seen = new Set(entries.map((entry) => entry.id));
-      const added = result.entries.filter((entry) => {
-        if (seen.has(entry.id)) return false;
-        seen.add(entry.id);
-        return true;
-      });
-      this.snapshotAccess.set(access);
-      this.snapshots.set([...entries, ...added]);
-      this.nextCursor.set(result.nextCursor);
-      const firstAdded = added.find(
-        (entry) => this.matchesTheme(entry, query) && dictionaryCards(entry, query.q).length > 0,
-      );
-      if (before !== undefined && firstAdded && !focusedBefore?.closest('.dictionary-filters')) {
-        afterNextRender(
-          () => {
-            if (
-              current() &&
-              (document.activeElement === focusedBefore || document.activeElement === document.body)
-            ) {
-              this.host.nativeElement
-                .querySelector<HTMLElement>('#dictionary-round-' + firstAdded.id)
-                ?.focus();
-            }
-          },
-          { injector: this.injector },
+      for (let index = 0; index < pages; index += 1) {
+        this.failedBefore = cursor;
+        this.failedPages = pages - index;
+        const result = await this.accounts.dictionary({
+          ...query,
+          ...(cursor !== undefined ? { before: cursor } : {}),
+        });
+        if (!current()) return;
+        const entries = cursor === undefined ? [] : this.snapshots();
+        const seen = new Set(entries.map((entry) => entry.id));
+        const added = result.entries.filter((entry) => {
+          if (seen.has(entry.id)) return false;
+          seen.add(entry.id);
+          return true;
+        });
+        this.snapshotAccess.set(access);
+        this.snapshots.set([...entries, ...added]);
+        this.nextCursor.set(result.nextCursor);
+        this.loadedPages.update((value) => (cursor === undefined ? 1 : value + 1));
+        const firstAdded = added.find(
+          (entry) => this.matchesTheme(entry, query) && dictionaryCards(entry, query.q).length > 0,
         );
+        if (
+          before !== undefined &&
+          pages === 1 &&
+          firstAdded &&
+          !focusedBefore?.closest('.dictionary-filters')
+        ) {
+          afterNextRender(
+            () => {
+              if (
+                current() &&
+                (document.activeElement === focusedBefore ||
+                  document.activeElement === document.body)
+              ) {
+                this.host.nativeElement
+                  .querySelector<HTMLElement>('#dictionary-round-' + firstAdded.id)
+                  ?.focus();
+              }
+            },
+            { injector: this.injector },
+          );
+        }
+        if (!result.nextCursor) break;
+        cursor = result.nextCursor;
       }
+      this.desiredPages = Math.max(1, this.loadedPages());
+      this.restoreReturnPosition();
     } catch (error) {
       if (!current()) return;
-      if (before !== undefined && error instanceof HttpErrorResponse && error.status === 404) {
+      if (cursor !== undefined && error instanceof HttpErrorResponse && error.status === 404) {
         this.clearSnapshots();
+        this.desiredPages = 1;
         this.cursorUnavailable.set(true);
         this.error.set('Список сохранённых раундов изменился. Обнови словарик, чтобы продолжить.');
       } else if (error instanceof HttpErrorResponse && error.status === 400) {
@@ -293,6 +345,7 @@ export class DictionaryComponent {
             : message,
         );
       }
+      if (this.snapshots().length) this.restoreReturnPosition();
     } finally {
       if (current()) {
         this.loading.set(false);
@@ -316,6 +369,61 @@ export class DictionaryComponent {
     if (!this.accounts.account()) return;
     if (this.cursorUnavailable()) {
       this.restartPage();
-    } else await this.loadPage(this.failedBefore);
+    } else await this.loadPage(this.failedBefore, this.failedPages);
+  }
+
+  protected openHistory(event: MouseEvent, entryId: string, questionId: string): void {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)
+      return;
+    event.preventDefault();
+    const access = this.snapshotAccess();
+    if (!access || !this.hasAccess(access)) return;
+    this.navigation.rememberDictionary({
+      draft: this.searchDraft(),
+      themeId: this.selectedTheme(),
+      query: this.appliedQuery(),
+      entries: this.snapshots(),
+      access,
+      loadedPages: this.loadedPages(),
+      nextCursor: this.nextCursor(),
+      scrollY: window.scrollY,
+      focus: { entryId, questionId },
+    });
+    this.navigation.beginHistory(entryId, questionId);
+    void this.router.navigateByUrl(historyPath(entryId, questionId));
+  }
+
+  private restoreReturnPosition(): void {
+    const position = this.returnPosition;
+    if (!position) return;
+    this.returnPosition = null;
+    const query = this.appliedQuery();
+    const access = this.snapshotAccess();
+    afterNextRender(
+      () => {
+        this.navigation.restorePosition(
+          this.host.nativeElement,
+          position.scrollY,
+          () => {
+            const focus = position.focus;
+            if (!focus) return null;
+            return (
+              [
+                ...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-history-entry]'),
+              ].find(
+                (element) =>
+                  element.dataset['historyEntry'] === focus.entryId &&
+                  element.dataset['historyQuestion'] === focus.questionId,
+              ) ?? null
+            );
+          },
+          () =>
+            !this.destroyRef.destroyed &&
+            this.appliedQuery() === query &&
+            this.navigation.hasAccess(access),
+        );
+      },
+      { injector: this.injector },
+    );
   }
 }

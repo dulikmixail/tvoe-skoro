@@ -1,30 +1,38 @@
 <section class="account-page personal-detail">
-  <a class="back-link" routerLink="/account">← Все мои ответы</a>
+  @if (historyReturn(); as historyPath) {
+    <a class="back-link source-history-back" [routerLink]="historyPath">← К истории ситуации</a>
+  } @else {
+    <a class="back-link" routerLink="/account">← Все мои ответы</a>
+  }
   @if ((!accounts.known() && !error()) || loading()) {
     <div class="loading-state" role="status">
       <span class="loader"></span>
       <p>Открываем твой раунд…</p>
     </div>
   } @else if (!accounts.account()) {
-    <h1>Твои ответы —<br />в твоём аккаунте.</h1>
+    <h1 tabindex="-1">Твои ответы —<br />в твоём аккаунте.</h1>
     <p class="lead">Войди по email, чтобы открыть личные записи.</p>
-    <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: '/account' }"
+    <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: returnTo() }"
       >Войти по email</a
     >
   } @else if (entry(); as saved) {
     <p class="eyebrow">ПЯТЬ ЛИЧНЫХ ОЩУЩЕНИЙ ВРЕМЕНИ</p>
-    <h1>Моё <span class="hero-highlight">«скоро».</span></h1>
+    <h1 tabindex="-1">Моё <span class="hero-highlight">«скоро».</span></h1>
     <p class="personal-theme">
       <span>Тема раунда</span><strong>{{ themeTitle(saved.questionSetVersion) }}</strong>
     </p>
-    <p class="lead">Раунд {{ saved.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}.</p>
+    <p class="lead source-date">
+      <time [attr.datetime]="saved.completedAt"
+        >Раунд завершён {{ saved.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}.</time
+      >
+    </p>
     <p class="small muted">Сохранено {{ saved.savedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
     <div class="personal-answer-list detail-answer-list">
       @for (question of saved.questions; track question.id; let i = $index) {
         <article class="personal-answer-row">
           <span class="answer-number">0{{ i + 1 }}</span>
           <div>
-            <h2>{{ phrase(question.id) }}</h2>
+            <h2>{{ phrase(question) }}</h2>
             <p>{{ question.context }}</p>
             <p>{{ question.text }}</p>
           </div>
@@ -77,6 +85,8 @@
         </button>
       }
     </section>
+  } @else if (accounts.known() && accounts.account() && error()) {
+    <h1 tabindex="-1">Личная запись недоступна</h1>
   }
   @if (error()) {
     <div class="notice error" role="alert">

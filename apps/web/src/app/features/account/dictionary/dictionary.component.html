@@ -118,8 +118,19 @@
                     }}</strong>
                   </div>
                   <time class="dictionary-date" [attr.datetime]="round.entry.completedAt">
-                    Твой ответ {{ round.entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}
+                    Раунд завершён
+                    {{ round.entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}
                   </time>
+                  <a
+                    class="dictionary-history-link"
+                    [id]="'history-action-' + round.entry.id + '-' + card.question.id"
+                    [attr.data-history-entry]="round.entry.id"
+                    [attr.data-history-question]="card.question.id"
+                    [href]="historyPath(round.entry.id, card.question.id)"
+                    (click)="openHistory($event, round.entry.id, card.question.id)"
+                  >
+                    История этой ситуации <span aria-hidden="true">→</span>
+                  </a>
                 </article>
               }
             </div>

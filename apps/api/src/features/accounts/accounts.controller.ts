@@ -49,6 +49,15 @@ export class AccountsController {
   async answer(@Req() request: Request, @Param('id') id: string) {
     return this.accounts.detail(await this.auth.required(request), id);
   }
+  @Get('account/answers/:entryId/history/:questionId')
+  async history(
+    @Req() request: Request,
+    @Param('entryId') entryId: string,
+    @Param('questionId') questionId: string,
+    @Query() query: unknown,
+  ) {
+    return this.accounts.history(await this.auth.required(request), entryId, questionId, query);
+  }
   @Delete('account/answers/:id')
   @HttpCode(204)
   async deleteAnswer(@Req() request: Request, @Param('id') id: string) {
