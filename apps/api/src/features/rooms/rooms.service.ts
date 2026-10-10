@@ -167,7 +167,7 @@ export class RoomsService {
   }
   private state(room: Room) {
     const { session, participants, self } = room;
-    const partner = participants.find((participant) => participant.guest_id !== self.guest_id);
+    const partner = participants.find((participant) => participant.id !== self.id);
     const ready =
       participants.length === 2 &&
       participants.every((participant) => participant.submitted_at !== null);

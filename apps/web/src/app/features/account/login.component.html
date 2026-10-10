@@ -5,7 +5,7 @@
   <div class="account-sheet">
     <p class="eyebrow">ТВОЁ МЕСТО В КЛУБЕ СКОРО</p>
     @if (challenge(); as request) {
-      <h1>Письмо уже<br /><span class="hero-highlight">в пути.</span></h1>
+      <h1 tabindex="-1">Письмо уже<br /><span class="hero-highlight">в пути.</span></h1>
       <p class="lead">
         Введи шесть цифр из письма на <strong class="account-email">{{ email() }}</strong
         >.
@@ -60,7 +60,7 @@
         </button>
       </div>
     } @else {
-      <h1>Оставим твоё<br /><span class="hero-highlight">«скоро»?</span></h1>
+      <h1 tabindex="-1">Оставим твоё<br /><span class="hero-highlight">«скоро»?</span></h1>
       <p class="lead">
         Войди по email, чтобы открывать свои сохранённые ответы с любого устройства.
       </p>

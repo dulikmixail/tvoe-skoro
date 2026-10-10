@@ -23,6 +23,7 @@ describe('security configuration', () => {
       development: false,
       appOrigin: 'https://example.com',
       cookieName: 'soon_guest_dev',
+      authCodeSecret: 'test-only-secret-with-at-least-32-characters',
     });
     assert.equal(production.cookieName, '__Host-soon_guest');
     assert.equal(production.trustProxy, false);
@@ -167,10 +168,36 @@ describe('account and SMTP security configuration', () => {
   it('keeps the guest application configurable when SMTP is absent', () => {
     const guestOnly = loadConfig({
       ...production,
-      authCodeSecret: '',
       smtp: { ...smtp, host: '', from: '', user: '', pass: '' },
     });
     assert.equal(guestOnly.smtp.host, '');
     assert.equal(guestOnly.cookieName, '__Host-soon_guest');
+  });
+
+  it('requires the same durable production secret even while SMTP is disabled', () => {
+    for (const authCodeSecret of ['', 'short'])
+      assert.throws(
+        () => loadConfig({ ...production, authCodeSecret, smtp: { ...smtp, host: '', from: '' } }),
+        /AUTH_CODE_SECRET/,
+      );
+  });
+
+  it('bounds database statements, locks and idle transactions with valid positive deadlines', () => {
+    const config = loadConfig(production);
+    assert.equal(config.databaseStatementTimeoutMs, 10_000);
+    assert.equal(config.databaseLockTimeoutMs, 3_000);
+    assert.equal(config.databaseIdleTransactionTimeoutMs, 15_000);
+    assert.throws(
+      () => loadConfig({ ...production, databaseStatementTimeoutMs: 0 }),
+      /Database timeouts/,
+    );
+    assert.throws(
+      () => loadConfig({ ...production, databaseIdleTransactionTimeoutMs: -1 }),
+      /Database timeouts/,
+    );
+    assert.throws(
+      () => loadConfig({ ...production, databaseLockTimeoutMs: 10_000 }),
+      /DB_LOCK_TIMEOUT_MS/,
+    );
   });
 });

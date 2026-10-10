@@ -375,7 +375,10 @@ describe(
       assert.ok(!Object.values(session.rows[0]).includes(token));
       assert.ok(session.rows[0].expires_at.getTime() - Date.now() > 29 * 24 * 60 * 60 * 1000);
       assert.deepEqual((await client.request('GET', '/api/account')).body, verified.body);
-      assert.deepEqual((await client.request('GET', '/api/account/answers')).body, { entries: [] });
+      assert.deepEqual((await client.request('GET', '/api/account/answers')).body, {
+        entries: [],
+        nextCursor: null,
+      });
     });
 
     it('returns a delivery error without issuing usable success when SMTP rejects mail', async () => {
@@ -486,6 +489,46 @@ describe(
       const hourly = await client.request('POST', '/api/auth/request-code', { email });
       errorIs(hourly, 429, 'RATE_LIMITED');
       assert.ok(Number(hourly.headers.get('retry-after')) > 0);
+      assert.equal(smtp.count(email), 5);
+    });
+
+    it('keeps another browser code valid without bypassing browser proof or the shared email quota', async () => {
+      const email = freshEmail();
+      const owner = new BrowserClient();
+      const first = await requestCode(owner, email);
+      await allowResend(email);
+      const other = new BrowserClient();
+      const second = await requestCode(other, email);
+      errorIs(
+        await other.request('POST', '/api/auth/verify-code', {
+          challengeId: first.challengeId,
+          code: first.code,
+        }),
+        400,
+        'CODE_INVALID',
+      );
+      const verified = await owner.request('POST', '/api/auth/verify-code', {
+        challengeId: first.challengeId,
+        code: first.code,
+      });
+      assert.equal(verified.status, 200, verified.raw);
+      accountIds.add(accountBody(verified).id);
+      const remoteVerified = await other.request('POST', '/api/auth/verify-code', {
+        challengeId: second.challengeId,
+        code: second.code,
+      });
+      assert.equal(remoteVerified.status, 200, remoteVerified.raw);
+      assert.deepEqual(remoteVerified.body, verified.body);
+      for (let sent = 2; sent < 5; sent++) {
+        await allowResend(email);
+        await requestCode(new BrowserClient(), email);
+      }
+      await allowResend(email);
+      errorIs(
+        await owner.request('POST', '/api/auth/request-code', { email }),
+        429,
+        'RATE_LIMITED',
+      );
       assert.equal(smtp.count(email), 5);
     });
 
@@ -734,6 +777,55 @@ describe(
         await api.start();
       }
     });
+
+    it('admits only a bounded number of unauthenticated API lookups before database work', async () => {
+      const previous = process.env.RATE_API_IP_MINUTE;
+      await api.stop();
+      process.env.RATE_API_IP_MINUTE = '2';
+      try {
+        await api.start(); // The successful readiness probe consumes the first request.
+        const client = new BrowserClient();
+        errorIs(
+          await client.request('GET', `/api/invitations/${'x'.repeat(43)}`),
+          404,
+          'INVITATION_UNAVAILABLE',
+        );
+        const blocked = await client.request('GET', '/api/account/answers');
+        errorIs(blocked, 429, 'RATE_LIMITED');
+        assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+      } finally {
+        await api.stop();
+        if (previous === undefined) delete process.env.RATE_API_IP_MINUTE;
+        else process.env.RATE_API_IP_MINUTE = previous;
+        await api.start();
+      }
+    });
+
+    it('shares the protected expensive-operation limit across archive routes', async () => {
+      const signed = await login();
+      const previous = process.env.RATE_EXPENSIVE_IDENTITY_MINUTE;
+      await api.stop();
+      process.env.RATE_EXPENSIVE_IDENTITY_MINUTE = '1';
+      try {
+        await api.start();
+        assert.equal((await signed.client.request('GET', '/api/account/answers')).status, 200);
+        const blocked = await signed.client.request('GET', '/api/account/dictionary');
+        errorIs(blocked, 429, 'RATE_LIMITED');
+        assert.ok(Number(blocked.headers.get('retry-after')) > 0);
+        for (const [method, path, body] of [
+          ['GET', `/api/sessions/${randomUUID()}/personal-answers`, undefined],
+          ['DELETE', `/api/account/answers/${randomUUID()}`, undefined],
+          ['DELETE', '/api/account', { confirmation: 'delete-account' }],
+        ] as const)
+          errorIs(await signed.client.request(method, path, body), 429, 'RATE_LIMITED');
+        assert.equal((await signed.client.request('GET', '/api/account')).status, 200);
+      } finally {
+        await api.stop();
+        if (previous === undefined) delete process.env.RATE_EXPENSIVE_IDENTITY_MINUTE;
+        else process.env.RATE_EXPENSIVE_IDENTITY_MINUTE = previous;
+        await api.start();
+      }
+    });
   },
 );
 
@@ -748,6 +840,7 @@ describe(
       const signed = await login(selected.owner);
       assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, {
         entries: [],
+        nextCursor: null,
       });
       assert.deepEqual((await selected.owner.request('GET', '/api/account/dictionary')).body, {
         entries: [],
@@ -787,6 +880,7 @@ describe(
       errorIs(await stranger.save(selected.sessionId), 403, 'GUEST_PROOF_REQUIRED');
       assert.deepEqual((await selected.owner.request('GET', '/api/account/answers')).body, {
         entries: [],
+        nextCursor: null,
       });
       assert.deepEqual((await selected.owner.request('GET', '/api/account/dictionary')).body, {
         entries: [],
@@ -1179,6 +1273,7 @@ describe(
       );
       assert.deepEqual((await signed.client.request('GET', '/api/account/answers')).body, {
         entries: [],
+        nextCursor: null,
       });
       assert.deepEqual((await signed.client.request('GET', '/api/account/dictionary')).body, {
         entries: [],
@@ -1597,6 +1692,51 @@ describe(
         true,
         true,
       );
+
+      const summaries = await signed.client.request('GET', '/api/account/answers');
+      assert.equal(summaries.status, 200);
+      assert.deepEqual(
+        summaries.body.entries.map((entry) => entry.id),
+        ids.slice(0, 10),
+      );
+      assert.equal(summaries.body.nextCursor, ids[9]);
+      for (const entry of summaries.body.entries)
+        assert.deepEqual(Object.keys(entry).sort(), [
+          'completedAt',
+          'id',
+          'questionSetVersion',
+          'roomExpiresAt',
+          'savedAt',
+          'sourceSessionId',
+        ]);
+      assert.equal(summaries.raw.includes('Контекст-секрет'), false);
+      const summaryNext = await signed.client.request(
+        'GET',
+        `/api/account/answers?before=${ids[9]}`,
+      );
+      assert.equal(summaryNext.status, 200);
+      assert.deepEqual(
+        summaryNext.body.entries.map((entry) => entry.id),
+        ids.slice(10, 18),
+      );
+      assert.equal(summaryNext.body.nextCursor, null);
+      const afterTombstone = await signed.client.request(
+        'GET',
+        `/api/account/answers?before=${ids[18]}`,
+      );
+      assert.deepEqual(afterTombstone.body, summaries.body);
+      for (const before of [foreignId, randomUUID()])
+        errorIs(
+          await signed.client.request('GET', `/api/account/answers?before=${before}`),
+          404,
+          'PERSONAL_ANSWERS_NOT_FOUND',
+        );
+      for (const query of ['before=invalid', `before=${ids[0]}&before=${ids[1]}`, 'limit=1000'])
+        errorIs(
+          await signed.client.request('GET', `/api/account/answers?${query}`),
+          400,
+          'VALIDATION_ERROR',
+        );
 
       const first = await signed.client.request('GET', '/api/account/dictionary');
       assert.equal(first.status, 200);

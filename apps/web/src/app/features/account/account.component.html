@@ -1,7 +1,7 @@
 <section class="account-page">
   <a class="back-link" routerLink="/">← На главную</a>
   <p class="eyebrow">ТВОЁ МЕСТО В КЛУБЕ СКОРО</p>
-  <h1>Мои <span class="hero-highlight">ответы.</span></h1>
+  <h1 tabindex="-1">Мои <span class="hero-highlight">ответы.</span></h1>
   @if ((!accounts.known() && !error()) || loading()) {
     <div class="loading-state" role="status">
       <span class="loader"></span>
@@ -27,7 +27,9 @@
           <a class="archive-card" [routerLink]="['/account/answers', entry.id]"
             ><span class="archive-mark" aria-hidden="true">◷</span>
             <div>
-              <h2>{{ themeTitle(entry.questionSetVersion) }}</h2>
+              <h2 [id]="'archive-entry-' + entry.id" tabindex="-1">
+                {{ themeTitle(entry.questionSetVersion) }}
+              </h2>
               <p>Раунд {{ entry.completedAt | date: 'd MMMM y, HH:mm' : '' : 'ru' }}</p>
               <span class="small muted">5 личных ответов</span>
             </div>
@@ -35,6 +37,19 @@
           >
         }
       </div>
+      <p class="small muted" role="status" aria-atomic="true">
+        Загружено раундов: {{ entries().length }}
+      </p>
+      @if (nextCursor() && !cursorUnavailable()) {
+        <button
+          type="button"
+          class="button secondary"
+          (click)="showMore()"
+          [disabled]="loadingMore() || busy()"
+        >
+          {{ loadingMore() ? 'Загружаем раунды…' : 'Показать ещё раунды' }}
+        </button>
+      }
     } @else if (!error()) {
       <div class="account-empty">
         <img src="assets/skoriki/club-pair.svg" alt="" aria-hidden="true" />
@@ -102,7 +117,14 @@
     <div class="notice error" role="alert">
       <p>{{ error() }}</p>
       @if (!busy()) {
-        <button type="button" class="text-button" (click)="retry()">Повторить проверку</button>
+        <button
+          type="button"
+          class="text-button"
+          (click)="retry()"
+          [disabled]="loading() || loadingMore()"
+        >
+          {{ cursorUnavailable() ? 'Обновить список' : 'Повторить проверку' }}
+        </button>
       }
     </div>
   }

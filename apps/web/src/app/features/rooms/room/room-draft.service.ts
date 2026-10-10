@@ -14,7 +14,7 @@ export class RoomDraftService {
   private readonly storage = inject(BrowserStorageService);
   private readonly destroyRef = inject(DestroyRef);
   private draft: Draft = {};
-  private loadedEditor = false;
+  private loadedContext = '';
   readonly index = signal(0);
   readonly review = signal(false);
   readonly attempted = signal(false);
@@ -73,19 +73,36 @@ export class RoomDraftService {
       const question = this.current();
       if (!state || !question || state.self.status !== 'answering') return;
       this.draft[question.id] = this.form.getRawValue();
-      this.storage.saveDraft(state.sessionId, state.questionSetVersion, this.draft);
+      this.storage.saveDraft(
+        state.sessionId,
+        state.questionSetVersion,
+        this.draft,
+        state.expiresAt,
+        state.self.slot,
+      );
       this.draftRevision.update((value) => value + 1);
     });
   }
   private acceptState(state: SessionState): void {
+    const context = JSON.stringify([state.sessionId, state.questionSetVersion, state.self.slot]);
+    const contextChanged = context !== this.loadedContext;
+    if (contextChanged) {
+      this.loadedContext = context;
+      this.draft = {};
+      this.index.set(0);
+      this.review.set(false);
+      this.attempted.set(false);
+      this.draftRevision.update((value) => value + 1);
+    }
     if (state.self.status === 'submitted') {
+      this.draft = {};
+      this.draftRevision.update((value) => value + 1);
       this.form.disable({ emitEvent: false });
       return;
     }
     this.form.enable({ emitEvent: false });
-    if (this.loadedEditor) return;
-    this.loadedEditor = true;
-    this.draft = this.storage.draft(state.sessionId, state.questionSetVersion);
+    if (!contextChanged) return;
+    this.draft = this.storage.draft(state.sessionId, state.questionSetVersion, state.self.slot);
     this.draftRevision.update((value) => value + 1);
     const firstIncomplete = state.questions.findIndex((question) =>
       validateDraft(question, this.draft[question.id]),

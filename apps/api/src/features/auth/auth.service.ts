@@ -154,8 +154,10 @@ export class AuthService {
         );
       }
       await client.query(
-        'UPDATE email_challenges SET revoked_at = now() WHERE (email = $1 OR browser_hash = $2) AND revoked_at IS NULL',
-        [email, hash(proof)],
+        // Another browser requesting this email must not invalidate a code
+        // already delivered to its owner. The shared email quota still applies.
+        'UPDATE email_challenges SET revoked_at = now() WHERE browser_hash = $1 AND revoked_at IS NULL',
+        [hash(proof)],
       );
       return (
         await client.query<ChallengeRow>(

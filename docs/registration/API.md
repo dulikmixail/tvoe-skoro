@@ -5,11 +5,11 @@
 ## API
 
 - GET /api/account → AccountState {account: {id,email} | null}.
-- POST /api/auth/request-code {email} → EmailChallenge {challengeId,expiresAt,resendAt}; одинаково для нового/существующего адреса. SMTP реально принял письмо либо 503 EMAIL_UNAVAILABLE. Шесть цифр,10мин,5попыток,60с между письмами,5писем/час на адрес; IP ограничен отдельно. Retry-After при429.
+- POST /api/auth/request-code {email} → EmailChallenge {challengeId,expiresAt,resendAt}; одинаково для нового/существующего адреса. SMTP реально принял письмо либо 503 EMAIL_UNAVAILABLE. Шесть цифр,10мин,5попыток,60с между письмами,5писем/час на адрес; IP ограничен отдельно. Новый запрос отзывает старый код только того же браузера; запрос из другого браузера не лишает владельца уже полученного кода. Общая email-квота остаётся защитой от спама и может расходоваться посторонними запросами. Retry-After при429.
 - POST /api/auth/verify-code {challengeId,code} → AccountState с account; создаёт аккаунт или входит. Challenge привязан к отдельной случайной HttpOnly cookie браузера; секреты хранятся хешами/HMAC. Повтор того же успешного подтверждения из того же браузера допускается кратко для восстановления потерянного ответа; повтор не выпускает новые независимые сеансы и не обходит выход. Код/токены не возвращаются в JSON и не логируются.
 - POST /api/auth/logout →204, отзывает текущий серверный сеанс, очищает только account/challenge cookies.
 - DELETE /api/account {confirmation:"delete-account"} →204, удаляет аккаунт, все его сеансы и архив. Гостевые ответы и72ч общей комнаты сохраняются; существующая гостевая cookie продолжает работать.
-- GET /api/account/answers → PersonalAnswersList {entries:PersonalAnswersSummary[]}.
+- GET /api/account/answers?before=UUID → PersonalAnswersList {entries:PersonalAnswersSummary[],nextCursor:string|null}. Не более10 записей по savedAt DESC/id ASC; курсор только собственный, включая сохранённую отметку удаления. Неверный query400, чужой/неизвестный курсор404. JSON снимков не читается при запросе списка.
 - GET /api/account/answers/:id → PersonalAnswers (summary + questions[] + answers[]).
 - DELETE /api/account/answers/:id →204, повтор идемпотентен, не удаляет гостевую комнату. До истечения этой комнаты удалённую запись не создавать заново автоматически.
 - GET /api/sessions/:id/personal-answers → PersonalAnswersState {status:available|saved|deleted|unavailable,entryId?}; нужен account и собственная guest cookie либо уже привязанное участие.
@@ -21,11 +21,4 @@ Summary: id,questionSetVersion,savedAt,completedAt,sourceSessionId,roomExpiresAt
 
 Account cookie: HttpOnly,SameSite=Lax,Path=/,Secure и __Host-soon_account в production; soon_account_dev только development. Случайные32байта,SHA-256 в БД, срок30дней без бессрочного продления. На входе ротация; при выходе сеанс и возможность повтора подтверждения отозваны. Удаление аккаунта отзывает все устройства. Origin проверяется для всех изменений.
 
-SMTP через Nodemailer (root добавляет зависимости), переменные SMTP_HOST,SMTP_PORT,SMTP_SECURE,SMTP_USER,SMTP_PASS,SMTP_FROM,AUTH_CODE_SECRET. Production требует TLS и постоянный секрет не короче32символов, без вывода кодов. Без настройки доставки гостевой MVP работает, запрос кода отвечает503. Локально Mailpit на127.0.0.1:11025, ящик на127.0.0.1:18025. Реальную внешнюю доставку подключим после выбора сервиса пользователем.
-
-## Владельцы параллельной работы
-
-- root: shared,зависимости,compose/.env,документация и общая QA.
-- backend: apps/api/src + migrations/002*.sql + apps/api/PROGRESS.md.
-- frontend: apps/web/src + apps/web/PROGRESS.md.
-- auth_tests: tests + scripts/test-integration.mjs + tests/PROGRESS.md; только soon_test.
+SMTP через Nodemailer, переменные SMTP_HOST,SMTP_PORT,SMTP_SECURE,SMTP_USER,SMTP_PASS,SMTP_FROM,AUTH_CODE_SECRET. Production требует постоянный секрет не короче32символов независимо от наличия SMTP; настроенная production-доставка требует TLS, без вывода кодов. Без настройки доставки гостевой MVP работает, запрос кода отвечает503. Локально Mailpit на127.0.0.1:11025, ящик на127.0.0.1:18025. Реальную внешнюю доставку подключим после выбора сервиса пользователем.

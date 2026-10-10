@@ -9,7 +9,7 @@
       <img class="skoriki-pair" src="assets/skoriki/club-pair.svg" alt="" />
     </div>
     <p class="eyebrow">ПРИГЛАШЕНИЕ</p>
-    <h1>{{ full() ? 'В комнате уже двое' : 'Эта ссылка недоступна' }}</h1>
+    <h1 tabindex="-1">{{ full() ? 'В комнате уже двое' : 'Эта ссылка недоступна' }}</h1>
     <p class="lead">
       {{
         full()
@@ -24,7 +24,7 @@
     </div>
     <p class="eyebrow">ПРИГЛАШЕНИЕ ДЛЯ ДВОИХ</p>
     <p class="theme-badge">{{ themeTitle(invite.questionSetVersion) }}</p>
-    <h1>Узнаем, что для вас <span class="hero-highlight">«скоро»?</span></h1>
+    <h1 tabindex="-1">Узнаем, что для вас <span class="hero-highlight">«скоро»?</span></h1>
     <p class="lead">
       Кто-то хочет чуть лучше понимать ваше время. Ответьте на пять вопросов — и сравните, что вы
       имеете в виду.

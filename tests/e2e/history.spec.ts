@@ -150,7 +150,7 @@ test('history keeps distinct own rounds, source focus and filtered dictionary pa
     await route.fulfill({ status: 200, json: { account } });
   });
   await page.route('**/api/account/answers', (route) =>
-    route.fulfill({ status: 200, json: { entries: collection } }),
+    route.fulfill({ status: 200, json: { entries: collection, nextCursor: null } }),
   );
   await page.route('**/api/account/dictionary*', async (route) => {
     const query = new URL(route.request().url()).searchParams;

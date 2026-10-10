@@ -16,6 +16,7 @@ import {
 import { dirname, relative, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
+import { isPostgresImage, postgresImage } from './container-images.mjs';
 
 export const repositoryRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const backupRoot = resolve(repositoryRoot, '.local/backups');
@@ -332,12 +333,8 @@ export async function pruneBackups(directory, days, now = Date.now()) {
   return removed;
 }
 
-export async function withRestoreCheck(
-  file,
-  verify = async () => {},
-  image = 'postgres:17.11-alpine',
-) {
-  if (!/^postgres:17(?:\.\d+)?-alpine(?:\d+\.\d+)?$/.test(image))
+export async function withRestoreCheck(file, verify = async () => {}, image = postgresImage) {
+  if (!isPostgresImage(image))
     throw new Error('Restore check requires an official PostgreSQL 17 Alpine image.');
   const { file: archive, metadata } = await verifiedBackup(file);
   const name = `tvoe-skoro-restore-check-${randomUUID()}`;

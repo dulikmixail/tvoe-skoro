@@ -3,7 +3,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
+  afterRenderEffect,
   inject,
   signal,
 } from '@angular/core';
@@ -37,6 +39,13 @@ export class InvitationComponent implements OnInit {
   protected readonly terminal = signal(false);
   protected readonly full = signal(false);
   protected readonly themeTitle = themeTitle;
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterRenderEffect(() => {
+      if (!this.loading())
+        host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    });
+  }
   protected artwork(version: string): string {
     const theme = roomThemeForVersion(version);
     return theme ? themeArtwork(theme.id) : 'assets/skoriki/club-pair.svg';

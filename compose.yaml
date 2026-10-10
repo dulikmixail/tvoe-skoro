@@ -9,7 +9,7 @@ services:
     environment:
       MP_MAX_MESSAGES: 100
   db:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:f02121de6f74d30d8a94cd1d9584125e2178d7e6c377d8130112d4e52d867995
     environment:
       POSTGRES_USER: soon
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-soon_local}
@@ -19,7 +19,7 @@ services:
     volumes:
       - soon_data:/var/lib/postgresql/data
     healthcheck:
-      test: ['CMD-SHELL', 'pg_isready -U soon -d soon']
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U soon -d soon']
       interval: 3s
       timeout: 3s
       retries: 20

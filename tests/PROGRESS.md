@@ -1,5 +1,15 @@
 # Проверки: точка продолжения
 
+## Исправления аудитов — 10 октября 2026
+
+- Финальный единый `npm run check` PASS: ESLint, Prettier, строгий TypeScript, сборки API и Angular, unit166/166 в24suites. Production web313,06kB/83,97kB transfer. Ранее sandbox134 прерывал Angular; разрешённый повтор и окончательный check прошли.
+- Integration43/43,5suites,16,7с PASS: OTP разных браузеров/proof/quota, общий и дорогой API budget, краткие страницы архива/микросекунды/чужие и удалённые курсоры, настоящая отмена SQL и ожидания lock. Прежние права/согласие/темы/словарик/история/cleanup сохранены.
+- Полный финальный isolatedE2E16/16,1,7мин PASS. Новые5: CSP со стилями lazy страниц/геометрией без нарушений; archivepages/retry/failedfocus; lateverify/logout; первые комнаты в двух вкладках через Web Locks и через fallback localStorage без locks/randomUUID. Настоящий вход с Mailpit и60с паузой, прежние recovery/themes/history прошли. Тесты финального добавленного сценария также прошли lint/strictTS. Traces/video/автоматические снимки выключены, почта только локальная.
+- Ops PASS: backup/restore8таблиц/constraints/trigger/checksum/retention/отказ повреждённого архива; Compose/Caddy/без приглашений-cookie в502 logs. Свежий production runtime с отдельной soon_test подтвердил миграции/replay, ограниченную DML-роль и отказ CREATE, обычную комнату, nonroot/read-only/CSPnonce/gzip/immutable, Origin/cookie, XFF-лимит и безопасную503 после остановки своей БД. После дополнительной проверки независимости паролей unit4/4 и runtime повторены успешно.
+- DB-прогоны последовательные, толькоsoon_test. Mainsoon55432/чужой5432 не менялись. API3001/3002 и временные ops-ресурсы удалены; проектные DB/Mailpit оставлены работать. Npm audit после concurrently10.0.6:0уязвимостей.
+- Реальные Android Chrome/Samsung Internet/iOS Safari, AT, публичный HTTPS, внешний SMTP, удалённый CI и пилот требуют отдельной фактической проверки.
+
+
 ## История ситуации, часть 2: проверки завершены 5 октября
 
 - `ac144e2` создан перед новой частью. Lint/format/strictTStests/APIbuild и productionwebPASS; initial311,62/83,62transfer, historylazy21,91/6,14kB. Sandboxdevbuild134безdiagnostics; productionescalation показалnullablefocusTS18047, исправлен и повторPASS.

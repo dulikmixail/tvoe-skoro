@@ -22,9 +22,10 @@
     "test": "npm run test:unit",
     "test:unit": "node --import tsx --test tests/unit/*.test.ts",
     "test:integration": "node scripts/test-integration.mjs",
-    "test:e2e": "playwright test",
+    "test:e2e": "node scripts/test-e2e.mjs",
+    "test:e2e:manual": "playwright test",
     "test:e2e:isolated": "node scripts/test-e2e.mjs",
-    "test:ops": "node scripts/test-backup-roundtrip.mjs && node scripts/test-proxy-config.mjs",
+    "test:ops": "node scripts/test-backup-roundtrip.mjs && node scripts/test-proxy-config.mjs && node scripts/test-runtime.mjs",
     "db:backup": "node scripts/backup-db.mjs",
     "db:restore:check": "node scripts/restore-check.mjs",
     "typecheck": "npm run build:api && ng build --configuration development",
@@ -62,13 +63,13 @@
     "@types/node": "26.6.1",
     "@types/nodemailer": "8.0.2",
     "@types/pg": "8.23.1",
-    "concurrently": "10.0.5",
     "angular-eslint": "22.5.0",
+    "concurrently": "10.0.6",
     "eslint": "10.11.0",
     "globals": "17.13.0",
     "prettier": "3.9.9",
     "tsx": "4.23.13",
-    "typescript-eslint": "8.71.0",
-    "typescript": "6.0.3"
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.71.0"
   }
 }

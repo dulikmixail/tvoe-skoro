@@ -285,6 +285,10 @@ export interface PersonalAnswers extends PersonalAnswersSummary {
 }
 export interface PersonalAnswersList {
   entries: PersonalAnswersSummary[];
+  nextCursor: string | null;
+}
+export interface PersonalAnswersQuery {
+  before?: string;
 }
 export interface PersonalDictionaryPage {
   entries: PersonalAnswers[];
@@ -390,10 +394,18 @@ export function isHistoryQuestionId(value: unknown): value is string {
 }
 
 export function validatePersonalHistoryQuery(query: unknown): PersonalHistoryQuery {
+  return validatePersonalPageQuery(query, 'историю');
+}
+
+export function validatePersonalAnswersQuery(query: unknown): PersonalAnswersQuery {
+  return validatePersonalPageQuery(query, 'личные ответы');
+}
+
+function validatePersonalPageQuery(query: unknown, subject: string): { before?: string } {
   if (!isRecord(query) || Object.keys(query).some((key) => key !== 'before'))
     throw new ValidationError(
       { query: 'Допустим только необязательный параметр before.' },
-      'Не удалось открыть историю. Проверь параметры запроса.',
+      `Не удалось открыть ${subject}. Проверь параметры запроса.`,
     );
   if (!Object.hasOwn(query, 'before')) return {};
   if (
@@ -402,7 +414,7 @@ export function validatePersonalHistoryQuery(query: unknown): PersonalHistoryQue
   )
     throw new ValidationError(
       { before: 'Укажи идентификатор сохранённой записи для продолжения.' },
-      'Не удалось открыть следующую страницу истории.',
+      `Не удалось открыть следующую страницу: ${subject}.`,
     );
   return { before: query.before };
 }

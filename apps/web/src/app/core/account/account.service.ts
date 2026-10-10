@@ -61,6 +61,8 @@ export class AccountService {
   refresh(): Promise<Account | null> {
     if (!this.pending) {
       const generation = this.generation;
+      // Retain the last owner for navigation metadata, but hide private data while checking.
+      this.known.set(false);
       const request = firstValueFrom(
         this.http.get<AccountState>('/api/account').pipe(timeout(15000)),
       )
@@ -134,20 +136,24 @@ export class AccountService {
     );
   }
   async verify(challengeId: string, code: string): Promise<Account | null> {
+    const generation = this.generation;
     const state = await firstValueFrom(
       this.http
         .post<AccountState>('/api/auth/verify-code', { challengeId, code })
         .pipe(timeout(15000)),
     );
+    if (generation !== this.generation) return this.account();
     this.changed(state.account);
     return state.account;
   }
   async logout(): Promise<void> {
     this.clearIdentity();
+    const generation = this.generation;
     try {
       await firstValueFrom(this.http.post<void>('/api/auth/logout', {}).pipe(timeout(15000)));
-      this.changed(null);
+      if (generation === this.generation) this.changed(null);
     } catch (error) {
+      if (generation !== this.generation) return;
       try {
         const account = await this.refresh();
         if (ambiguousSubmission(error) && !account) {
@@ -178,10 +184,14 @@ export class AccountService {
       throw error;
     }
   }
-  list(): Promise<PersonalAnswersList> {
+  list(before?: string): Promise<PersonalAnswersList> {
     return this.protectedRequest(
       firstValueFrom(
-        this.http.get<PersonalAnswersList>('/api/account/answers').pipe(timeout(15000)),
+        this.http
+          .get<PersonalAnswersList>('/api/account/answers', {
+            params: before === undefined ? {} : { before },
+          })
+          .pipe(timeout(15000)),
       ),
     );
   }

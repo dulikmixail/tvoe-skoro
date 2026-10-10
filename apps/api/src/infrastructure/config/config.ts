@@ -20,9 +20,14 @@ export interface Config {
   guestLifetimeDays: number;
   cleanupEnabled: boolean;
   cleanupIntervalMs: number;
+  databaseStatementTimeoutMs: number;
+  databaseLockTimeoutMs: number;
+  databaseIdleTransactionTimeoutMs: number;
   trustProxy: false | string[];
   staticDirectory: string;
   limits: {
+    apiPerIpMinute: number;
+    expensivePerIdentityMinute: number;
     createPerGuestHour: number;
     createPerIpHour: number;
     joinPerIpMinute: number;
@@ -70,6 +75,9 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     guestLifetimeDays: positive('GUEST_TTL_DAYS', 7),
     cleanupEnabled: process.env.CLEANUP_ENABLED !== 'false',
     cleanupIntervalMs: positive('CLEANUP_INTERVAL_MS', 60 * 60 * 1000),
+    databaseStatementTimeoutMs: positive('DB_STATEMENT_TIMEOUT_MS', 10_000),
+    databaseLockTimeoutMs: positive('DB_LOCK_TIMEOUT_MS', 3_000),
+    databaseIdleTransactionTimeoutMs: positive('DB_IDLE_TRANSACTION_TIMEOUT_MS', 15_000),
     trustProxy: process.env.TRUST_PROXY
       ? process.env.TRUST_PROXY.split(',')
           .map((value) => value.trim())
@@ -77,6 +85,8 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
       : false,
     staticDirectory: process.env.STATIC_DIR ?? 'dist/web/browser',
     limits: {
+      apiPerIpMinute: positive('RATE_API_IP_MINUTE', 300),
+      expensivePerIdentityMinute: positive('RATE_EXPENSIVE_IDENTITY_MINUTE', 60),
       createPerGuestHour: positive('RATE_CREATE_GUEST_HOUR', 10),
       createPerIpHour: positive('RATE_CREATE_IP_HOUR', 60),
       joinPerIpMinute: positive('RATE_JOIN_IP_MINUTE', 30),
@@ -104,6 +114,18 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   config.accountCookieName = config.development ? 'soon_account_dev' : '__Host-soon_account';
   config.authCookieName = config.development ? 'soon_auth_dev' : '__Host-soon_auth';
   if (!config.authCodeSecret && config.development) config.authCodeSecret = developmentSecret;
+  if (!config.development && config.authCodeSecret.length < 32)
+    throw new Error('Production AUTH_CODE_SECRET must contain at least 32 characters');
+  for (const timeout of [
+    config.databaseStatementTimeoutMs,
+    config.databaseLockTimeoutMs,
+    config.databaseIdleTransactionTimeoutMs,
+  ]) {
+    if (!Number.isSafeInteger(timeout) || timeout <= 0)
+      throw new Error('Database timeouts must be positive integers');
+  }
+  if (config.databaseLockTimeoutMs >= config.databaseStatementTimeoutMs)
+    throw new Error('DB_LOCK_TIMEOUT_MS must be less than DB_STATEMENT_TIMEOUT_MS');
   if (config.smtp.port > 65535) throw new Error('SMTP_PORT must not exceed 65535');
   for (const name of ['SMTP_SECURE', 'SMTP_REQUIRE_TLS']) {
     if (process.env[name] !== undefined && !['true', 'false'].includes(process.env[name]!))

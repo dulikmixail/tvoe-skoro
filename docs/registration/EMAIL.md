@@ -45,7 +45,7 @@ SMTP_FROM=no-reply@your-verified-domain.example
 AUTH_CODE_SECRET=replace_with_private_random_secret_at_least_32_characters
 ```
 
-Не используйте `.local` адрес отправителя или localhost SMTP в production. На587 используйте SMTP_SECURE=false с SMTP_REQUIRE_TLS=true (STARTTLS). Не отключайте проверку TLS-сертификатов. Ключ и постоянный секрет не входят в Git. Production-конфигурация проверяет эти условия.
+Не используйте `.local` адрес отправителя или localhost SMTP в production. На587 используйте SMTP_SECURE=false с SMTP_REQUIRE_TLS=true (STARTTLS). Не отключайте проверку TLS-сертификатов. Ключ и постоянный секрет не входят в Git. Production-конфигурация проверяет эти условия. Постоянный `AUTH_CODE_SECRET` не короче32символов обязателен также при выключенном SMTP.
 
 После подключения проверьте получение письма во внешнем ящике, вход по коду, повторный вход и папку «Спам». На этом этапе внешний аккаунт Resend/DNS/ключ не создавались и настоящая доставка в интернет не проверена.
 

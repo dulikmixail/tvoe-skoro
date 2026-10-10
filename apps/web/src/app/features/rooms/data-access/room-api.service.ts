@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
+import { serializeGuestBootstrap } from '../../../core/browser-storage/guest-bootstrap-lock';
 import type {
   Answer,
   CreatedSession,
@@ -18,8 +19,8 @@ export class RoomApiService {
 
   ensureGuest(): Promise<void> {
     if (!this.bootstrap) {
-      this.bootstrap = firstValueFrom(
-        this.http.post<void>('/api/guest', {}).pipe(timeout(15000)),
+      this.bootstrap = serializeGuestBootstrap(() =>
+        firstValueFrom(this.http.post<void>('/api/guest', {}).pipe(timeout(15000))),
       ).finally(() => {
         this.bootstrap = null;
       });

@@ -2,13 +2,13 @@
   <a class="back-link" [routerLink]="['/s', id]">← К сравнению</a>
   <div class="account-sheet">
     <p class="eyebrow">ТОЛЬКО ТВОЁ «СКОРО»</p>
-    @if (loading()) {
+    @if (loading() || !accounts.known()) {
       <div class="loading-state" role="status">
         <span class="loader"></span>
         <p>Проверяем твои ответы…</p>
       </div>
     } @else if (!accounts.account()) {
-      <h1>Своё время —<br /><span class="hero-highlight">с собой.</span></h1>
+      <h1 tabindex="-1">Своё время —<br /><span class="hero-highlight">с собой.</span></h1>
       <p class="lead">
         Войди по email, чтобы сохранить свои пять ответов и вернуться к ним с другого устройства.
       </p>
@@ -27,7 +27,7 @@
       <div class="saved-mascots" aria-hidden="true">
         <img src="assets/skoriki/club-pair.svg" alt="" />
       </div>
-      <h1>Твоё «скоро»<br /><span class="hero-highlight">с тобой.</span></h1>
+      <h1 tabindex="-1">Твоё «скоро»<br /><span class="hero-highlight">с тобой.</span></h1>
       <p class="lead">
         Только твои пять ответов сохранены в аккаунте
         <strong class="account-email">{{ accounts.account()?.email }}</strong
@@ -44,13 +44,13 @@
       }
       <a class="text-button account-cancel" [routerLink]="['/s', id]">Вернуться к сравнению</a>
     } @else if (claim()?.status === 'deleted') {
-      <h1>Личная запись<br />удалена.</h1>
+      <h1 tabindex="-1">Личная запись<br />удалена.</h1>
       <p class="lead">
         Эти ответы не появятся в аккаунте снова. Общая комната доступна до окончания её срока.
       </p>
       <a class="button secondary" [routerLink]="['/s', id]">К сравнению</a>
     } @else if (room(); as session) {
-      <h1>Оставим своё<br /><span class="hero-highlight">«скоро»?</span></h1>
+      <h1 tabindex="-1">Оставим своё<br /><span class="hero-highlight">«скоро»?</span></h1>
       <p class="lead">Вот пять ответов, которые сохранятся в твоём аккаунте.</p>
       <p class="account-email-line">
         {{ accounts.account()?.email }}
@@ -98,7 +98,7 @@
       </form>
       <a class="text-button account-cancel" [routerLink]="['/s', id]">Оставить в этой комнате</a>
     } @else if (!error()) {
-      <h1>Пока нельзя<br />сохранить.</h1>
+      <h1 tabindex="-1">Пока нельзя<br />сохранить.</h1>
       <p class="lead">Личные ответы можно сохранить, когда вы оба закончите раунд.</p>
       <a class="button secondary" [routerLink]="['/s', id]">Вернуться в комнату</a>
     }

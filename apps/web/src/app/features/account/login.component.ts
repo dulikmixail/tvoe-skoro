@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnDestroy, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  OnDestroy,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { validateEmailRequest, type EmailChallenge } from '@soon/shared';
@@ -36,6 +44,12 @@ export class LoginComponent implements OnDestroy {
   private verificationDeadline = 0;
   private destroyed = false;
   private readonly timer = setInterval(() => this.tick(), 1000);
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender(() =>
+      host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
+    );
+  }
 
   ngOnDestroy(): void {
     this.destroyed = true;

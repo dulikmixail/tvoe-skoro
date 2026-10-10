@@ -673,6 +673,54 @@ describe(
   },
 );
 
+describe('bounded database work', { concurrency: false, timeout: 10_000 }, () => {
+  it('cancels slow statements and blocked room locks while keeping the pool usable', async () => {
+    const selected = await room();
+    const database = new Database(
+      loadConfig({
+        databaseUrl: databaseUrl!,
+        development: true,
+        cleanupEnabled: false,
+        databaseStatementTimeoutMs: 200,
+        databaseLockTimeoutMs: 50,
+        databaseIdleTransactionTimeoutMs: 500,
+      }),
+    );
+    const blocker = await pool.connect();
+    const hasCode = (expected: string) => (error: unknown) =>
+      error instanceof Error && 'code' in error && error.code === expected;
+    try {
+      for (const [setting, expected] of [
+        ['statement_timeout', '200ms'],
+        ['lock_timeout', '50ms'],
+        ['idle_in_transaction_session_timeout', '500ms'],
+      ]) {
+        const configured = await database.pool.query('SELECT current_setting($1) AS value', [
+          setting,
+        ]);
+        assert.equal(configured.rows[0].value, expected);
+      }
+      await assert.rejects(
+        database.transaction((client) => client.query('SELECT pg_sleep(1)')),
+        hasCode('57014'),
+      );
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM sessions WHERE id = $1 FOR UPDATE', [selected.sessionId]);
+      await assert.rejects(
+        database.transaction((client) =>
+          client.query('SELECT id FROM sessions WHERE id = $1 FOR UPDATE', [selected.sessionId]),
+        ),
+        hasCode('55P03'),
+      );
+      assert.equal((await database.pool.query('SELECT 1 AS value')).rows[0].value, 1);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+      await database.onApplicationShutdown();
+    }
+  });
+});
+
 describe(
   'rooms pinned to everyday or walking questions',
   { concurrency: false, timeout: 120_000 },

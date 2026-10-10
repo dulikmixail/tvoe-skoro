@@ -15,6 +15,9 @@ import type { Request, Response } from 'express';
 import { AccountsService } from './accounts.service';
 import { AuthService } from '../auth/auth.service';
 import { GuestService } from '../guest/guest.service';
+import { RateLimiter } from '../../common/http/rate-limiter';
+import { APP_CONFIG } from '../../infrastructure/config/config.module';
+import type { Config } from '../../infrastructure/config/config';
 
 @Controller('api')
 export class AccountsController {
@@ -22,7 +25,18 @@ export class AccountsController {
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(AccountsService) private readonly accounts: AccountsService,
     @Inject(GuestService) private readonly guests: GuestService,
+    @Inject(RateLimiter) private readonly limiter: RateLimiter,
+    @Inject(APP_CONFIG) private readonly config: Config,
   ) {}
+  private async access(request: Request, response: Response) {
+    const session = await this.auth.required(request);
+    this.limiter.expensive(
+      session.account_id,
+      this.config.limits.expensivePerIdentityMinute,
+      response,
+    );
+    return session;
+  }
   @Get('account')
   async account(@Req() request: Request) {
     return this.auth.state(request);
@@ -34,48 +48,74 @@ export class AccountsController {
     @Res({ passthrough: true }) response: Response,
     @Body() body: unknown,
   ) {
-    await this.accounts.deleteAccount(await this.auth.required(request), body);
+    await this.accounts.deleteAccount(await this.access(request, response), body);
     this.auth.clearAccountCookies(response);
   }
   @Get('account/answers')
-  async answers(@Req() request: Request) {
-    return this.accounts.list(await this.auth.required(request));
+  async answers(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Query() query: unknown,
+  ) {
+    return this.accounts.list(await this.access(request, response), query);
   }
   @Get('account/dictionary')
-  async dictionary(@Req() request: Request, @Query() query: unknown) {
-    return this.accounts.dictionary(await this.auth.required(request), query);
+  async dictionary(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Query() query: unknown,
+  ) {
+    return this.accounts.dictionary(await this.access(request, response), query);
   }
   @Get('account/answers/:id')
-  async answer(@Req() request: Request, @Param('id') id: string) {
-    return this.accounts.detail(await this.auth.required(request), id);
+  async answer(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') id: string,
+  ) {
+    return this.accounts.detail(await this.access(request, response), id);
   }
   @Get('account/answers/:entryId/history/:questionId')
   async history(
     @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
     @Param('entryId') entryId: string,
     @Param('questionId') questionId: string,
     @Query() query: unknown,
   ) {
-    return this.accounts.history(await this.auth.required(request), entryId, questionId, query);
+    return this.accounts.history(await this.access(request, response), entryId, questionId, query);
   }
   @Delete('account/answers/:id')
   @HttpCode(204)
-  async deleteAnswer(@Req() request: Request, @Param('id') id: string) {
-    await this.accounts.deleteEntry(await this.auth.required(request), id);
+  async deleteAnswer(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') id: string,
+  ) {
+    await this.accounts.deleteEntry(await this.access(request, response), id);
   }
   @Get('sessions/:id/personal-answers')
-  async personalState(@Req() request: Request, @Param('id') id: string) {
+  async personalState(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') id: string,
+  ) {
     return this.accounts.state(
-      await this.auth.required(request),
+      await this.access(request, response),
       id,
       await this.guests.current(request),
     );
   }
   @Post('sessions/:id/personal-answers')
   @HttpCode(200)
-  async saveAnswers(@Req() request: Request, @Param('id') id: string, @Body() body: unknown) {
+  async saveAnswers(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Param('id') id: string,
+    @Body() body: unknown,
+  ) {
     return this.accounts.save(
-      await this.auth.required(request),
+      await this.access(request, response),
       id,
       await this.guests.current(request),
       body,

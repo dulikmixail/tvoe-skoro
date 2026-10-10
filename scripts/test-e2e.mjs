@@ -10,6 +10,7 @@ import {
   isolatedDatabaseUrl,
   isolatedTestEnvironment,
   localMailpitUrl,
+  localTestWebUrl,
   testPort,
 } from './lib/test-environment.mjs';
 
@@ -182,6 +183,7 @@ async function startApi(env, port) {
 try {
   const databaseUrl = isolatedDatabaseUrl();
   const port = testPort(process.env.TEST_E2E_PORT, 3002, 'TEST_E2E_PORT');
+  localTestWebUrl(`http://127.0.0.1:${port}`);
   const smtpPort = testPort(process.env.TEST_SMTP_PORT, 11025, 'TEST_SMTP_PORT');
   const mailpitUrl = localMailpitUrl(process.env.TEST_MAILPIT_URL);
   const env = {

@@ -9,8 +9,10 @@ export class RoomRouteReuseStrategy extends BaseRouteReuseStrategy {
   ): boolean {
     if (
       future.routeConfig === current.routeConfig &&
-      future.routeConfig?.path === 's/:sessionId' &&
-      future.paramMap.get('sessionId') !== current.paramMap.get('sessionId')
+      ((['s/:sessionId', 'save/:sessionId'].includes(future.routeConfig?.path ?? '') &&
+        future.paramMap.get('sessionId') !== current.paramMap.get('sessionId')) ||
+        (future.routeConfig?.path === 'join/:token' &&
+          future.paramMap.get('token') !== current.paramMap.get('token')))
     ) {
       // Each room owns its editor, polling and access checks for its entire component lifetime.
       return false;

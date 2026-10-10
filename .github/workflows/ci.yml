@@ -18,7 +18,7 @@ jobs:
     timeout-minutes: 20
     services:
       postgres:
-        image: postgres:17.11-alpine
+        image: postgres:17-alpine@sha256:f02121de6f74d30d8a94cd1d9584125e2178d7e6c377d8130112d4e52d867995
         env:
           POSTGRES_USER: soon
           POSTGRES_PASSWORD: isolated-ci-only
@@ -52,5 +52,5 @@ jobs:
       - run: npm run check
       - run: npm run test:integration
       - run: npx playwright install --with-deps chromium
-      - run: npm run test:e2e:isolated
+      - run: npm run test:e2e
       - run: npm run test:ops

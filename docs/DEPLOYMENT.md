@@ -6,9 +6,11 @@
 
 - Образ содержит собранные Angular и NestJS. На сервере нет сборки Angular и установки npm-пакетов: переносим один образ с уникальным тегом версии.
 - База не публикует порт наружу. Caddy обслуживает один origin, автоматически получает TLS-сертификат и доверен приложением только по `172.29.61.2/32`.
+- `migrate` выполняется раньше приложения под владельцем БД `soon`; после миграций выдаёт runtime-роли `soon_app` только DML-доступ к таблицам приложения. `APP_DATABASE_PASSWORD` — отдельные32случайных байта в64hex-символах. Приложение не получает пароль владельца и не может создавать объекты, базы или роли; `schema_migrations` недоступна. На существующем volume изменения выполняются при следующем запуске мигратора, данные не пересоздаются.
 - `migrate` выполняется раньше приложения. Уже применённые SQL проверяются по SHA-256; advisory lock сериализует миграторы; каждая новая миграция выполняется в транзакции. Применённые файлы нельзя редактировать — изменения схемы добавляются новым файлом.
 - `/api/ready` проверяет БД. Контейнер считается готовым только после этой проверки, Caddy стартует после готовности приложения.
 - Приложение работает от пользователя `node`, с read-only файловой системой, без Linux capabilities; при остановке получает время на закрытие запросов и соединений.
+- HTML с nonce CSP не кешируется; Angular стили получают `ngCspNonce`, inline/eval запрещены. Хешированные JS/CSS кешируются1год immutable; Caddy включает gzip/zstd.
 - Access logs отключены. В журнале Caddy удалён объект запроса и заголовки ответа, включая ошибки проксирования, чтобы пути приглашений и cookie не попадали в журналы.
 - Скрипты резервного копирования проверяют принадлежность контейнера проекту, создают custom `pg_dump` с SHA-256 и manifest, проверяют восстановление исключительно в новой изолированной БД `soon_test` без опубликованных портов.
 
@@ -48,7 +50,7 @@ chmod 600 .local/production.env
 
 Заменить `RELEASE` в именах файлов конкретной версией. Редактировать `.local/production.env` локально на сервере: `APP_IMAGE=tvoe-skoro:конкретный-тег`, `DOMAIN=домен.без.протокола`. Не пересоздавать файл с секретами при обновлениях.
 
-Один раз при первичной настройке создать два независимых случайных секрета без вывода в терминал:
+Один раз при первичной настройке создать три независимых случайных секрета без вывода в терминал:
 
 ```sh
 node --input-type=module -e '
@@ -57,9 +59,10 @@ import { readFile, writeFile } from "node:fs/promises";
 const path = ".local/production.env";
 let text = await readFile(path, "utf8");
 text = text.replace(/^POSTGRES_PASSWORD=.*$/m, "POSTGRES_PASSWORD=" + randomBytes(32).toString("hex"));
+text = text.replace(/^APP_DATABASE_PASSWORD=.*$/m, "APP_DATABASE_PASSWORD=" + randomBytes(32).toString("hex"));
 text = text.replace(/^AUTH_CODE_SECRET=.*$/m, "AUTH_CODE_SECRET=" + randomBytes(32).toString("hex"));
 await writeFile(path, text, { mode: 0o600 });
-console.log("Два независимых секрета записаны в закрытый файл.");
+console.log("Три независимых секрета записаны в закрытый файл.");
 '
 ```
 
@@ -138,6 +141,8 @@ node scripts/backup-db.mjs --directory .local/backups/daily --prune --retain-day
 Production Docker build для `linux/amd64` прошёл с текущим lock-файлом и Angular 22.2.1. Проверенный локальный image `tvoe-skoro:release-check-20261002` занимает 67,0 MiB по `docker image inspect`. Отдельный smoke в закрытой внутренней Docker-сети с `soon_test`, без host ports/SMTP, подтвердил порядок db→migrate→app, повтор миграции без дубликатов, готовность контейнера, nonroot/read-only/drop capabilities, Angular static, правильный/чужой Origin, production Secure/HttpOnly cookie и создание комнаты. Остановка исключительно тестовой БД дала `/api/ready`503 без DSN в ответе. Все контейнеры и volumes smoke удалены; пользовательские базы/процессы не использовались. Этот локальный тест не заменяет публичный HTTPS и устройства.
 
 Публичный DNS/HTTPS, реальные исходящие SMTP, внешний storage, ежедневный scheduler, восстановление production на VPS и реальные Android/iOS остаются непроверенными.
+
+10 октября2026: `npm run test:ops` повторно прошёл на закреплённых multiarch image digests. Новый автоматизированный `scripts/test-runtime.mjs` собирает свежий productionimage, поднимает закрытую сеть с собственной soon_test без hostports, проверяет least-privilege role и отказ DDL, миграции/replay, готовность/hardening, CSPnonce/HTMLno-store/gzip/immutable, cookie/Origin, forwardedIPlimit и безопасную503 после остановки только тестовой БД. Backup roundtrip8таблиц и proxy502privacy также прошли; временные ресурсы удалены. Скрипт включён в `test:ops` и подготовленный CI, удалённый CI ещё не выполнялся.
 
 ## Первичные источники
 

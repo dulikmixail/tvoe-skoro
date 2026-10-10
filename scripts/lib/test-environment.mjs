@@ -74,6 +74,33 @@ export function localMailpitUrl(value = 'http://127.0.0.1:18025') {
   return url;
 }
 
+/** Manual E2E must explicitly target a prepared local test listener, never dev ports. */
+export function localTestWebUrl(value) {
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    throw new Error('TEST_WEB_URL must explicitly identify a local isolated test server.');
+  }
+  if (
+    url.protocol !== 'http:' ||
+    !localHosts.has(url.hostname) ||
+    url.username ||
+    url.password ||
+    url.pathname !== '/' ||
+    url.search ||
+    url.hash ||
+    !url.port ||
+    Number(url.port) < 1024 ||
+    ['3000', '4200', '5432', '55432', '11025', '18025'].includes(url.port)
+  ) {
+    throw new Error(
+      'TEST_WEB_URL must be an isolated local HTTP origin outside dev/database/mail ports.',
+    );
+  }
+  return url;
+}
+
 /**
  * Build a child environment that cannot inherit the application's SMTP or secret.
  * @param {{source?: Record<string, string | undefined>, databaseUrl: URL, origin: string, smtpPort?: number | null, mailpitUrl?: URL | null}} options
@@ -117,6 +144,8 @@ export function isolatedTestEnvironment({
     RATE_GUEST_IP_MINUTE: '10000',
     RATE_AUTH_REQUEST_IP_HOUR: '10000',
     RATE_AUTH_VERIFY_IP_MINUTE: '10000',
+    RATE_API_IP_MINUTE: '10000',
+    RATE_EXPENSIVE_IDENTITY_MINUTE: '10000',
     SMTP_HOST: smtpPort === null ? '' : '127.0.0.1',
     SMTP_PORT: String(smtpPort ?? 587),
     SMTP_SECURE: 'false',

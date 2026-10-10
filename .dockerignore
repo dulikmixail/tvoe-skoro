@@ -2,6 +2,11 @@ node_modules
 dist
 .angular
 .git
+.aws
+.ssh
+.codex
+.agents
+.npmrc
 .env
 .env.*
 *.env

@@ -1,4 +1,5 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
 import { ValidationError } from '../../../../../packages/shared/src/index';
 
@@ -27,10 +28,31 @@ export class ApiExceptionFilter implements ExceptionFilter {
       });
       return;
     }
-    // Never expose database messages, request URLs, cookies or submitted answers.
+    // Only generated IDs and fixed categories are logged: exception messages,
+    // SQL, request URLs, cookies and submitted answers can contain private data.
+    const requestId = randomUUID();
+    const databaseCode =
+      exception instanceof Error && 'code' in exception ? exception.code : undefined;
+    const category =
+      typeof databaseCode === 'string' && ['57014', '55P03', '25P03'].includes(databaseCode)
+        ? 'database_timeout'
+        : typeof databaseCode === 'string' && ['23503', '23505', '23514'].includes(databaseCode)
+          ? 'database_constraint'
+          : exception instanceof TypeError
+            ? 'type_error'
+            : exception instanceof RangeError
+              ? 'range_error'
+              : exception instanceof SyntaxError
+                ? 'syntax_error'
+                : 'unexpected_error';
+    process.stderr.write(
+      JSON.stringify({ event: 'api_unexpected_error', requestId, category }) + '\n',
+    );
+    response.setHeader('X-Request-ID', requestId);
     response.status(500).json({
       code: 'INTERNAL_ERROR',
       message: 'Не удалось выполнить запрос. Попробуйте ещё раз.',
+      requestId,
     });
   }
 }

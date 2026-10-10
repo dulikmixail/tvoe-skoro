@@ -15,6 +15,7 @@ import {
   ROOM_THEMES,
   isHistoryQuestionId,
   validateAccountDeletion,
+  validatePersonalAnswersQuery,
   validatePersonalDictionaryQuery,
   validatePersonalHistoryQuery,
   validateSaveConsent,
@@ -48,6 +49,15 @@ interface PersonalRow {
   room_expires_at: Date;
   deleted_at: Date | null;
 }
+type PersonalSummaryRow = Pick<
+  PersonalRow,
+  | 'id'
+  | 'question_set_version'
+  | 'saved_at'
+  | 'completed_at'
+  | 'source_session_id'
+  | 'room_expires_at'
+>;
 interface HistoryRow {
   question_set_version: string;
   question: Question;
@@ -56,7 +66,7 @@ interface HistoryRow {
   completed_at: Date | null;
   answer: unknown;
 }
-function summary(row: PersonalRow): PersonalAnswersSummary {
+function summary(row: PersonalSummaryRow): PersonalAnswersSummary {
   return {
     id: row.id,
     questionSetVersion: row.question_set_version,
@@ -112,29 +122,36 @@ export class AccountsService {
         'Войди в аккаунт, чтобы открыть личные ответы.',
       );
   }
-  async list(session: AuthSession): Promise<PersonalAnswersList> {
+  private async archiveCursor(session: AuthSession, before?: string) {
+    if (!before) return undefined;
+    // A retained tombstone remains a valid cursor; do not truncate PostgreSQL micros.
+    const cursor = (
+      await this.database.pool.query<{ id: string; saved_at: string }>(
+        'SELECT id, saved_at::text AS saved_at FROM personal_answers WHERE account_id = $1 AND id = $2',
+        [session.account_id, before],
+      )
+    ).rows[0];
+    if (!cursor) return this.missingEntry();
+    return cursor;
+  }
+  async list(session: AuthSession, query: unknown = {}): Promise<PersonalAnswersList> {
+    const { before } = validatePersonalAnswersQuery(query);
+    const cursor = await this.archiveCursor(session, before);
     const rows = (
-      await this.database.pool.query<PersonalRow>(
-        'SELECT * FROM personal_answers WHERE account_id = $1 AND deleted_at IS NULL ORDER BY saved_at DESC, id',
-        [session.account_id],
+      await this.database.pool.query<PersonalSummaryRow>(
+        `SELECT id, question_set_version, saved_at, completed_at, source_session_id, room_expires_at
+         FROM personal_answers WHERE account_id = $1 AND deleted_at IS NULL
+           ${cursor ? 'AND (saved_at < $2::timestamptz OR (saved_at = $2::timestamptz AND id > $3::uuid))' : ''}
+         ORDER BY saved_at DESC, id ASC LIMIT 11`,
+        cursor ? [session.account_id, cursor.saved_at, cursor.id] : [session.account_id],
       )
     ).rows;
-    return { entries: rows.map(summary) };
+    const entries = rows.slice(0, 10).map(summary);
+    return { entries, nextCursor: rows.length > 10 ? entries[entries.length - 1].id : null };
   }
   async dictionary(session: AuthSession, query: unknown = {}): Promise<PersonalDictionaryPage> {
     const { before, q, themeId } = validatePersonalDictionaryQuery(query);
-    let cursor: { id: string; saved_at: string } | undefined;
-    if (before !== undefined) {
-      // Keep PostgreSQL's timestamp precision: a JavaScript Date would truncate microseconds.
-      // A retained tombstone can still locate a page after the owner deletes its visible card.
-      cursor = (
-        await this.database.pool.query<{ id: string; saved_at: string }>(
-          'SELECT id, saved_at::text AS saved_at FROM personal_answers WHERE account_id = $1 AND id = $2',
-          [session.account_id, before],
-        )
-      ).rows[0];
-      if (!cursor) return this.missingEntry();
-    }
+    const cursor = await this.archiveCursor(session, before);
     const values: unknown[] = [session.account_id];
     const filters = ['account_id = $1', 'deleted_at IS NULL'];
     if (cursor) {
@@ -211,7 +228,7 @@ export class AccountsService {
           WHERE personal.account_id = $1 AND personal.id = $2 AND personal.deleted_at IS NULL
             AND saved_question.value -> 'id' = to_jsonb($3::text)
           LIMIT 1
-        ), matching AS (
+        ), matching AS NOT MATERIALIZED (
           SELECT personal.id, personal.completed_at, personal.answers
           FROM personal_answers AS personal CROSS JOIN anchor
           WHERE personal.account_id = $1 AND personal.deleted_at IS NULL

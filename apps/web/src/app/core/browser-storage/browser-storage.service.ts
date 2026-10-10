@@ -1,16 +1,56 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import type { SessionState } from '@soon/shared';
 import type { Draft, SavedRoom } from './guest-storage.types';
 
 @Injectable({ providedIn: 'root' })
-export class BrowserStorageService {
+export class BrowserStorageService implements OnDestroy {
   readonly unavailable = signal(false);
   readonly roomsKey = 'soon:rooms:v1';
+  private readonly cleanupTimer: ReturnType<typeof setInterval>;
 
   constructor() {
     try {
       localStorage.setItem('soon:storage-check', '1');
       localStorage.removeItem('soon:storage-check');
+    } catch {
+      this.unavailable.set(true);
+    }
+    this.cleanup();
+    this.cleanupTimer = setInterval(() => this.cleanup(), 60000);
+  }
+  ngOnDestroy(): void {
+    clearInterval(this.cleanupTimer);
+  }
+  /** Closed browsers cannot run cleanup; remove expired local data at the next opening. */
+  cleanup(): void {
+    try {
+      const value = this.get(this.roomsKey);
+      const rooms = Array.isArray(value) ? value : [];
+      const keys = Array.from({ length: localStorage.length }, (_, index) =>
+        localStorage.key(index),
+      );
+      for (const key of keys) {
+        if (!key?.startsWith('soon:draft:')) continue;
+        const stored = this.get(key);
+        if (!stored || typeof stored !== 'object' || Array.isArray(stored)) {
+          localStorage.removeItem(key);
+          continue;
+        }
+        const envelope = stored as { expiresAt?: unknown; answers?: unknown };
+        if (typeof envelope.expiresAt === 'string') {
+          if (!(Date.parse(envelope.expiresAt) > Date.now())) localStorage.removeItem(key);
+          continue;
+        }
+        // Older drafts had no TTL. Only existing room metadata can justify retaining them.
+        const room = rooms.find((item) => item && key.startsWith(`soon:draft:${item.sessionId}:`));
+        if (room && typeof room.expiresAt === 'string' && Date.parse(room.expiresAt) > Date.now())
+          this.set(key, { expiresAt: room.expiresAt, answers: stored });
+        else localStorage.removeItem(key);
+      }
+      if (Array.isArray(value)) {
+        const active = rooms.filter((room) => room && Date.parse(room.expiresAt) > Date.now());
+        if (active.length !== rooms.length) this.set(this.roomsKey, active);
+      }
     } catch {
       this.unavailable.set(true);
     }
@@ -90,8 +130,24 @@ export class BrowserStorageService {
       this.rooms().filter((room) => room.sessionId !== id),
     );
   }
-  draft(id: string, version: string): Draft {
-    const value = this.get(`soon:draft:${id}:${version}`);
+  draft(id: string, version: string, slot?: 1 | 2): Draft {
+    this.cleanup();
+    const envelope = this.get(`soon:draft:${id}:${version}`);
+    if (!envelope || typeof envelope !== 'object' || Array.isArray(envelope)) return {};
+    const stored = envelope as {
+      expiresAt?: unknown;
+      participantSlot?: unknown;
+      answers?: unknown;
+    };
+    if (
+      typeof stored.expiresAt !== 'string' ||
+      !(Date.parse(stored.expiresAt) > Date.now()) ||
+      (stored.participantSlot !== undefined &&
+        slot !== undefined &&
+        stored.participantSlot !== slot)
+    )
+      return {};
+    const value = stored.answers;
     if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
     const safe: Draft = {};
     for (const [key, item] of Object.entries(value)) {
@@ -105,8 +161,12 @@ export class BrowserStorageService {
     }
     return safe;
   }
-  saveDraft(id: string, version: string, draft: Draft): void {
-    this.set(`soon:draft:${id}:${version}`, draft);
+  saveDraft(id: string, version: string, draft: Draft, expiresAt: string, slot: 1 | 2): void {
+    if (!(Date.parse(expiresAt) > Date.now())) {
+      this.clearDraft(id, version);
+      return;
+    }
+    this.set(`soon:draft:${id}:${version}`, { expiresAt, participantSlot: slot, answers: draft });
   }
   clearDraft(id: string, version: string): void {
     try {

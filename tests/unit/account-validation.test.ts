@@ -7,9 +7,31 @@ import {
   validateCodeRequest,
   validateEmailRequest,
   validateSaveConsent,
+  validatePersonalAnswersQuery,
 } from '../../packages/shared/src/index';
 
 describe('account input boundaries', () => {
+  it('accepts one archive UUID cursor and rejects filters, repeated values and owner selectors', () => {
+    const before = randomUUID();
+    assert.deepEqual(validatePersonalAnswersQuery({}), {});
+    assert.deepEqual(validatePersonalAnswersQuery({ before }), { before });
+    for (const query of [
+      { before: '' },
+      { before: 'bad' },
+      { before: [before] },
+      { before: null },
+      { before: undefined },
+      { before: { id: before } },
+      { accountId: before },
+      { limit: '1000' },
+      { q: 'soon' },
+      undefined,
+      null,
+      [],
+    ])
+      assert.throws(() => validatePersonalAnswersQuery(query), ValidationError);
+    assert.deepEqual(validatePersonalAnswersQuery(Object.create({ before })), {});
+  });
   it('normalizes a single email without dropping plus addressing', () => {
     assert.deepEqual(validateEmailRequest({ email: '  Test.User+soon@Example.COM  ' }), {
       email: 'test.user+soon@example.com',

@@ -3,6 +3,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Readable } from 'node:stream';
 import { copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { isPostgresImage, postgresImage } from './lib/container-images.mjs';
 import {
   composeSource,
   createBackup,
@@ -20,8 +21,8 @@ const workspace = resolve(repositoryRoot, `.local/backup-check-${identity}`);
 const directory = resolve(repositoryRoot, `.local/backups/roundtrip-${identity}`);
 const composeFile = resolve(workspace, 'compose.json');
 const envFile = resolve(workspace, 'private.env');
-const image = process.env.BACKUP_TEST_POSTGRES_IMAGE ?? 'postgres:17.11-alpine';
-if (!/^postgres:17(?:\.\d+)?-alpine(?:\d+\.\d+)?$/.test(image))
+const image = process.env.BACKUP_TEST_POSTGRES_IMAGE ?? postgresImage;
+if (!isPostgresImage(image))
   throw new Error('BACKUP_TEST_POSTGRES_IMAGE must be an official PostgreSQL 17 Alpine image.');
 const compose = ['compose', '--env-file', envFile, '-f', composeFile];
 let started = false;
@@ -47,7 +48,7 @@ try {
           },
           network_mode: 'none',
           healthcheck: {
-            test: ['CMD-SHELL', 'pg_isready -U soon -d soon_test'],
+            test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U soon -d soon_test'],
             interval: '1s',
             timeout: '2s',
             retries: 60,

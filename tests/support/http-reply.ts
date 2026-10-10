@@ -20,7 +20,7 @@ export type EndpointBody<Path extends string> = Path extends '/api/auth/request-
     ? AccountState
     : Path extends '/api/account/dictionary' | `/api/account/dictionary?${string}`
       ? PersonalDictionaryPage
-      : Path extends '/api/account/answers'
+      : Path extends '/api/account/answers' | `/api/account/answers?${string}`
         ? PersonalAnswersList
         : Path extends `/api/account/answers/${string}/history/${string}`
           ? PersonalHistoryPage

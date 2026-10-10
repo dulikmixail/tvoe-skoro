@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { mkdir, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { docker, repositoryRoot } from './lib/database-backups.mjs';
+import { caddyImage } from './lib/container-images.mjs';
 
 const identity = randomBytes(6).toString('hex');
 const workspace = resolve(repositoryRoot, `.local/proxy-check-${identity}`);
@@ -13,7 +14,7 @@ try {
   await mkdir(workspace, { recursive: true, mode: 0o700 });
   await writeFile(
     envFile,
-    `DOMAIN=example.invalid\nAPP_IMAGE=tvoe-skoro:config-check\nPOSTGRES_PASSWORD=${randomBytes(32).toString('hex')}\n`,
+    `DOMAIN=example.invalid\nAPP_IMAGE=tvoe-skoro:config-check\nPOSTGRES_PASSWORD=${randomBytes(32).toString('hex')}\nAPP_DATABASE_PASSWORD=${randomBytes(32).toString('hex')}\n`,
     { mode: 0o600 },
   );
   await docker(['compose', '--env-file', envFile, '-f', 'compose.prod.yaml', 'config', '--quiet']);
@@ -31,7 +32,7 @@ try {
       'DOMAIN=:8080',
       '--mount',
       `type=bind,src=${resolve(repositoryRoot, 'deploy/Caddyfile')},dst=/etc/caddy/Caddyfile,readonly`,
-      'caddy:2-alpine',
+      caddyImage,
     ])
   ).output.trim();
   assert.match(id, /^[0-9a-f]{64}$/);

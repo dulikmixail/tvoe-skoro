@@ -93,7 +93,7 @@ export class RoomsController {
   ) {
     const identity = await this.identity(request);
     this.limiter.consume(
-      `status:identity:${identity.guest?.id ?? identity.accountId}`,
+      `status:identity:${identity.accountId ?? identity.guest!.id}`,
       this.config.limits.statusPerGuestMinute,
       60_000,
       response,
@@ -102,11 +102,32 @@ export class RoomsController {
   }
   @Post('sessions/:id/submit')
   @HttpCode(200)
-  async submit(@Param('id') id: string, @Req() request: Request, @Body() body: unknown) {
-    return this.rooms.submit(id, await this.identity(request), body);
+  async submit(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+    @Body() body: unknown,
+  ) {
+    const identity = await this.identity(request);
+    this.limiter.expensive(
+      identity.accountId ?? identity.guest!.id,
+      this.config.limits.expensivePerIdentityMinute,
+      response,
+    );
+    return this.rooms.submit(id, identity, body);
   }
   @Get('sessions/:id/results')
-  async results(@Param('id') id: string, @Req() request: Request) {
-    return this.rooms.results(id, await this.identity(request));
+  async results(
+    @Param('id') id: string,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const identity = await this.identity(request);
+    this.limiter.expensive(
+      identity.accountId ?? identity.guest!.id,
+      this.config.limits.expensivePerIdentityMinute,
+      response,
+    );
+    return this.rooms.results(id, identity);
   }
 }

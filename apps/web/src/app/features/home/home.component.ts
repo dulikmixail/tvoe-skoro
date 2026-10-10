@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  signal,
+} from '@angular/core';
 import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { DEFAULT_ROOM_THEME_ID } from '@soon/shared';
@@ -27,6 +35,12 @@ export class HomeComponent {
   protected readonly themeTitle = themeTitle;
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterNextRender(() =>
+      host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
+    );
+  }
   async create(): Promise<void> {
     if (this.busy()) return;
     const themeId = this.selectedTheme();

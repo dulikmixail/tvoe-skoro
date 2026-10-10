@@ -6,6 +6,9 @@ import { Injectable } from '@nestjs/common';
 export class RateLimiter {
   private readonly buckets = new Map<string, { count: number; resetsAt: number }>();
   private nextSweep = 0;
+  expensive(identity: string, limit: number, response: Response): void {
+    this.consume(`expensive:identity:${identity}`, limit, 60_000, response);
+  }
   consume(key: string, limit: number, intervalMs: number, response: Response): void {
     const now = Date.now();
     if (now >= this.nextSweep) {

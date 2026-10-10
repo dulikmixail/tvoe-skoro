@@ -2,8 +2,10 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnDestroy,
   OnInit,
+  afterRenderEffect,
   effect,
   inject,
   signal,
@@ -45,16 +47,28 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
   private initialized = false;
 
   constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    afterRenderEffect(() => {
+      if (!this.loading() && this.accounts.known())
+        host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+    });
     effect(() => {
+      const known = this.accounts.known();
       this.accounts.identityVersion();
+      this.accounts.dataVersion();
       if (!this.initialized) return;
       untracked(() => {
         this.operation += 1;
+        this.busy.set(false);
         this.room.set(null);
         this.claim.set(null);
         this.consent.reset(false);
         this.uncertain.set(false);
-        void this.load();
+        if (known) void this.load(false);
+        else {
+          this.loading.set(true);
+          void this.checkAccess(this.operation);
+        }
       });
     });
   }
@@ -79,13 +93,25 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
     if (this.cooldown) clearTimeout(this.cooldown);
     this.cooldown = setTimeout(() => this.coolingDown.set(false), delay);
   }
-  async load(): Promise<void> {
+  private async checkAccess(operation: number): Promise<void> {
+    try {
+      await this.accounts.refresh();
+    } catch (error) {
+      if (this.destroyed || operation !== this.operation) return;
+      this.loading.set(false);
+      this.error.set(accountError(error));
+    }
+  }
+  async load(refreshAccess = true): Promise<void> {
     if (this.coolingDown() || this.destroyed) return;
     const operation = ++this.operation;
     this.loading.set(true);
     this.error.set('');
     try {
-      await this.accounts.refresh();
+      if (refreshAccess) {
+        await this.accounts.refresh();
+        return;
+      }
       if (this.destroyed || operation !== this.operation) return;
       const accountId = this.accounts.account()?.id;
       if (!accountId) {

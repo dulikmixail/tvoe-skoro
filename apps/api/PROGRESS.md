@@ -1,5 +1,13 @@
 # Backend: точка продолжения
 
+## Исправления аудитов — 10 октября 2026
+
+- Запрос кода из другого браузера сохраняет ранее доставленный код владельца; общая email-квота остаётся. Production-секрет обязателен независимо от SMTP. SQL: statement10с, lock3с, idle transaction15с; ошибка rollback уничтожает соединение, исходная ошибка сохраняется.
+- Общий лимит API300/IP/мин до БД и бюджет дорогих операций60/identity/мин. Неожиданная500 содержит requestId, журнал — только ID и фиксированную категорию. Архив читает краткие поля страницами по10, проверяет владельца курсора и сохраняет микросекунды/отметки удаления. Миграция003 добавляет индексы saved/completed; старые SQL не менялись. Партнёр выбирается по ID участия.
+- Финальный `npm run check`:166/166 unit, сборки и проверки стиля/типов PASS. Integration43/43 толькоsoon_test. Ops/runtime/restore PASS: ограниченная роль без superuser/CREATE/доступа к миграциям, обычная комната, повтор миграций и безопасный отказ БД. Главная локальная soon не менялась; production роль применяется новым migration wrapper.
+- Посторонние могут расходовать общий email-бюджет, но уже доставленный владельцу код остаётся рабочим. Несколько backend требуют общей архитектуры лимитов. Внешний SMTP/HTTPS/устройства отдельно.
+
+
 ## История ситуации, часть 2: готова 5 октября
 
 Перед этапом создан `ac144e2`. Protected history GET по own anchor/saved question, exact signature доLIMIT11, весь own undeleted архив;10/page, completedAtDESC/IDASC иSQLmicros, минимальный selectedrange/null DTO. Unknown savedversion/UnicodeID безregistryallowlist. Deleted historycursor404; tombstone очищает вопросы, consent/schema/72ч прежние. APIbuild/lint/format/strictTS и root integration39/39 (14,94с) passed; realaccount/history E2E passed. DB толькоsoon_test, serialmanagedprocessesостановлены. Часть 2 включена в коммит `Connect saved answer history and preserve navigation`. По просьбе пользователя — логическая пауза; часть 3 и новые проверки только по следующей команде. Препятствий нет.
