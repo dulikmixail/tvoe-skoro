@@ -1,5 +1,9 @@
 # Проверки: точка продолжения
 
+## Заголовок главной — проверен 10 октября 2026
+
+Точечная CSS-правка проверена в Chromium на1324/360px: начальная загрузка/reload/переход на вход и обратно сохраняют фокус заголовка без outline; Tab показывает outline кнопки, JS ошибок нет. Safe heading PNG в ignored `.local/home-focus-qa` просмотрены. Первая QA-проверка ошибочно ожидала outlineWidth0 при outlineStyle none: браузер сохраняет width3px без рисования; проверка стиля и визуальный просмотр прошли на неизменной правке. Production Angular build и Prettier CSS PASS. БД/SMTP/интеграции не запускались, временный read-only сервер закрыт; полный набор предыдущего этапа не повторялся. Новых tracked-тестов для одной CSS-декларации нет.
+
 ## Исправления аудитов — 10 октября 2026
 
 - Финальный единый `npm run check` PASS: ESLint, Prettier, строгий TypeScript, сборки API и Angular, unit166/166 в24suites. Production web313,06kB/83,97kB transfer. Ранее sandbox134 прерывал Angular; разрешённый повтор и окончательный check прошли.

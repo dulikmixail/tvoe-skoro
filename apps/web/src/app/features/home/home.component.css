@@ -7,6 +7,7 @@
 
 .hero-copy h1 {
   font-size: clamp(3.25rem, 5.5vw, 4.65rem);
+  outline: none;
 }
 
 .hero-description {
