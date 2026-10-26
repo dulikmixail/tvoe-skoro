@@ -16,7 +16,7 @@
 }
 .answer-preview.has-answer {
   border-style: solid;
-  border-color: #a8d3e6;
+  border-color: var(--preview-line);
   background: var(--soft-green);
 }
 .preview-caption {
@@ -67,12 +67,12 @@
 }
 .ribbon-fill,
 .ribbon-point {
-  fill: var(--sky);
-  stroke: var(--ink);
+  fill: var(--you-range);
+  stroke: var(--edge);
   stroke-width: 1.5;
 }
 .ribbon-folds {
-  stroke: var(--ink);
+  stroke: var(--edge);
   stroke-width: 1.5;
 }
 .preview-scale {

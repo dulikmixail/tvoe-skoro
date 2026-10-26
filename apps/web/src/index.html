@@ -6,6 +6,24 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fff9e8" />
+    <script>
+      // Apply appearance before Angular and the first paint. The server supplies a CSP nonce.
+      (() => {
+        let saved = null;
+        try {
+          saved = localStorage.getItem('soon:appearance:v1');
+        } catch {
+          // Use the device preference when storage is blocked.
+        }
+        const dark =
+          saved === 'dark' ||
+          (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        document
+          .querySelector('meta[name="theme-color"]')
+          .setAttribute('content', dark ? '#141218' : '#fff9e8');
+      })();
+    </script>
     <meta name="referrer" content="no-referrer" />
     <meta
       name="description"

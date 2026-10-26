@@ -27,7 +27,7 @@
   font-size: 12px;
 }
 .room-partner > span {
-  color: #306a68;
+  color: var(--success);
 }
 .question-sheet {
   display: grid;
@@ -68,7 +68,7 @@
   margin-top: 18px;
 }
 .progress-segments span.complete {
-  background: #9c81c6;
+  background: var(--progress-fill);
 }
 .progress-segments span.active {
   background: var(--ink);
@@ -166,7 +166,7 @@
   gap: 20px 28px;
   margin-top: 38px;
   padding: 28px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 4px 28px 4px 4px;
   background: var(--lilac);
   box-shadow: 5px 5px 0 var(--sun);
@@ -199,7 +199,7 @@
 .next-theme-panel {
   grid-column: 1 / -1;
   padding-top: 22px;
-  border-top: 1px solid var(--ink);
+  border-top: 1px solid var(--edge);
 }
 .next-theme-panel > p {
   margin-block: 18px;

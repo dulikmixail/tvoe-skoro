@@ -4,7 +4,7 @@
 }
 .result-opening {
   padding: 28px 30px;
-  border: 2px solid var(--ink);
+  border: 2px solid var(--edge);
   border-radius: 4px 32px 4px 4px;
   background: var(--paper);
   box-shadow: 6px 6px 0 var(--sun);
@@ -54,7 +54,7 @@
 .opening-range {
   min-width: 0;
   padding: 16px 18px;
-  border: 1.5px solid var(--ink);
+  border: 1.5px solid var(--edge);
   border-radius: 4px 18px 4px 4px;
 }
 .opening-you {
@@ -98,7 +98,7 @@
   gap: 12px;
   padding-top: 22px;
   margin-top: 24px;
-  border-top: 1px dashed var(--ink);
+  border-top: 1px dashed var(--edge);
 }
 .conversation-mark {
   font-size: 62px;

@@ -71,7 +71,7 @@ h3 {
   gap: 8px;
   min-height: 46px;
   padding: 11px 12px;
-  border: 1px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 10px;
   background: transparent;
   color: var(--ink);

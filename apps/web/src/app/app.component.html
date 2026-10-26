@@ -4,8 +4,25 @@
     <span class="brand-icon club-brand-symbol" aria-hidden="true"><span></span></span>
     твоё скоро
   </a>
-  <nav class="header-account" aria-label="Личный раздел">
+  <nav class="header-account" aria-label="Настройки и личный раздел">
     <span class="header-note">У каждого своё время</span>
+    <button
+      type="button"
+      class="appearance-toggle"
+      (click)="appearance.toggle()"
+      [attr.aria-label]="appearance.dark() ? 'Включить светлую тему' : 'Включить тёмную тему'"
+      [attr.title]="appearance.dark() ? 'Включить светлую тему' : 'Включить тёмную тему'"
+    >
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true">
+        @if (appearance.dark()) {
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5" />
+        } @else {
+          <path d="M20.8 13.1A9 9 0 0 1 10.9 3.2 9 9 0 1 0 20.8 13.1Z" />
+        }
+      </svg>
+      <span>{{ appearance.dark() ? 'Светлая тема' : 'Тёмная тема' }}</span>
+    </button>
     @if (accounts.account()) {
       <a routerLink="/account" class="header-account-link"
         >Мои ответы <span aria-hidden="true">↗</span></a
