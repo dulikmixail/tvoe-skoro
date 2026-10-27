@@ -1,5 +1,9 @@
 # Frontend: точка продолжения
 
+## Имена приватных signals — 27 октября
+
+- Пары `_name`/`name` вместо `nameState`/`name` в AccountService, AppearanceService, BrowserStorageService, RoomSessionService, RoomDraftService и DictionaryStateService. Публичный API и поведение прежние. Правило — `docs/CODE_QUALITY.md`, `apps/web/AGENTS.md`. Полный check PASS, unit172/172; E2E не повторялся, так как менялись только приватные имена.
+
 ## Словарик: состояние отделено от представления — 27 октября
 
 - `DictionaryComponent`429→135стр: шаблон/действия с DOM, afterNextRender, фокус/scroll и переход в историю. Новый `DictionaryStateService`379стр предоставляется через component.providers; владеет фильтрами/debounce, запросами/страницами/retry, snapshots/access и navigation memory. Сигналы private/read-only, UI-события viewEvents$ не содержат DOM; отложенные действия проверяют request/query/access/destroy и сохраняют пользовательский фокус.

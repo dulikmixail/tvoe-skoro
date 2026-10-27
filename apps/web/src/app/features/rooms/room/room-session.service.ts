@@ -31,30 +31,30 @@ export class RoomSessionService implements OnDestroy {
   private nextAllowedRequestAt = 0;
   private accessGeneration = 0;
   private seenIdentityVersion: number | null = null;
-  private readonly sessionState = signal<SessionState | null>(null);
-  readonly state = this.sessionState.asReadonly();
-  private readonly resultsState = signal<SessionResults | null>(null);
-  readonly results = this.resultsState.asReadonly();
-  private readonly loadingState = signal(true);
-  readonly loading = this.loadingState.asReadonly();
-  private readonly busyState = signal(false);
-  readonly busy = this.busyState.asReadonly();
-  private readonly checkingState = signal(false);
-  readonly checking = this.checkingState.asReadonly();
-  private readonly rateLimitedState = signal(false);
-  readonly rateLimited = this.rateLimitedState.asReadonly();
-  private readonly errorState = signal('');
-  readonly error = this.errorState.asReadonly();
-  private readonly noticeState = signal('');
-  readonly notice = this.noticeState.asReadonly();
-  private readonly terminalState = signal(false);
-  readonly terminal = this.terminalState.asReadonly();
-  private readonly expiredState = signal(false);
-  readonly expired = this.expiredState.asReadonly();
-  private readonly offlineState = signal(!navigator.onLine);
-  readonly offline = this.offlineState.asReadonly();
-  private readonly uncertainState = signal(false);
-  readonly uncertain = this.uncertainState.asReadonly();
+  private readonly _state = signal<SessionState | null>(null);
+  readonly state = this._state.asReadonly();
+  private readonly _results = signal<SessionResults | null>(null);
+  readonly results = this._results.asReadonly();
+  private readonly _loading = signal(true);
+  readonly loading = this._loading.asReadonly();
+  private readonly _busy = signal(false);
+  readonly busy = this._busy.asReadonly();
+  private readonly _checking = signal(false);
+  readonly checking = this._checking.asReadonly();
+  private readonly _rateLimited = signal(false);
+  readonly rateLimited = this._rateLimited.asReadonly();
+  private readonly _error = signal('');
+  readonly error = this._error.asReadonly();
+  private readonly _notice = signal('');
+  readonly notice = this._notice.asReadonly();
+  private readonly _terminal = signal(false);
+  readonly terminal = this._terminal.asReadonly();
+  private readonly _expired = signal(false);
+  readonly expired = this._expired.asReadonly();
+  private readonly _offline = signal(!navigator.onLine);
+  readonly offline = this._offline.asReadonly();
+  private readonly _uncertain = signal(false);
+  readonly uncertain = this._uncertain.asReadonly();
   private readonly onVisibility = (): void => {
     this.clearPoll();
     if (
@@ -66,12 +66,12 @@ export class RoomSessionService implements OnDestroy {
       void this.refresh(false);
   };
   private readonly onOnline = (): void => {
-    this.offlineState.set(false);
+    this._offline.set(false);
     if (this.uncertain()) void this.reconcile();
     else void this.refresh(false);
   };
   private readonly onOffline = (): void => {
-    this.offlineState.set(true);
+    this._offline.set(true);
   };
   private readonly onStorage = (event: StorageEvent): void => {
     if (
@@ -141,12 +141,12 @@ export class RoomSessionService implements OnDestroy {
     this.clearPoll();
     // Previously authorized answers must disappear before checking new cookies.
     // Guest drafts remain untouched; the server decides which participation is accessible.
-    this.resultsState.set(null);
-    this.sessionState.set(null);
-    this.errorState.set('');
-    this.noticeState.set('');
-    this.terminalState.set(false);
-    this.loadingState.set(true);
+    this._results.set(null);
+    this._state.set(null);
+    this._error.set('');
+    this._notice.set('');
+    this._terminal.set(false);
+    this._loading.set(true);
     if (this.refreshing || this.busy()) this.externalCheckPending = true;
     else void this.refresh(true);
   }
@@ -182,9 +182,9 @@ export class RoomSessionService implements OnDestroy {
     }
     this.clearPoll();
     this.refreshing = true;
-    this.checkingState.set(true);
+    this._checking.set(true);
     const generation = this.accessGeneration;
-    if (initial) this.loadingState.set(true);
+    if (initial) this._loading.set(true);
     let delay = 5000;
     try {
       const state = await this.api.state(this.id);
@@ -192,8 +192,8 @@ export class RoomSessionService implements OnDestroy {
       this.acceptState(state);
       if (this.terminal()) return;
       if (this.uncertain()) {
-        this.uncertainState.set(false);
-        this.noticeState.set(
+        this._uncertain.set(false);
+        this._notice.set(
           state.self.status === 'submitted'
             ? 'Отправка подтверждена. Ваши ответы сохранены.'
             : 'Сервер не получил ответы. Можно отправить их ещё раз.',
@@ -206,11 +206,11 @@ export class RoomSessionService implements OnDestroy {
           this.expire();
           return;
         }
-        this.resultsState.set(results);
+        this._results.set(results);
       }
       // A ready room is refreshed successfully only after its results have loaded.
-      this.errorState.set('');
-      this.offlineState.set(false);
+      this._error.set('');
+      this._offline.set(false);
       this.failures = 0;
     } catch (error) {
       if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
@@ -219,8 +219,8 @@ export class RoomSessionService implements OnDestroy {
       delay = retryDelay(error) ?? (this.failures === 1 ? 10000 : 30000);
     } finally {
       this.refreshing = false;
-      this.checkingState.set(false);
-      if (generation === this.accessGeneration) this.loadingState.set(false);
+      this._checking.set(false);
+      if (generation === this.accessGeneration) this._loading.set(false);
       if (this.externalCheckPending) {
         this.externalCheckPending = false;
         if (document.visibilityState === 'visible') void this.refresh(false);
@@ -230,7 +230,7 @@ export class RoomSessionService implements OnDestroy {
   private acceptState(state: SessionState): void {
     if (this.destroyed || this.terminal()) return;
     const previous = this.state();
-    this.sessionState.set(state);
+    this._state.set(state);
     this.storage.update(state);
     if (state.status === 'expired' || Date.parse(state.expiresAt) <= Date.now()) {
       this.expire();
@@ -244,43 +244,43 @@ export class RoomSessionService implements OnDestroy {
     if (state.self.status === 'submitted') {
       this.storage.clearDraft(state.sessionId, state.questionSetVersion);
       if (previous?.self.status === 'answering' && !this.busy() && !this.uncertain())
-        this.noticeState.set('Ответы отправлены из другой вкладки. Показываем сохранённую версию.');
+        this._notice.set('Ответы отправлены из другой вкладки. Показываем сохранённую версию.');
     }
     this.acceptedState.next(state);
   }
 
   private expire(): void {
-    this.expiredState.set(true);
-    this.terminalState.set(true);
-    this.loadingState.set(false);
+    this._expired.set(true);
+    this._terminal.set(true);
+    this._loading.set(false);
     this.clearPoll();
-    this.resultsState.set(null);
+    this._results.set(null);
     this.storage.forget(this.id);
     const state = this.state();
     if (state) this.storage.clearDraft(this.id, state.questionSetVersion);
   }
   private handleError(error: unknown): void {
-    this.errorState.set(errorMessage(error));
+    this._error.set(errorMessage(error));
     const delay = retryDelay(error);
     if (delay !== null) {
       this.nextAllowedRequestAt = Date.now() + delay;
-      this.rateLimitedState.set(true);
+      this._rateLimited.set(true);
       if (this.cooldownTimer) clearTimeout(this.cooldownTimer);
-      this.cooldownTimer = setTimeout(() => this.rateLimitedState.set(false), delay);
+      this.cooldownTimer = setTimeout(() => this._rateLimited.set(false), delay);
     }
     if (unavailable(error)) {
       if (errorCode(error) === 'SESSION_EXPIRED') this.expire();
       else {
-        this.terminalState.set(true);
+        this._terminal.set(true);
         this.clearPoll();
-        this.resultsState.set(null);
+        this._results.set(null);
         this.storage.forget(this.id);
       }
     }
-    if (ambiguousSubmission(error)) this.offlineState.set(!navigator.onLine);
+    if (ambiguousSubmission(error)) this._offline.set(!navigator.onLine);
   }
   dismissError(): void {
-    this.errorState.set('');
+    this._error.set('');
   }
   canSubmit(): boolean {
     const state = this.state();
@@ -316,26 +316,26 @@ export class RoomSessionService implements OnDestroy {
       this.expire();
       return;
     }
-    this.busyState.set(true);
-    this.errorState.set('');
+    this._busy.set(true);
+    this._error.set('');
     this.clearPoll();
     const generation = this.accessGeneration;
     try {
       const result = await this.api.submit(this.id, state.questionSetVersion, answers);
       if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.acceptState(result);
-      if (!this.terminal()) this.noticeState.set('Ответы отправлены и сохранены.');
+      if (!this.terminal()) this._notice.set('Ответы отправлены и сохранены.');
     } catch (error) {
       if (this.destroyed || this.terminal() || generation !== this.accessGeneration) return;
       this.handleError(error);
       if (ambiguousSubmission(error) || errorCode(error) === 'ANSWERS_LOCKED') {
-        this.uncertainState.set(true);
-        this.errorState.set(
+        this._uncertain.set(true);
+        this._error.set(
           'Проверяем, успел ли сервер сохранить ответы. Черновик остаётся в этом браузере.',
         );
       }
     } finally {
-      this.busyState.set(false);
+      this._busy.set(false);
       if (this.externalCheckPending && !this.refreshing) {
         this.externalCheckPending = false;
         if (!this.destroyed && document.visibilityState === 'visible') void this.refresh(true);

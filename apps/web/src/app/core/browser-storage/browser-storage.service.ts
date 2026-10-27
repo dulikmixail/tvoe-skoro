@@ -4,8 +4,8 @@ import type { Draft, SavedRoom } from './guest-storage.types';
 
 @Injectable({ providedIn: 'root' })
 export class BrowserStorageService implements OnDestroy {
-  private readonly unavailableState = signal(false);
-  readonly unavailable = this.unavailableState.asReadonly();
+  private readonly _unavailable = signal(false);
+  readonly unavailable = this._unavailable.asReadonly();
   readonly roomsKey = 'soon:rooms:v1';
   private readonly cleanupTimer: ReturnType<typeof setInterval>;
 
@@ -14,7 +14,7 @@ export class BrowserStorageService implements OnDestroy {
       localStorage.setItem('soon:storage-check', '1');
       localStorage.removeItem('soon:storage-check');
     } catch {
-      this.unavailableState.set(true);
+      this._unavailable.set(true);
     }
     this.cleanup();
     this.cleanupTimer = setInterval(() => this.cleanup(), 60000);
@@ -53,7 +53,7 @@ export class BrowserStorageService implements OnDestroy {
         if (active.length !== rooms.length) this.set(this.roomsKey, active);
       }
     } catch {
-      this.unavailableState.set(true);
+      this._unavailable.set(true);
     }
   }
   private get(key: string): unknown {
@@ -61,7 +61,7 @@ export class BrowserStorageService implements OnDestroy {
       const value = localStorage.getItem(key);
       return value ? JSON.parse(value) : null;
     } catch {
-      this.unavailableState.set(true);
+      this._unavailable.set(true);
       return null;
     }
   }
@@ -69,7 +69,7 @@ export class BrowserStorageService implements OnDestroy {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      this.unavailableState.set(true);
+      this._unavailable.set(true);
     }
   }
   rooms(): SavedRoom[] {
@@ -173,7 +173,7 @@ export class BrowserStorageService implements OnDestroy {
     try {
       localStorage.removeItem(`soon:draft:${id}:${version}`);
     } catch {
-      this.unavailableState.set(true);
+      this._unavailable.set(true);
     }
   }
 }

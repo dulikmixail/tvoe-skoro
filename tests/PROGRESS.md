@@ -1,5 +1,9 @@
 # Проверки: точка продолжения
 
+## Переименование приватных signals — 27 октября
+
+- После замены `nameState` на `_name` полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. Тесты не обращаются к приватным полям и не менялись. E2E/integration не повторялись: runtime-поведение и API не менялись.
+
 ## DictionaryStateService — 27 октября
 
 - Полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. Новый сервис попал под существующее ESLint правило private signal автоматически. HTML до/после совпал после нормализации префикса dictionary/whitespace; CSS/тексты не менялись. Независимый review подтвердил guards/порядок effect и viewEvents-подписки/lifetime.

@@ -46,10 +46,10 @@ export class DictionaryStateService {
       this.accounts.account() !== null ||
       (!this.accounts.known() && typeof this.confirmedAccountId() === 'string'),
   );
-  private readonly searchDraftState = signal('');
-  readonly searchDraft = this.searchDraftState.asReadonly();
-  private readonly selectedThemeState = signal<RoomThemeId | undefined>(undefined);
-  readonly selectedTheme = this.selectedThemeState.asReadonly();
+  private readonly _searchDraft = signal('');
+  readonly searchDraft = this._searchDraft.asReadonly();
+  private readonly _selectedTheme = signal<RoomThemeId | undefined>(undefined);
+  readonly selectedTheme = this._selectedTheme.asReadonly();
   readonly hasFilters = computed(
     () =>
       Boolean(normalizeDictionarySearch(this.searchDraft())) || this.selectedTheme() !== undefined,
@@ -57,16 +57,16 @@ export class DictionaryStateService {
   readonly canResetFilters = computed(
     () => this.searchDraft() !== '' || this.selectedTheme() !== undefined,
   );
-  private readonly loadingState = signal(true);
-  readonly loading = this.loadingState.asReadonly();
-  private readonly loadingMoreState = signal(false);
-  readonly loadingMore = this.loadingMoreState.asReadonly();
-  private readonly errorState = signal('');
-  readonly error = this.errorState.asReadonly();
-  private readonly cursorUnavailableState = signal(false);
-  readonly cursorUnavailable = this.cursorUnavailableState.asReadonly();
-  private readonly nextCursorState = signal<string | null>(null);
-  readonly nextCursor = this.nextCursorState.asReadonly();
+  private readonly _loading = signal(true);
+  readonly loading = this._loading.asReadonly();
+  private readonly _loadingMore = signal(false);
+  readonly loadingMore = this._loadingMore.asReadonly();
+  private readonly _error = signal('');
+  readonly error = this._error.asReadonly();
+  private readonly _cursorUnavailable = signal(false);
+  readonly cursorUnavailable = this._cursorUnavailable.asReadonly();
+  private readonly _nextCursor = signal<string | null>(null);
+  readonly nextCursor = this._nextCursor.asReadonly();
   readonly rounds = computed(() => {
     const access = this.snapshotAccess();
     if (!access || !this.navigation.hasAccess(access)) return [];
@@ -93,8 +93,8 @@ export class DictionaryStateService {
     let memory = this.navigation.dictionary();
     this.returning = memory !== null;
     if (memory) {
-      this.searchDraftState.set(memory.draft);
-      this.selectedThemeState.set(memory.themeId);
+      this._searchDraft.set(memory.draft);
+      this._selectedTheme.set(memory.themeId);
       this.confirmedAccountId.set(this.navigation.ownerId());
       this.desiredPages = Math.max(1, memory.loadedPages);
       this.returnPosition = { scrollY: memory.scrollY, focus: memory.focus };
@@ -109,8 +109,8 @@ export class DictionaryStateService {
         if (known) {
           const confirmedAccountId = accountId ?? null;
           if (this.confirmedAccountId() !== confirmedAccountId) {
-            this.searchDraftState.set('');
-            this.selectedThemeState.set(undefined);
+            this._searchDraft.set('');
+            this._selectedTheme.set(undefined);
             this.desiredPages = 1;
             this.loadedPages.set(0);
             this.returnPosition = null;
@@ -121,9 +121,9 @@ export class DictionaryStateService {
           this.appliedQuery.set(memory.query);
           this.snapshots.set(memory.entries);
           this.snapshotAccess.set(memory.access);
-          this.nextCursorState.set(memory.nextCursor);
+          this._nextCursor.set(memory.nextCursor);
           this.loadedPages.set(memory.loadedPages);
-          this.loadingState.set(false);
+          this._loading.set(false);
           this.restoreReturnPosition();
         } else this.restartPage(Math.max(this.desiredPages, this.loadedPages()));
         initial = false;
@@ -165,12 +165,12 @@ export class DictionaryStateService {
     this.request += 1;
     this.verification += 1;
     this.clearSnapshots();
-    this.loadingMoreState.set(false);
-    this.errorState.set('');
-    this.cursorUnavailableState.set(false);
+    this._loadingMore.set(false);
+    this._error.set('');
+    this._cursorUnavailable.set(false);
     this.failedBefore = undefined;
     this.viewEvents.next({ type: 'cancelRestore' });
-    this.loadingState.set(!this.accounts.known() || this.accounts.account() !== null);
+    this._loading.set(!this.accounts.known() || this.accounts.account() !== null);
   }
 
   private restartPage(pages = 1): void {
@@ -186,7 +186,7 @@ export class DictionaryStateService {
   changeSearch(value: string): void {
     this.returnPosition = null;
     this.desiredPages = 1;
-    this.searchDraftState.set(value);
+    this._searchDraft.set(value);
     this.cancelSearchTimer();
     this.invalidateResults();
     this.searchTimer = setTimeout(() => {
@@ -202,29 +202,29 @@ export class DictionaryStateService {
 
   chooseTheme(themeId: RoomThemeId | undefined): void {
     this.returnPosition = null;
-    this.selectedThemeState.set(themeId);
+    this._selectedTheme.set(themeId);
     this.restartPage();
   }
 
   resetFilters(): void {
     this.returnPosition = null;
-    this.searchDraftState.set('');
-    this.selectedThemeState.set(undefined);
+    this._searchDraft.set('');
+    this._selectedTheme.set(undefined);
     this.restartPage();
   }
 
   private clearSnapshots(): void {
     this.snapshots.set([]);
     this.snapshotAccess.set(null);
-    this.nextCursorState.set(null);
+    this._nextCursor.set(null);
     this.loadedPages.set(0);
   }
 
   private async checkAccess(): Promise<void> {
     const verification = ++this.verification;
     const identityVersion = this.accounts.identityVersion();
-    this.loadingState.set(true);
-    this.errorState.set('');
+    this._loading.set(true);
+    this._error.set('');
     try {
       await this.accounts.refresh();
     } catch (error) {
@@ -233,8 +233,8 @@ export class DictionaryStateService {
         verification === this.verification &&
         identityVersion === this.accounts.identityVersion()
       ) {
-        this.loadingState.set(false);
-        this.errorState.set(accountError(error));
+        this._loading.set(false);
+        this._error.set(accountError(error));
       }
     }
   }
@@ -256,10 +256,10 @@ export class DictionaryStateService {
       this.navigation.hasAccess(access);
     const pageRequest: DictionaryPageRequest = { isCurrent: current };
     this.viewEvents.next({ type: 'loadStarted', request: pageRequest });
-    this.loadingState.set(before === undefined);
-    this.loadingMoreState.set(before !== undefined);
-    this.errorState.set('');
-    this.cursorUnavailableState.set(false);
+    this._loading.set(before === undefined);
+    this._loadingMore.set(before !== undefined);
+    this._error.set('');
+    this._cursorUnavailable.set(false);
     let cursor = before;
     try {
       for (let index = 0; index < pages; index += 1) {
@@ -279,7 +279,7 @@ export class DictionaryStateService {
         });
         this.snapshotAccess.set(access);
         this.snapshots.set([...entries, ...added]);
-        this.nextCursorState.set(result.nextCursor);
+        this._nextCursor.set(result.nextCursor);
         this.loadedPages.update((value) => (cursor === undefined ? 1 : value + 1));
         const firstAdded = added.find(
           (entry) => this.matchesTheme(entry, query) && dictionaryCards(entry, query.q).length > 0,
@@ -301,17 +301,15 @@ export class DictionaryStateService {
       if (cursor !== undefined && error instanceof HttpErrorResponse && error.status === 404) {
         this.clearSnapshots();
         this.desiredPages = 1;
-        this.cursorUnavailableState.set(true);
-        this.errorState.set(
-          'Список сохранённых раундов изменился. Обнови словарик, чтобы продолжить.',
-        );
+        this._cursorUnavailable.set(true);
+        this._error.set('Список сохранённых раундов изменился. Обнови словарик, чтобы продолжить.');
       } else if (error instanceof HttpErrorResponse && error.status === 400) {
-        this.errorState.set(
+        this._error.set(
           'Не удалось применить фильтры. Проверь фразу (до 80 символов) и тему, затем попробуй ещё раз.',
         );
       } else {
         const message = accountError(error);
-        this.errorState.set(
+        this._error.set(
           message === 'Не удалось связаться с сервером. Проверь подключение и попробуй ещё раз.'
             ? 'Не удалось загрузить словарик. Проверь подключение и попробуй ещё раз.'
             : message,
@@ -320,8 +318,8 @@ export class DictionaryStateService {
       if (this.snapshots().length) this.restoreReturnPosition();
     } finally {
       if (current()) {
-        this.loadingState.set(false);
-        this.loadingMoreState.set(false);
+        this._loading.set(false);
+        this._loadingMore.set(false);
       }
     }
   }

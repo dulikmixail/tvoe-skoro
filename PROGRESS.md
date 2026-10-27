@@ -2,6 +2,11 @@
 
 Обновлено 27 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
 
+## Имена приватных signals — 27 октября
+
+- По решению пользователя суффикс `xxxState` заменён на `_xxx` для приватного writable signal с публичной read-only парой: `private readonly _loading = signal(false); readonly loading = this._loading.asReadonly();`. Затронуты Account, Appearance, BrowserStorage, RoomSession, RoomDraft и DictionaryState; публичные имена, логика и тесты не менялись. Соглашение закреплено в `docs/CODE_QUALITY.md` и `apps/web/AGENTS.md`; совпадает с примером официального `angular-developer` (`signals-overview.md`). Приватные signals без публичной пары и прочие поля сохраняют описательные имена без `_`.
+- Полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. Остатков `*State = signal` в web нет. E2E не повторялся: изменены только имена приватных полей. Соглашение проверяется на ревью, отдельного ESLint правила нет. Препятствий нет; изменения не закоммичены.
+
 ## Упрощение словарика — пункт 2 завершён 27 октября
 
 - По отдельной команде пользователя выделен `DictionaryStateService`, предоставляемый на уровне страницы: фильтры/debounce, snapshots/access, запросы/пагинация/retry и память навигации. Компонент429→135стр, сервис379стр; DOM/focus/scroll/render hooks и переходы Router остались в компоненте. Между ними4 типизированных UI-события с guards, сервис не зависит от DOM. Сигналы приватны/read-only; новых библиотек, общего store или изменений API нет.
