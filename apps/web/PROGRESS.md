@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## Read-only API состояния — завершено 27 октября
+
+- Закрыты22 writable signals в AccountService, RoomSessionService, RoomDraftService, AppearanceService и BrowserStorageService: private state + public `.asReadonly()`. Публичные имена чтения сохранены. Редактор очищает ошибку через `RoomSessionService.dismissError()`, unit приходит в review обычными form/next действиями. Формы/DI/guards/алгоритмы не менялись, deep freeze не добавлялся.
+- По уточнению пользователя отдельный type-контракт удалён. Встроенный ESLint `no-restricted-syntax` требует приватности прямых `signal()` во всех web `*.service.ts`;13 negative/positive примеров и scopes проверены. Aliases/factories/публичные ссылки на writable state остаются на ревью. После замены полный `npm run check` PASS, unit172/172, web318,61kB/85,45transfer. Полный isolated E2E19/19 PASS,1,7мин и независимый review выполнены на предыдущем шаге закрытия signals; после изменения только lint/docs E2E не повторялся.
+- E2E толькоsoon_test; запущенные проектные DB/Mailpit оставлены работать, временныйAPI3002 остановлен. Integration/ops/реальные устройства не повторялись. Препятствий нет. По просьбе пользователя включено в коммит `Encapsulate service signals and enforce private state`; состав файлов и diff-check проверены, тесты повторно не запускались. Пилот рефакторинга словарика ещё не начинался.
+
 ## Правила Angular-кода — 27 октября
 
 - Добавлены `apps/web/AGENTS.md` и `docs/CODE_QUALITY.md`; официальный `angular-developer` закреплён на `46e60f96903fa285de0c0298222931b7175a08ee`, происхождение/локальные соглашения — `docs/ANGULAR_SKILL.md`. Сохраняются feature/scoped DI, текущие имена, Reactive Forms, node:test и Playwright.

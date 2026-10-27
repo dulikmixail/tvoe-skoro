@@ -10,13 +10,15 @@ import { BrowserStorageService } from '../../apps/web/src/app/core/browser-stora
 
 function setup() {
   const state = signal<SessionState | null>(null);
+  const error = signal('Previous request failed');
   const accepted = new Subject<SessionState>();
   const room = {
-    state,
+    state: state.asReadonly(),
     acceptedState$: accepted.asObservable(),
-    busy: signal(false),
-    uncertain: signal(false),
-    error: signal(''),
+    busy: signal(false).asReadonly(),
+    uncertain: signal(false).asReadonly(),
+    error: error.asReadonly(),
+    dismissError: () => error.set(''),
   };
   const saved: unknown[] = [];
   const storage = { draft: () => ({}), saveDraft: (...args: unknown[]) => saved.push(args) };
@@ -42,7 +44,7 @@ function setup() {
     accepted.next(next);
   };
   accept(initial);
-  return { editor, initial, accept, saved, close: () => injector.destroy() };
+  return { editor, initial, accept, saved, room, close: () => injector.destroy() };
 }
 
 it('commits FormControl changes synchronously and retains the guest editor on same-context account recheck', () => {
@@ -67,8 +69,15 @@ it('resets editor and review for another room, version or participant slot', () 
   ]) {
     const fixture = setup();
     try {
-      fixture.editor.form.setValue({ minMinutes: 11, maxMinutes: 21 });
-      fixture.editor.review.set(true);
+      for (const question of fixture.initial.questions) {
+        fixture.editor.form.setValue({
+          minMinutes: question.minMinutes,
+          maxMinutes: question.maxMinutes,
+        });
+        fixture.editor.next();
+      }
+      assert.equal(fixture.editor.review(), true);
+      assert.equal(fixture.room.error(), '');
       fixture.accept({ ...fixture.initial, ...change });
       assert.deepEqual(fixture.editor.form.getRawValue(), { minMinutes: null, maxMinutes: null });
       assert.equal(fixture.editor.review(), false);

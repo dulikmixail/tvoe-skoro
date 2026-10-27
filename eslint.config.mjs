@@ -62,6 +62,20 @@ export default defineConfig([
     },
   },
   {
+    files: ['apps/web/src/**/*.service.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "PropertyDefinition[accessibility!='private'][key.type!='PrivateIdentifier'][value.type='CallExpression'][value.callee.name='signal']",
+          message:
+            'Writable service signals must be private; expose read-only state with asReadonly().',
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/web/src/app/{core,shared}/**/*.ts'],
     rules: {
       'no-restricted-imports': [

@@ -13,7 +13,8 @@ export class AppearanceService implements OnDestroy {
   private readonly document = inject(DOCUMENT);
   private readonly media = window.matchMedia('(prefers-color-scheme: dark)');
   private selected: Appearance | null = this.readPreference();
-  readonly dark = signal(false);
+  private readonly darkState = signal(false);
+  readonly dark = this.darkState.asReadonly();
 
   private readonly onSystemChange = () => {
     if (!this.selected) this.apply(this.media.matches ? 'dark' : 'light');
@@ -54,7 +55,7 @@ export class AppearanceService implements OnDestroy {
   }
 
   private apply(value: Appearance): void {
-    this.dark.set(value === 'dark');
+    this.darkState.set(value === 'dark');
     this.document.documentElement.dataset['theme'] = value;
     this.document
       .querySelector('meta[name="theme-color"]')

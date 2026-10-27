@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## Read-only signals сервисов — 27 октября
+
+- После замены отдельного type-контракта встроенным ESLint правилом полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. `no-restricted-syntax` проверяет приватность прямого `signal()` во всех web `*.service.ts`;13 negative/positive LintText cases PASS, scopes API/shared/tests/компонентов исключены. Aliases/factories/публичный re-export state остаются на ревью. Unit редактора использует форму/next и подтверждает очистку room error через команду.
+- На предыдущем шаге закрытия сигналов **полный isolated E2E19/19 PASS**,1,7мин; при замене только проверки на ESLint повторно не запускался. Проверены настоящий аккаунт/согласие/другое устройство/удаление, late replies и focus recheck, поиск/история/возврат, две вкладки и два участника, review/submit/recovery, темы и dark/storage. Независимый review:22 закрытых сигнала,57 прежних методов/конструкторов сохраняют логику. Diff-check PASS.
+- Docker Desktop и только проектные DB/Mailpit запущены для E2E; runner писал/мигрировал исключительно soon_test и остановилAPI3002. Основнаяsoon/порт5432 не использовались для тестовых операций. Integration/ops не повторялись: API/схема/деплой не менялись. Реальные устройства/HTTPS не проверялись. Этап включён по просьбе пользователя в коммит `Encapsulate service signals and enforce private state`. При фиксации diff-check PASS, успешные проверки повторно не запускались.
+
 ## Автоматические правила качества — 27 октября
 
 - Финальный единый `npm run check` PASS: lint с0warnings, format, strict TS тестов, сборки API/production web и unit172/172. Первоначальный sandbox web build завершился134; повтор web и полный check с расширенными правами прошли.

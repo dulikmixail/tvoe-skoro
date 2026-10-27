@@ -22,10 +22,14 @@ export class AccountService {
   private pending: Promise<Account | null> | null = null;
   private generation = 0;
   private channel: BroadcastChannel | null = null;
-  readonly account = signal<Account | null>(null);
-  readonly known = signal(false);
-  readonly identityVersion = signal(0);
-  readonly dataVersion = signal(0);
+  private readonly accountState = signal<Account | null>(null);
+  private readonly knownState = signal(false);
+  private readonly identityVersionState = signal(0);
+  private readonly dataVersionState = signal(0);
+  readonly account = this.accountState.asReadonly();
+  readonly known = this.knownState.asReadonly();
+  readonly identityVersion = this.identityVersionState.asReadonly();
+  readonly dataVersion = this.dataVersionState.asReadonly();
 
   constructor() {
     try {
@@ -62,14 +66,14 @@ export class AccountService {
     if (!this.pending) {
       const generation = this.generation;
       // Retain the last owner for navigation metadata, but hide private data while checking.
-      this.known.set(false);
+      this.knownState.set(false);
       const request = firstValueFrom(
         this.http.get<AccountState>('/api/account').pipe(timeout(15000)),
       )
         .then((state) => {
           if (generation === this.generation) {
             this.accept(state.account);
-            this.dataVersion.update((value) => value + 1);
+            this.dataVersionState.update((value) => value + 1);
           }
           return this.account();
         })
@@ -81,17 +85,17 @@ export class AccountService {
     return this.pending;
   }
   private accept(account: Account | null): void {
-    if (this.account()?.id !== account?.id) this.identityVersion.update((value) => value + 1);
+    if (this.account()?.id !== account?.id) this.identityVersionState.update((value) => value + 1);
     if (this.account()?.id !== account?.id || this.account()?.email !== account?.email)
-      this.account.set(account);
-    this.known.set(true);
+      this.accountState.set(account);
+    this.knownState.set(true);
   }
   private clearIdentity(): void {
     this.generation += 1;
     this.pending = null;
     this.accept(null);
-    this.known.set(false);
-    this.identityVersion.update((value) => value + 1);
+    this.knownState.set(false);
+    this.identityVersionState.update((value) => value + 1);
   }
   private changed(account: Account | null): void {
     this.clearIdentity();
@@ -103,7 +107,7 @@ export class AccountService {
     }
   }
   private dataChanged(): void {
-    this.dataVersion.update((value) => value + 1);
+    this.dataVersionState.update((value) => value + 1);
     try {
       this.channel?.postMessage({ changed: true });
     } catch {

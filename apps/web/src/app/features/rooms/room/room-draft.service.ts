@@ -15,10 +15,14 @@ export class RoomDraftService {
   private readonly destroyRef = inject(DestroyRef);
   private draft: Draft = {};
   private loadedContext = '';
-  readonly index = signal(0);
-  readonly review = signal(false);
-  readonly attempted = signal(false);
-  readonly draftRevision = signal(0);
+  private readonly indexState = signal(0);
+  readonly index = this.indexState.asReadonly();
+  private readonly reviewState = signal(false);
+  readonly review = this.reviewState.asReadonly();
+  private readonly attemptedState = signal(false);
+  readonly attempted = this.attemptedState.asReadonly();
+  private readonly draftRevisionState = signal(0);
+  readonly draftRevision = this.draftRevisionState.asReadonly();
   readonly current = computed(() => this.room.state()?.questions[this.index()] ?? null);
   readonly allAnswers = computed(() => {
     this.draftRevision();
@@ -80,7 +84,7 @@ export class RoomDraftService {
         state.expiresAt,
         state.self.slot,
       );
-      this.draftRevision.update((value) => value + 1);
+      this.draftRevisionState.update((value) => value + 1);
     });
   }
   private acceptState(state: SessionState): void {
@@ -89,25 +93,25 @@ export class RoomDraftService {
     if (contextChanged) {
       this.loadedContext = context;
       this.draft = {};
-      this.index.set(0);
-      this.review.set(false);
-      this.attempted.set(false);
-      this.draftRevision.update((value) => value + 1);
+      this.indexState.set(0);
+      this.reviewState.set(false);
+      this.attemptedState.set(false);
+      this.draftRevisionState.update((value) => value + 1);
     }
     if (state.self.status === 'submitted') {
       this.draft = {};
-      this.draftRevision.update((value) => value + 1);
+      this.draftRevisionState.update((value) => value + 1);
       this.form.disable({ emitEvent: false });
       return;
     }
     this.form.enable({ emitEvent: false });
     if (!contextChanged) return;
     this.draft = this.storage.draft(state.sessionId, state.questionSetVersion, state.self.slot);
-    this.draftRevision.update((value) => value + 1);
+    this.draftRevisionState.update((value) => value + 1);
     const firstIncomplete = state.questions.findIndex((question) =>
       validateDraft(question, this.draft[question.id]),
     );
-    this.index.set(firstIncomplete === -1 ? 0 : firstIncomplete);
+    this.indexState.set(firstIncomplete === -1 ? 0 : firstIncomplete);
     this.loadQuestion();
   }
   private loadQuestion(): void {
@@ -117,27 +121,27 @@ export class RoomDraftService {
       emitEvent: false,
     });
     this.form.updateValueAndValidity({ emitEvent: false });
-    this.attempted.set(false);
+    this.attemptedState.set(false);
   }
   next(): void {
-    this.attempted.set(true);
+    this.attemptedState.set(true);
     this.form.markAllAsTouched();
     if (this.form.invalid || this.room.busy() || this.room.uncertain()) return;
     if (this.index() < (this.room.state()?.questions.length ?? 0) - 1) {
-      this.index.update((value) => value + 1);
+      this.indexState.update((value) => value + 1);
       this.loadQuestion();
     } else this.openReview();
   }
   back(): void {
     if (this.index() > 0) {
-      this.index.update((value) => value - 1);
+      this.indexState.update((value) => value - 1);
       this.loadQuestion();
     }
   }
   edit(index: number): void {
     if (this.room.busy() || this.room.uncertain()) return;
-    this.review.set(false);
-    this.index.set(index);
+    this.reviewState.set(false);
+    this.indexState.set(index);
     this.loadQuestion();
   }
   openReview(): void {
@@ -148,11 +152,11 @@ export class RoomDraftService {
     );
     if (invalid !== -1) {
       this.edit(invalid);
-      this.attempted.set(true);
+      this.attemptedState.set(true);
       return;
     }
-    this.review.set(true);
-    this.room.error.set('');
+    this.reviewState.set(true);
+    this.room.dismissError();
   }
   fieldError(): string {
     return (this.form.errors?.['range'] as string) ?? '';
@@ -165,7 +169,7 @@ export class RoomDraftService {
     );
     if (invalid !== -1) {
       this.edit(invalid);
-      this.attempted.set(true);
+      this.attemptedState.set(true);
       return null;
     }
     return state.questions.map(
