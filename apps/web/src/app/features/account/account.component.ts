@@ -3,9 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   Injector,
-  OnDestroy,
   afterNextRender,
   effect,
   inject,
@@ -26,9 +26,10 @@ import { themeTitle } from '../../shared/themes/theme-presentation';
   imports: [DatePipe, RouterLink],
   templateUrl: './account.component.html',
 })
-export class AccountComponent implements OnDestroy {
+export class AccountComponent {
   protected readonly accounts = inject(AccountService);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly entries = signal<PersonalAnswersSummary[]>([]);
@@ -41,7 +42,6 @@ export class AccountComponent implements OnDestroy {
   protected readonly confirmDelete = signal(false);
   protected readonly themeTitle = themeTitle;
   private request = 0;
-  private destroyed = false;
   private failedBefore: string | undefined;
 
   constructor() {
@@ -68,21 +68,12 @@ export class AccountComponent implements OnDestroy {
     afterNextRender(() =>
       this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
     );
+    this.destroyRef.onDestroy(() => {
+      this.request += 1;
+    });
   }
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    this.request += 1;
-  }
-  private async checkAccess(request: number): Promise<void> {
-    try {
-      await this.accounts.refresh();
-    } catch (error) {
-      if (this.destroyed || request !== this.request) return;
-      this.loading.set(false);
-      this.error.set(accountError(error));
-    }
-  }
-  async retry(): Promise<void> {
+
+  protected async retry(): Promise<void> {
     if (this.loading() || this.loadingMore() || this.busy()) return;
     this.error.set('');
     try {
@@ -96,14 +87,70 @@ export class AccountComponent implements OnDestroy {
       this.error.set(accountError(error));
     }
   }
-  async load(before?: string): Promise<void> {
+
+  protected async showMore(): Promise<void> {
+    const before = this.nextCursor();
+    if (!before || this.loading() || this.loadingMore() || this.busy()) return;
+    await this.load(before);
+  }
+
+  protected async logout(): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.accounts.logout();
+      if (!this.destroyRef.destroyed) await this.router.navigateByUrl('/');
+    } catch (error) {
+      if (!this.destroyRef.destroyed) this.error.set(accountError(error));
+    } finally {
+      if (!this.destroyRef.destroyed) this.busy.set(false);
+    }
+  }
+
+  protected async deleteAccount(): Promise<void> {
+    if (!this.confirmDelete() || this.busy()) return;
+    this.busy.set(true);
+    this.error.set('');
+    try {
+      await this.accounts.deleteAccount();
+      if (!this.destroyRef.destroyed) await this.router.navigateByUrl('/');
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      if (ambiguousSubmission(error)) {
+        this.entries.set([]);
+        this.error.set(
+          'Не получили подтверждение удаления. Проверяем доступ к аккаунту; пока нельзя утверждать, что данные удалены.',
+        );
+        try {
+          await this.accounts.refresh();
+        } catch {
+          /* The uncertain state remains visible. */
+        }
+      } else this.error.set(accountError(error));
+    } finally {
+      if (!this.destroyRef.destroyed) this.busy.set(false);
+    }
+  }
+
+  private async checkAccess(request: number): Promise<void> {
+    try {
+      await this.accounts.refresh();
+    } catch (error) {
+      if (this.destroyRef.destroyed || request !== this.request) return;
+      this.loading.set(false);
+      this.error.set(accountError(error));
+    }
+  }
+
+  private async load(before?: string): Promise<void> {
     const id = this.accounts.account()?.id;
-    if (!id || !this.accounts.known() || this.destroyed) return;
+    if (!id || !this.accounts.known() || this.destroyRef.destroyed) return;
     const request = ++this.request;
     const identityVersion = this.accounts.identityVersion();
     const dataVersion = this.accounts.dataVersion();
     const current = (): boolean =>
-      !this.destroyed &&
+      !this.destroyRef.destroyed &&
       request === this.request &&
       this.accounts.known() &&
       id === this.accounts.account()?.id &&
@@ -156,48 +203,6 @@ export class AccountComponent implements OnDestroy {
         this.loading.set(false);
         this.loadingMore.set(false);
       }
-    }
-  }
-  async showMore(): Promise<void> {
-    const before = this.nextCursor();
-    if (!before || this.loading() || this.loadingMore() || this.busy()) return;
-    await this.load(before);
-  }
-  async logout(): Promise<void> {
-    if (this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.accounts.logout();
-      if (!this.destroyed) await this.router.navigateByUrl('/');
-    } catch (error) {
-      if (!this.destroyed) this.error.set(accountError(error));
-    } finally {
-      this.busy.set(false);
-    }
-  }
-  async deleteAccount(): Promise<void> {
-    if (!this.confirmDelete() || this.busy()) return;
-    this.busy.set(true);
-    this.error.set('');
-    try {
-      await this.accounts.deleteAccount();
-      if (!this.destroyed) await this.router.navigateByUrl('/');
-    } catch (error) {
-      if (this.destroyed) return;
-      if (ambiguousSubmission(error)) {
-        this.entries.set([]);
-        this.error.set(
-          'Не получили подтверждение удаления. Проверяем доступ к аккаунту; пока нельзя утверждать, что данные удалены.',
-        );
-        try {
-          await this.accounts.refresh();
-        } catch {
-          /* The uncertain state remains visible. */
-        }
-      } else this.error.set(accountError(error));
-    } finally {
-      this.busy.set(false);
     }
   }
 }

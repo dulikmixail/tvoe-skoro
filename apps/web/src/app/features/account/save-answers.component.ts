@@ -2,8 +2,8 @@ import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
-  OnDestroy,
   OnInit,
   afterRenderEffect,
   effect,
@@ -27,10 +27,12 @@ import { formatRange, phrase } from '../../shared/time/time-format';
   imports: [DatePipe, ReactiveFormsModule, RouterLink],
   templateUrl: './save-answers.component.html',
 })
-export class SaveAnswersComponent implements OnInit, OnDestroy {
+export class SaveAnswersComponent implements OnInit {
   protected readonly accounts = inject(AccountService);
   private readonly api = inject(RoomApiService);
   private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
   protected readonly room = signal<SessionState | null>(null);
   protected readonly claim = signal<PersonalAnswersState | null>(null);
@@ -41,16 +43,14 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
   protected readonly coolingDown = signal(false);
   protected readonly error = signal('');
   protected readonly phrase = phrase;
-  private destroyed = false;
   private operation = 0;
   private cooldown: ReturnType<typeof setTimeout> | null = null;
   private initialized = false;
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterRenderEffect(() => {
       if (!this.loading() && this.accounts.known())
-        host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+        this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     });
     effect(() => {
       const known = this.accounts.known();
@@ -71,39 +71,19 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
         }
       });
     });
+    this.destroyRef.onDestroy(() => {
+      this.operation += 1;
+      if (this.cooldown) clearTimeout(this.cooldown);
+    });
   }
+
   ngOnInit(): void {
     this.initialized = true;
     void this.load();
   }
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    this.operation += 1;
-    if (this.cooldown) clearTimeout(this.cooldown);
-  }
-  private current(operation: number, accountId: string | undefined): boolean {
-    return (
-      !this.destroyed && operation === this.operation && accountId === this.accounts.account()?.id
-    );
-  }
-  private pause(error: unknown): void {
-    const delay = retryDelay(error);
-    if (delay === null) return;
-    this.coolingDown.set(true);
-    if (this.cooldown) clearTimeout(this.cooldown);
-    this.cooldown = setTimeout(() => this.coolingDown.set(false), delay);
-  }
-  private async checkAccess(operation: number): Promise<void> {
-    try {
-      await this.accounts.refresh();
-    } catch (error) {
-      if (this.destroyed || operation !== this.operation) return;
-      this.loading.set(false);
-      this.error.set(accountError(error));
-    }
-  }
-  async load(refreshAccess = true): Promise<void> {
-    if (this.coolingDown() || this.destroyed) return;
+
+  protected async load(refreshAccess = true): Promise<void> {
+    if (this.coolingDown() || this.destroyRef.destroyed) return;
     const operation = ++this.operation;
     this.loading.set(true);
     this.error.set('');
@@ -112,7 +92,7 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
         await this.accounts.refresh();
         return;
       }
-      if (this.destroyed || operation !== this.operation) return;
+      if (this.destroyRef.destroyed || operation !== this.operation) return;
       const accountId = this.accounts.account()?.id;
       if (!accountId) {
         this.room.set(null);
@@ -128,20 +108,22 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
         if (room.status === 'ready' && room.self.answers?.length === 5) this.room.set(room);
       } else this.room.set(null);
     } catch (error) {
-      if (this.destroyed || operation !== this.operation) return;
+      if (this.destroyRef.destroyed || operation !== this.operation) return;
       this.room.set(null);
       this.claim.set(null);
       this.error.set(accountError(error));
       this.pause(error);
     } finally {
-      if (!this.destroyed && operation === this.operation) this.loading.set(false);
+      if (!this.destroyRef.destroyed && operation === this.operation) this.loading.set(false);
     }
   }
-  answer(questionId: string): string {
+
+  protected answer(questionId: string): string {
     const answer = this.room()?.self.answers?.find((value) => value.questionId === questionId);
     return answer ? formatRange(answer) : '—';
   }
-  async submit(event: Event): Promise<void> {
+
+  protected async submit(event: Event): Promise<void> {
     event.preventDefault();
     if (
       !this.consent.value ||
@@ -171,11 +153,12 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
         reconcile = true;
       } else this.error.set(accountError(error));
     } finally {
-      if (!this.destroyed) this.busy.set(false);
+      if (!this.destroyRef.destroyed) this.busy.set(false);
     }
     if (reconcile) await this.reconcile();
   }
-  async reconcile(): Promise<void> {
+
+  protected async reconcile(): Promise<void> {
     if (this.busy() || this.coolingDown()) return;
     const operation = ++this.operation;
     const accountId = this.accounts.account()?.id;
@@ -205,7 +188,33 @@ export class SaveAnswersComponent implements OnInit, OnDestroy {
         'Пока не удалось проверить сохранение. Восстанови подключение и повтори проверку.',
       );
     } finally {
-      if (!this.destroyed) this.busy.set(false);
+      if (!this.destroyRef.destroyed) this.busy.set(false);
+    }
+  }
+
+  private current(operation: number, accountId: string | undefined): boolean {
+    return (
+      !this.destroyRef.destroyed &&
+      operation === this.operation &&
+      accountId === this.accounts.account()?.id
+    );
+  }
+
+  private pause(error: unknown): void {
+    const delay = retryDelay(error);
+    if (delay === null) return;
+    this.coolingDown.set(true);
+    if (this.cooldown) clearTimeout(this.cooldown);
+    this.cooldown = setTimeout(() => this.coolingDown.set(false), delay);
+  }
+
+  private async checkAccess(operation: number): Promise<void> {
+    try {
+      await this.accounts.refresh();
+    } catch (error) {
+      if (this.destroyRef.destroyed || operation !== this.operation) return;
+      this.loading.set(false);
+      this.error.set(accountError(error));
     }
   }
 }

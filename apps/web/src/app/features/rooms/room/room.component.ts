@@ -62,7 +62,6 @@ export class RoomComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-  private newRoundTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly id = this.route.snapshot.paramMap.get('sessionId') ?? '';
   protected readonly format = formatRange;
   protected readonly phrase = phrase;
@@ -97,6 +96,8 @@ export class RoomComponent implements OnInit {
         submitted: 'Уже завершил',
       })[this.room.state()?.partnerStatus ?? 'not_joined'],
   );
+  private newRoundTimer: ReturnType<typeof setTimeout> | undefined;
+
   constructor() {
     let previousScene = '';
     afterRenderEffect({
@@ -125,9 +126,11 @@ export class RoomComponent implements OnInit {
     });
     this.destroyRef.onDestroy(() => clearTimeout(this.newRoundTimer));
   }
+
   ngOnInit(): void {
     this.room.start(this.id);
   }
+
   protected next(): void {
     this.editor.next();
     if (!this.editor.attempted() || !this.editor.form.invalid) return;
@@ -144,11 +147,13 @@ export class RoomComponent implements OnInit {
       { injector: this.injector },
     );
   }
+
   protected async submit(): Promise<void> {
     if (!this.room.canSubmit()) return;
     const answers = this.editor.answersForSubmission();
     if (answers) await this.room.submit(answers);
   }
+
   protected chooseAnotherTheme(): void {
     if (this.newRoundBusy() || !this.room.results()) return;
     const currentVersion = this.room.results()!.questionSetVersion;
@@ -160,23 +165,14 @@ export class RoomComponent implements OnInit {
     this.choosingTheme.set(true);
     this.focusAfterRender('.next-theme-panel input:checked');
   }
+
   protected cancelThemeChoice(): void {
     if (this.newRoundBusy()) return;
     this.choosingTheme.set(false);
     this.newRoundError.set('');
     this.focusAfterRender('#choose-next-theme');
   }
-  private focusAfterRender(selector: string): void {
-    afterNextRender(
-      {
-        write: () => {
-          if (!this.destroyRef.destroyed)
-            this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
-        },
-      },
-      { injector: this.injector },
-    );
-  }
+
   protected async createRound(themeId?: RoomThemeId): Promise<void> {
     const results = this.room.results();
     const expiresAt = this.room.state()?.expiresAt;
@@ -230,6 +226,7 @@ export class RoomComponent implements OnInit {
       if (!this.destroyRef.destroyed) this.newRoundBusy.set(false);
     }
   }
+
   protected draftRange(answer: DraftValue | undefined): string {
     return answer?.minMinutes !== null &&
       answer?.minMinutes !== undefined &&
@@ -237,28 +234,45 @@ export class RoomComponent implements OnInit {
       ? formatRange(answer as MinuteRange)
       : 'Пока нет ответа';
   }
+
   protected savedAnswer(questionId: string): string {
     const answer = this.room.state()?.self.answers?.find((item) => item.questionId === questionId);
     return answer ? formatRange(answer) : '—';
   }
+
   protected comparisonQuestion(id: string): Question | undefined {
     return this.room.results()?.questions.find((question) => question.id === id);
   }
+
   protected barLeft(range: MinuteRange, question: Question): number {
     return (
       ((range.minMinutes - question.minMinutes) / (question.maxMinutes - question.minMinutes)) * 100
     );
   }
+
   protected barWidth(range: MinuteRange, question: Question): number {
     return (
       ((range.maxMinutes - range.minMinutes) / (question.maxMinutes - question.minMinutes)) * 100
     );
   }
+
   protected relationLabel(comparison: Comparison): string {
     return {
       identical: 'Одинаковые диапазоны',
       overlap: 'Есть пересечение',
       disjoint: 'Разные диапазоны · нет пересечения',
     }[comparison.relation];
+  }
+
+  private focusAfterRender(selector: string): void {
+    afterNextRender(
+      {
+        write: () => {
+          if (!this.destroyRef.destroyed)
+            this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+        },
+      },
+      { injector: this.injector },
+    );
   }
 }

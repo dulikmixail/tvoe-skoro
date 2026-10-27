@@ -117,94 +117,23 @@ export class PersonalAnswersComponent {
     });
   }
 
-  private focusHeading(): void {
-    if (!this.focusOnLoad) return;
-    this.focusOnLoad = false;
-    afterNextRender(
-      () => {
-        if (!this.destroyRef.destroyed)
-          this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
-      },
-      { injector: this.injector },
-    );
-  }
-
-  private async checkAccess(): Promise<void> {
-    const verification = ++this.verification;
-    const identityVersion = this.accounts.identityVersion();
-    const id = this.id();
-    this.loading.set(true);
-    try {
-      await this.accounts.refresh();
-    } catch (error) {
-      if (
-        !this.destroyRef.destroyed &&
-        verification === this.verification &&
-        this.id() === id &&
-        identityVersion === this.accounts.identityVersion()
-      ) {
-        this.loading.set(false);
-        this.error.set(accountError(error));
-        this.focusHeading();
-      }
-    }
-  }
-
-  async retry(): Promise<void> {
+  protected async retry(): Promise<void> {
     if (this.loading() || this.busy()) return;
     this.error.set('');
     if (!this.accounts.known()) await this.checkAccess();
     else if (this.accounts.account()) await this.load();
   }
 
-  roomActive(): boolean {
+  protected roomActive(): boolean {
     return Date.parse(this.entry()?.roomExpiresAt ?? '') > this.now();
   }
 
-  answer(questionId: string): string {
+  protected answer(questionId: string): string {
     const answer = this.entry()?.answers.find((value) => value.questionId === questionId);
     return answer ? formatRange(answer) : 'Ответ недоступен';
   }
 
-  private async load(): Promise<void> {
-    const access = this.navigation.access();
-    if (!access || this.destroyRef.destroyed) return;
-    const id = this.id();
-    const request = ++this.request;
-    const current = (): boolean =>
-      !this.destroyRef.destroyed &&
-      request === this.request &&
-      this.id() === id &&
-      this.navigation.hasAccess(access);
-    this.loading.set(true);
-    this.error.set('');
-    if (!isPersonalEntryId(id)) {
-      this.loading.set(false);
-      this.error.set('Эта личная запись недоступна.');
-      this.focusHeading();
-      return;
-    }
-    try {
-      const entry = await this.accounts.entry(id);
-      if (current()) {
-        this.snapshot.set(entry);
-        this.snapshotAccess.set(access);
-      }
-    } catch (error) {
-      if (current()) this.error.set(accountError(error));
-    } finally {
-      if (current()) {
-        this.loading.set(false);
-        this.focusHeading();
-      }
-    }
-  }
-
-  private async afterDeletion(id: string): Promise<void> {
-    await this.router.navigateByUrl(this.navigation.sourceReturn(id) ?? '/account');
-  }
-
-  async remove(): Promise<void> {
+  protected async remove(): Promise<void> {
     if (!this.confirmDelete() || this.busy()) return;
     const access = this.navigation.access();
     if (!access) return;
@@ -248,5 +177,76 @@ export class PersonalAnswersComponent {
     } finally {
       if (current()) this.busy.set(false);
     }
+  }
+
+  private focusHeading(): void {
+    if (!this.focusOnLoad) return;
+    this.focusOnLoad = false;
+    afterNextRender(
+      () => {
+        if (!this.destroyRef.destroyed)
+          this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private async checkAccess(): Promise<void> {
+    const verification = ++this.verification;
+    const identityVersion = this.accounts.identityVersion();
+    const id = this.id();
+    this.loading.set(true);
+    try {
+      await this.accounts.refresh();
+    } catch (error) {
+      if (
+        !this.destroyRef.destroyed &&
+        verification === this.verification &&
+        this.id() === id &&
+        identityVersion === this.accounts.identityVersion()
+      ) {
+        this.loading.set(false);
+        this.error.set(accountError(error));
+        this.focusHeading();
+      }
+    }
+  }
+
+  private async load(): Promise<void> {
+    const access = this.navigation.access();
+    if (!access || this.destroyRef.destroyed) return;
+    const id = this.id();
+    const request = ++this.request;
+    const current = (): boolean =>
+      !this.destroyRef.destroyed &&
+      request === this.request &&
+      this.id() === id &&
+      this.navigation.hasAccess(access);
+    this.loading.set(true);
+    this.error.set('');
+    if (!isPersonalEntryId(id)) {
+      this.loading.set(false);
+      this.error.set('Эта личная запись недоступна.');
+      this.focusHeading();
+      return;
+    }
+    try {
+      const entry = await this.accounts.entry(id);
+      if (current()) {
+        this.snapshot.set(entry);
+        this.snapshotAccess.set(access);
+      }
+    } catch (error) {
+      if (current()) this.error.set(accountError(error));
+    } finally {
+      if (current()) {
+        this.loading.set(false);
+        this.focusHeading();
+      }
+    }
+  }
+
+  private async afterDeletion(id: string): Promise<void> {
+    await this.router.navigateByUrl(this.navigation.sourceReturn(id) ?? '/account');
   }
 }

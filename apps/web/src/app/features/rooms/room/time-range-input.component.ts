@@ -153,21 +153,6 @@ export class TimeRangeInputComponent {
     this.setBoundary(boundary, slider.valueAsNumber, slider);
   }
 
-  private setBoundary(boundary: Boundary, value: number, slider?: HTMLInputElement): void {
-    if (!this.validNumber(value)) return;
-    // Form updates are synchronous; the parent's revision input can arrive on a later render.
-    const opposite =
-      this.form().controls[boundary === 'minMinutes' ? 'maxMinutes' : 'minMinutes'].value;
-    if (this.validNumber(opposite)) {
-      value = boundary === 'minMinutes' ? Math.min(value, opposite) : Math.max(value, opposite);
-    }
-    // Keep the native thumb at the clamped value even if the form value has not changed.
-    if (slider && slider.valueAsNumber !== value) slider.value = String(value);
-    const control = this.form().controls[boundary];
-    if (control.value !== value) control.setValue(value);
-    control.markAsDirty();
-  }
-
   protected finishKeyboardMove(boundary: Boundary, event: KeyboardEvent): void {
     // A native input event already committed ordinary moves. Only an unchosen/invalid value
     // needs a fallback when Home/End leaves the native thumb at its existing endpoint.
@@ -194,6 +179,21 @@ export class TimeRangeInputComponent {
     // Start the browser's native keyboard step from that current value, not a stale thumb.
     const value = this.form().controls[boundary].value;
     if (this.validNumber(value) && slider.valueAsNumber !== value) slider.value = String(value);
+  }
+
+  private setBoundary(boundary: Boundary, value: number, slider?: HTMLInputElement): void {
+    if (!this.validNumber(value)) return;
+    // Form updates are synchronous; the parent's revision input can arrive on a later render.
+    const opposite =
+      this.form().controls[boundary === 'minMinutes' ? 'maxMinutes' : 'minMinutes'].value;
+    if (this.validNumber(opposite)) {
+      value = boundary === 'minMinutes' ? Math.min(value, opposite) : Math.max(value, opposite);
+    }
+    // Keep the native thumb at the clamped value even if the form value has not changed.
+    if (slider && slider.valueAsNumber !== value) slider.value = String(value);
+    const control = this.form().controls[boundary];
+    if (control.value !== value) control.setValue(value);
+    control.markAsDirty();
   }
 
   private editsLocked(): boolean {

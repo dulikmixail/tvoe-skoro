@@ -1,8 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
-  OnDestroy,
+  Injector,
   afterNextRender,
   inject,
   signal,
@@ -22,10 +23,13 @@ import { ambiguousSubmission, retryDelay } from '../../core/http/request-errors'
   imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.component.html',
 })
-export class LoginComponent implements OnDestroy {
+export class LoginComponent {
   protected readonly accounts = inject(AccountService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly returnTo = safeReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
   protected readonly emailForm = new FormGroup({
     email: new FormControl('', { nonNullable: true }),
@@ -42,30 +46,16 @@ export class LoginComponent implements OnDestroy {
   protected readonly verificationSeconds = signal(0);
   private deadline = 0;
   private verificationDeadline = 0;
-  private destroyed = false;
-  private readonly timer = setInterval(() => this.tick(), 1000);
+
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
+    const timer = setInterval(() => this.tick(), 1000);
+    this.destroyRef.onDestroy(() => clearInterval(timer));
     afterNextRender(() =>
-      host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
+      this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
     );
   }
 
-  ngOnDestroy(): void {
-    this.destroyed = true;
-    clearInterval(this.timer);
-  }
-  private tick(): void {
-    this.seconds.set(Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000)));
-    this.verificationSeconds.set(
-      Math.max(0, Math.ceil((this.verificationDeadline - Date.now()) / 1000)),
-    );
-  }
-  private waitUntil(value: number): void {
-    this.deadline = Math.max(this.deadline, value);
-    this.tick();
-  }
-  async send(): Promise<void> {
+  protected async send(): Promise<void> {
     if (this.busy() || this.seconds() > 0) return;
     this.fieldError.set('');
     this.error.set('');
@@ -75,54 +65,33 @@ export class LoginComponent implements OnDestroy {
       email = validateEmailRequest({ email: this.emailForm.controls.email.value }).email;
     } catch {
       this.fieldError.set('Проверь адрес email. Например, name@example.com.');
-      document.getElementById('login-email')?.focus();
+      this.focusField('#login-email');
       return;
     }
     await this.request(email, false);
   }
-  async resend(): Promise<void> {
+
+  protected async resend(): Promise<void> {
     if (this.busy() || this.uncertain() || this.seconds() > 0) return;
     await this.request(this.email(), true);
   }
-  private async request(email: string, repeat: boolean): Promise<void> {
-    this.busy.set(true);
-    this.error.set('');
-    this.fieldError.set('');
-    try {
-      const challenge = await this.accounts.requestCode(email);
-      if (this.destroyed) return;
-      this.email.set(email);
-      this.challenge.set(challenge);
-      this.waitUntil(Date.parse(challenge.resendAt));
-      this.codeForm.reset({ code: '' });
-      this.notice.set(
-        repeat ? 'Новый код отправлен. Используй последнее письмо.' : 'Код отправлен.',
-      );
-      setTimeout(() => document.getElementById('email-code')?.focus(), 0);
-    } catch (error) {
-      if (this.destroyed) return;
-      this.error.set(accountError(error));
-      const delay = retryDelay(error);
-      if (delay !== null) this.waitUntil(Date.now() + delay);
-    } finally {
-      this.busy.set(false);
-    }
-  }
-  changeEmail(): void {
+
+  protected changeEmail(): void {
     this.challenge.set(null);
     this.fieldError.set('');
     this.error.set('');
     this.notice.set('');
     this.codeForm.reset({ code: '' });
-    setTimeout(() => document.getElementById('login-email')?.focus(), 0);
+    this.focusAfterRender('#login-email', () => this.challenge() === null);
   }
-  async verify(): Promise<void> {
+
+  protected async verify(): Promise<void> {
     const challenge = this.challenge();
     if (!challenge || this.busy() || this.uncertain() || this.verificationSeconds() > 0) return;
     const code = this.codeForm.controls.code.value.trim();
     if (!/^\d{6}$/.test(code)) {
       this.fieldError.set('Введи код целиком: шесть цифр.');
-      document.getElementById('email-code')?.focus();
+      this.focusField('#email-code');
       return;
     }
     this.busy.set(true);
@@ -132,11 +101,11 @@ export class LoginComponent implements OnDestroy {
     let reconcile = false;
     try {
       const account = await this.accounts.verify(challenge.challengeId, code);
-      if (this.destroyed) return;
+      if (this.destroyRef.destroyed) return;
       if (account?.email === this.email()) await this.router.navigateByUrl(this.returnTo);
       else this.error.set('Не удалось подтвердить вход. Попробуй запросить новый код.');
     } catch (error) {
-      if (this.destroyed) return;
+      if (this.destroyRef.destroyed) return;
       if (ambiguousSubmission(error)) {
         this.uncertain.set(true);
         this.error.set('Проверяем, выполнен ли вход.');
@@ -150,16 +119,17 @@ export class LoginComponent implements OnDestroy {
         }
       }
     } finally {
-      this.busy.set(false);
+      if (!this.destroyRef.destroyed) this.busy.set(false);
     }
     if (reconcile) await this.reconcile();
   }
-  async reconcile(): Promise<void> {
+
+  protected async reconcile(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     try {
       const account = await this.accounts.refresh();
-      if (this.destroyed) return;
+      if (this.destroyRef.destroyed) return;
       if (account?.email === this.email()) {
         this.uncertain.set(false);
         await this.router.navigateByUrl(this.returnTo);
@@ -168,12 +138,64 @@ export class LoginComponent implements OnDestroy {
         this.error.set('Вход не подтверждён. Можно проверить код ещё раз или запросить новый.');
       }
     } catch {
-      if (!this.destroyed)
+      if (!this.destroyRef.destroyed)
         this.error.set(
           'Пока не удалось проверить вход. Восстанови подключение и повтори проверку.',
         );
     } finally {
-      this.busy.set(false);
+      if (!this.destroyRef.destroyed) this.busy.set(false);
     }
+  }
+
+  private async request(email: string, repeat: boolean): Promise<void> {
+    this.busy.set(true);
+    this.error.set('');
+    this.fieldError.set('');
+    try {
+      const challenge = await this.accounts.requestCode(email);
+      if (this.destroyRef.destroyed) return;
+      this.email.set(email);
+      this.challenge.set(challenge);
+      this.waitUntil(Date.parse(challenge.resendAt));
+      this.codeForm.reset({ code: '' });
+      this.notice.set(
+        repeat ? 'Новый код отправлен. Используй последнее письмо.' : 'Код отправлен.',
+      );
+      this.focusAfterRender('#email-code', () => this.challenge() !== null);
+    } catch (error) {
+      if (this.destroyRef.destroyed) return;
+      this.error.set(accountError(error));
+      const delay = retryDelay(error);
+      if (delay !== null) this.waitUntil(Date.now() + delay);
+    } finally {
+      if (!this.destroyRef.destroyed) this.busy.set(false);
+    }
+  }
+
+  private focusField(selector: string): void {
+    this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus();
+  }
+
+  private focusAfterRender(selector: string, isCurrent: () => boolean): void {
+    afterNextRender(
+      {
+        write: () => {
+          if (!this.destroyRef.destroyed && isCurrent()) this.focusField(selector);
+        },
+      },
+      { injector: this.injector },
+    );
+  }
+
+  private tick(): void {
+    this.seconds.set(Math.max(0, Math.ceil((this.deadline - Date.now()) / 1000)));
+    this.verificationSeconds.set(
+      Math.max(0, Math.ceil((this.verificationDeadline - Date.now()) / 1000)),
+    );
+  }
+
+  private waitUntil(value: number): void {
+    this.deadline = Math.max(this.deadline, value);
+    this.tick();
   }
 }

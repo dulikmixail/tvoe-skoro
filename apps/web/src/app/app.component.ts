@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, inject } from '@angular/core';
 import { RouterLink, RouterOutlet } from '@angular/router';
 import { BrowserStorageService } from './core/browser-storage/browser-storage.service';
 import { AccountService } from './core/account/account.service';
@@ -15,9 +15,11 @@ export class AppComponent {
   protected readonly storage = inject(BrowserStorageService);
   protected readonly accounts = inject(AccountService);
   protected readonly appearance = inject(AppearanceService);
-  skipToContent(event: Event): void {
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  protected skipToContent(event: Event): void {
     event.preventDefault();
-    const content = document.getElementById('main-content');
+    const content = this.host.nativeElement.querySelector<HTMLElement>('#main-content');
     content?.focus({ preventScroll: true });
     content?.scrollIntoView({ block: 'start' });
   }

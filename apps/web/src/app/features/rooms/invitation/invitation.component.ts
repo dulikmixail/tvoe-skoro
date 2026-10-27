@@ -31,6 +31,7 @@ export class InvitationComponent implements OnInit {
   private readonly router = inject(Router);
   private readonly storage = inject(BrowserStorageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly token = this.route.snapshot.paramMap.get('token') ?? '';
   protected readonly invitation = signal<Invitation | null>(null);
   protected readonly loading = signal(true);
@@ -39,21 +40,24 @@ export class InvitationComponent implements OnInit {
   protected readonly terminal = signal(false);
   protected readonly full = signal(false);
   protected readonly themeTitle = themeTitle;
+
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterRenderEffect(() => {
       if (!this.loading())
-        host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+        this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     });
   }
+
+  ngOnInit(): void {
+    void this.load();
+  }
+
   protected artwork(version: string): string {
     const theme = roomThemeForVersion(version);
     return theme ? themeArtwork(theme.id) : 'assets/skoriki/club-pair.svg';
   }
-  ngOnInit(): void {
-    void this.load();
-  }
-  async load(): Promise<void> {
+
+  protected async load(): Promise<void> {
     this.loading.set(true);
     this.error.set('');
     try {
@@ -79,7 +83,8 @@ export class InvitationComponent implements OnInit {
       if (!this.destroyRef.destroyed) this.loading.set(false);
     }
   }
-  async join(): Promise<void> {
+
+  protected async join(): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
     this.error.set('');

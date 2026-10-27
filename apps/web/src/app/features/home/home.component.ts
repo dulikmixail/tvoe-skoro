@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,7 +8,6 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { DatePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { DEFAULT_ROOM_THEME_ID } from '@soon/shared';
 import type { RoomThemeId } from '@soon/shared';
@@ -30,18 +30,20 @@ export class HomeComponent {
   private readonly router = inject(Router);
   private readonly storage = inject(BrowserStorageService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   protected readonly rooms = signal(this.storage.rooms());
   protected readonly selectedTheme = signal<RoomThemeId>(DEFAULT_ROOM_THEME_ID);
   protected readonly themeTitle = themeTitle;
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef);
     afterNextRender(() =>
-      host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
+      this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
     );
   }
-  async create(): Promise<void> {
+
+  protected async create(): Promise<void> {
     if (this.busy()) return;
     const themeId = this.selectedTheme();
     this.busy.set(true);

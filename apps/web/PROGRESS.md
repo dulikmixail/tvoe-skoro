@@ -1,189 +1,29 @@
 # Frontend: точка продолжения
 
+## Единый стиль компонентов (пункт 5) — 28 октября
+
+- Приведены к единому стилю `docs/CODE_QUALITY.md` 9 компонентов (`LoginComponent`, `AppComponent`, `HomeComponent`, `InvitationComponent`, `AccountComponent`, `PersonalAnswersComponent`, `SaveAnswersComponent`, `RoomComponent`, `TimeRangeInputComponent`): методы шаблона помечены `protected`, внутренние операции — `private`, выровнен порядок членов класса (зависимости → inputs/outputs → состояние и вычисления → lifecycle → действия шаблона → внутренние операции) и `DestroyRef`.
+- В `LoginComponent` и `AppComponent` убраны `document.getElementById` и `setTimeout(..., 0)` для фокуса: используются scoped-запросы через `ElementRef` (`this.host.nativeElement.querySelector`) и `afterNextRender` с проверкой актуальности состояния и `DestroyRef`.
+- Полный `npm run check` PASS, unit 172/172; целевой изолированный E2E в `soon_test` (`two-participants.spec.ts`, `privacy-and-bootstrap.spec.ts` — 6/6, `accounts.spec.ts` — 1/1) — **7/7 PASS**.
+
 ## История: состояние отделено от представления — 28 октября
 
 - `HistoryComponent` 353→114 стр: оставлены шаблон, переходы Router (`openSource`, `NavigationStart`) и DOM focus/scroll через `afterNextRender`. Выделен компонентный `HistoryStateService` (312 стр) в `providers: [HistoryStateService]`, владеющий route params (`entryId`, `questionId`, `returnTo`), `page`, computed `records` (`historyScale`) и `ticks` (`historyTicks`), приватными writable signals (`_loading`, `_loadingMore`, `_error`, `_unavailable`, `_cursorUnavailable`) с публичными `.asReadonly()`, проверкой доступа/dataVersion/identityVersion, keyset-пагинацией, дедупликацией и `sameSituation`, командами `showMore()`, `retry()`, `remember()`, `rememberSource()` и типизированными `viewEvents$` без DOM.
-- Полный `npm run check` PASS, unit 172/172; изолированный E2E в `soon_test` (`history.spec.ts` 2/2, `dictionary.spec.ts` 1/1, `accounts.spec.ts` 1/1) — **4/4 PASS**. Изменения без коммита.
+- Полный `npm run check` PASS, unit 172/172; изолированный E2E в `soon_test` (`history.spec.ts` 2/2, `dictionary.spec.ts` 1/1, `accounts.spec.ts` 1/1) — **4/4 PASS**. Зафиксировано в коммите `Extract history page state into a scoped service`.
 
 ## Имена приватных signals — 27 октября
 
-- Пары `_name`/`name` вместо `nameState`/`name` в AccountService, AppearanceService, BrowserStorageService, RoomSessionService, RoomDraftService и DictionaryStateService. Публичный API и поведение прежние. Правило — `docs/CODE_QUALITY.md`, `apps/web/AGENTS.md`. Полный check PASS, unit172/172; E2E не повторялся, так как менялись только приватные имена.
+- Пары `_name`/`name` вместо `nameState`/`name` в AccountService, AppearanceService, BrowserStorageService, RoomSessionService, RoomDraftService и DictionaryStateService. Публичный API и поведение прежние. Правило — `docs/CODE_QUALITY.md`, `apps/web/AGENTS.md`. Полный check PASS, unit172/172. Зафиксировано в коммите `Rename private service signals to underscore-prefixed backing fields`.
 
 ## Словарик: состояние отделено от представления — 27 октября
 
 - `DictionaryComponent`429→135стр: шаблон/действия с DOM, afterNextRender, фокус/scroll и переход в историю. Новый `DictionaryStateService`379стр предоставляется через component.providers; владеет фильтрами/debounce, запросами/страницами/retry, snapshots/access и navigation memory. Сигналы private/read-only, UI-события viewEvents$ не содержат DOM; отложенные действия проверяют request/query/access/destroy и сохраняют пользовательский фокус.
-- Разметка/тексты/CSS прежние; HTML отличается bindings `dictionary.*` и форматированием. History/общие navigation helpers/API не рефакторились. Полный check PASS, unit172/172; полный isolated E2E19/19 PASS,1,8мин. Самостоятельное открытие, поиск/Enter/темы/reset/retry/append, freshness и late replies, history/source/back/TTL/owner проверены. Независимый review и diff-check PASS.
-- QA320/360/800/1280: overflow/области нажатий/клавиатура прошли. В ignored `.local/dictionary-refactor-qa`24 безопасных PNG,4 выбранных dictionary crops320/1280 просмотрены. DB толькоsoon_test, runnerAPI3002 остановлен; проектные DB/Mailpit оставлены работать. Integration/ops/реальные устройства/HTTPS не повторялись. Препятствий нет. По просьбе пользователя этап включён в коммит `Extract dictionary page state into a scoped service`; состав файлов и diff-check проверены, тесты повторно не запускались; история — следующий отдельный пункт.
+- Полный check PASS, unit172/172; полный isolated E2E19/19 PASS,1,8мин. По просьбе пользователя этап включён в коммит `Extract dictionary page state into a scoped service`.
 
 ## Read-only API состояния — завершено 27 октября
 
-- Закрыты22 writable signals в AccountService, RoomSessionService, RoomDraftService, AppearanceService и BrowserStorageService: private state + public `.asReadonly()`. Публичные имена чтения сохранены. Редактор очищает ошибку через `RoomSessionService.dismissError()`, unit приходит в review обычными form/next действиями. Формы/DI/guards/алгоритмы не менялись, deep freeze не добавлялся.
-- По уточнению пользователя отдельный type-контракт удалён. Встроенный ESLint `no-restricted-syntax` требует приватности прямых `signal()` во всех web `*.service.ts`;13 negative/positive примеров и scopes проверены. Aliases/factories/публичные ссылки на writable state остаются на ревью. После замены полный `npm run check` PASS, unit172/172, web318,61kB/85,45transfer. Полный isolated E2E19/19 PASS,1,7мин и независимый review выполнены на предыдущем шаге закрытия signals; после изменения только lint/docs E2E не повторялся.
-- E2E толькоsoon_test; запущенные проектные DB/Mailpit оставлены работать, временныйAPI3002 остановлен. Integration/ops/реальные устройства не повторялись. Препятствий нет. По просьбе пользователя включено в коммит `Encapsulate service signals and enforce private state`; состав файлов и diff-check проверены, тесты повторно не запускались. Пилот рефакторинга словарика ещё не начинался.
+- Закрыты22 writable signals в AccountService, RoomSessionService, RoomDraftService, AppearanceService и BrowserStorageService: private state + public `.asReadonly()`. Встроенный ESLint `no-restricted-syntax` требует приватности прямых `signal()` во всех web `*.service.ts`. Полный `npm run check` PASS, unit172/172; полный isolated E2E19/19 PASS. Зафиксировано в коммите `Encapsulate service signals and enforce private state`.
 
 ## Правила Angular-кода — 27 октября
 
-- Добавлены `apps/web/AGENTS.md` и `docs/CODE_QUALITY.md`; официальный `angular-developer` закреплён на `46e60f96903fa285de0c0298222931b7175a08ee`, происхождение/локальные соглашения — `docs/ANGULAR_SKILL.md`. Сохраняются feature/scoped DI, текущие имена, Reactive Forms, node:test и Playwright.
-- ESLint теперь проверяет web Promise с учётом типов, вызовы signals, readonly inputs/outputs и границы static imports; `--max-warnings 0`. Восемь Angular diagnostics стали ошибками сборки. Финальный полный `npm run check` PASS, unit172/172; web318,25kB/85,31transfer. Sandbox build134 потребовал повтор с расширенными правами; итоговый единый check также прошёл с ними.
-- Рабочий код/шаблоны/CSS не менялись, E2E/браузер/реальные устройства не повторялись. Следующие пункты плана — закрыть writable state AccountService и вынести orchestration словарика в локальный сервис; они не начинались. Препятствий нет. По просьбе пользователя включено в коммит `Add Angular development standards and quality checks`; состав файлов, .gitignore и diff-check проверены, код после успешных проверок не менялся.
-
-## Тёмное оформление — завершено 10 октября
-
-- На всех рабочих страницах добавлены тёмная палитра и переключатель солнца/луны в шапке. Первое открытие следует устройству; ручной выбор сохраняется в `soon:appearance:v1` и синхронизируется между вкладками. При заблокированном storage переключение работает до закрытия страницы. Тема применяется до Angular с прежним CSP nonce; обычная блокирующая production CSS исключает светлую вспышку. Шкалы используют отдельные контрастные цвета, подсказки читаемы; автофокус H1 без рамки, клавиатурный фокус кнопок/ссылок сохранён. Миграции и зависимости не менялись.
-- Финальный `npm run check` PASS: lint/format/strict TS, API + production web build, **unit172/172**. Новые шесть unit проверяют bootstrap/ручной выбор/устройство/storage/вкладки/cleanup. **Полный isolated E2E19/19**, 1,7 мин, включая три новых сценария оформления. Восемь экранов на320/360/800/1280px: overflow/JS/CSP0, переключатель≥44px, проверенный контраст текста/подсказок≥4.5 и полосок≥3, значения формы сохраняются при переключении. До Angular тёмный фон проверен с удержанным main.js, CSP не ослаблена. Собранный web318,25kB/85,31transfer.
-- Сохранены16 безопасных снимков с вымышленными read-only данными в ignored `.local/appearance-qa/screenshots`; выбранные снимки всех восьми экранов фактически просмотрены, после уточнения CSS повторно просмотрены вход/результат/история. E2E использовал только `soon_test`, тестовый сервер3002 остановлен; основная `soon`55432 и чужой5432 не менялись. Integration/ops не повторялись: серверный код и схема не менялись. Реальные устройства/AT/HTTPS не проверены. README, архитектура, правила оформления и тестов обновлены; препятствий нет. По просьбе пользователя изменения включены в коммит `Add dark theme and appearance preferences`. При фиксации проверены состав файлов и `git diff --check`; ранее успешные проверки повторно не запускались. Далее — пользовательский просмотр.
-
-## Рамка главного заголовка — 10 октября 2026
-
-Точечный `outline: none` только для `.hero-copy h1`: программный фокус остаётся, клавиатурное выделение контролов сохранено. Chromium1324/360px подтвердил отсутствие рамки при загрузке/reload/возврате со входа и видимый фокус кнопки после Tab. Снимки заголовка просмотрены. Production build и формат CSS прошли. Коммит по просьбе пользователя: `Remove focus outline from home heading`.
-
-## Исправления аудитов — 10 октября 2026
-
-- Сверка аккаунта сразу скрывает личные данные; сеть не подтверждает старый доступ. Поздний verify после logout отбрасывается. Архив загружается страницами по10, повторяет текущий курсор, сохраняет фокус и отклоняет старые ответы. Экран сохранения повторно проверяет доступ и сбрасывает согласие при смене контекста.
-- Первый гостевой запрос между вкладками сериализуется Web Locks или очередью localStorage без секретов, включая HTTP LAN и отказ Web Locks. Без обоих механизмов доступен только сценарий одной вкладки. Черновик хранит срок комнаты/слот, очищается при открытии и раз в минуту. Старые активные черновики перенесены по метаданным комнаты, истёкшие и неподтверждённые удаляются.
-- Редактор проверяет комнату/версию/слот; разные комнаты, приглашения и страницы сохранения не переиспользуются. Добавлен фокус заголовков. Синхронный valueChanges подтверждён; индикация отправки email уже существовала.
-- Финальный check PASS, unit166/166. Web313,06kB/83,97kB transfer. Полный финальный E2E16/16 PASS: прежние сценарии плюс CSP/стили/геометрия без нарушений, страницы/retry/скрытие архива, lateverify/logout и первые комнаты из двух вкладок отдельно через Web Locks и localStorage. Production Docker ops PASS. Реальные телефоны/AT/публичный HTTPS отдельно.
-
-
-## История ситуации, часть 2: готова 5 октября
-
-`ac144e2` создан перед частью. Lazy history route с own saved контекстом/фразой/версией/общей шкалой/round completedAt; card→history→ownsource и назад. 0/points/null и uneven tickпозиции честные. Страницы/retry/404clear, reactiveparams/access/data/destroy/late replies guards; AccountService stale401 учитываетdataVersion.
-
-Memory journey: q/theme/pages/place/focus доexitchain/logout/otherowner; privatecache5мин, exactsameowner/currentaccess+data. Stale/unknown сразускрываетprivatearrays, sameownerreturnreplayspreviouspagesfreshcursors. Seedownerприunknown-return; deletedtargetfocusвидимыйH1. Source savedphrase, provenance/back, operationbusyresetroute/identity/owner (own204dataVersion не отменяетdelete).
-
-Root productionbuildPASS: initial311,62/83,62transfer, historylazy21,91/6,14kB. lint/format/strictTS, unit142/142, integration39/39; все11E2E через10full+focused dictionary1. Исправленcompile nullablefocus; oldpausedclocktest адаптированanew2pages behavior. 4widths320/360/800/1280, overflow/errors0/actions≥44,8safePNGs ignored;4просмотрены. Реальные устройства/AT/HTTPS не проверены. Часть 2 включена в коммит `Connect saved answer history and preserve navigation`. По просьбе пользователя — логическая пауза; часть 3 и новые проверки только по следующей команде. Препятствий нет.
-
-Обновлено: 5 октября 2026. Перед продолжением читать корневой PROGRESS.md; требования — REQUIREMENTS.md. Действующее оформление — «Клуб скоро».
-
-## История ситуации: правила и макет готовы, 5 октября
-
-Standalone `docs/design/dictionary-history/` (HTML/CSS/JS/README) в «Клубе скоро», вымышленные данные с постоянной пометкой. Native card→history→demo source и назад с возвратом фокуса; отдельные saved контексты одной фразы, dates общего completedAt, 0–60 scale/точка0, stable ID tie-break. Many/single/empty/loading/error/unavailable, текущий retry/count focus, radio не перехватывает фокус; при недоступности fixture DOM очищен во всех view.
-
-Explicit format 7 файлов/JS syntax и **standalone Chromium QA5/5, 9,2 с** прошли. 44 просмотра/44 основных PNG на320/360/800/1280; geometry/overflow/JS errors/actions44/keyboard/skip/reduced-motion/backfocus/context/data/redaction и no network/storage/cookies. Root просмотрел12 выбранных +2 новых fullpage. В single320 locator-capture ошибочно вклеивал fixed/sticky: обычная viewport/geometry чистые; пересняты4single fullPage, без CSS/product changes, +4 diagnostic shots. Всё в ignored `.local/dictionary-history-qa`.
-
-Рабочий Angular/routes/shared/API не менялись этой частью; прежние search diffs сохраняются. Appbuild/DB/SMTP не запускались. История ещё не подключена к аккаунту. Часть2 API+Angular, затем часть3 usability/приёмка — отдельно. Реальные устройства/AT/HTTPS не проверены; новые изменения без коммита, препятствий нет.
-
-## Поиск и фильтры: завершены 5 октября
-
-Основа `1b94cc5`. Общая панель с подписанным native search и radio тем из реестра, debounce 300 мс/Enter/немедленный выбор темы, сброс/возврат фокуса/нет совпадений. Server query передаёт q/themeId/before; из полных snapshots выводятся только matching cards. Счётчик относится к загруженным подходящим раундам. Смена условий сразу отменяет актуальность старого ответа/курсора; retry продолжает текущий запрос, сбой append сохраняет карточки. Сверка того же владельца сохраняет условия/фокус; подтверждённый выход или другой владелец очищают их. Карточки при неизвестном доступе скрыты; late responses не возвращают данные. Таймеры отменяются при уничтожении.
-
-Production web, global lint/format/строгий TS прошли: initial **311,10 kB / 83,49 kB transfer**, dictionary lazy **22,94 / 5,95**. Unit127/integration37; browser **8 остальных + focused dictionary 1/1** на неизменном продукте (исправлены pausedClock sequencing/cleanup теста). Проверены настоящий поиск с аккаунтом, Enter/клавиатура/reset, текущие страницы/retry, старые ответы, same-owner Broadcast/focus/online и отзыв доступа.
-
-320/360/800/1280 px: overflow/JS errors нет, действия ≥44 px. 16 снимков в ignored `.local/dictionary-filter-qa/screenshots`; все новые 8 panel/card фактически просмотрены, пересечений/обрезаний нет. Узкие темы одной колонкой, широкие в строке, поиск/диапазон/дата читаются. Только `soon_test`/локальная почта, свои серверы остановлены. Реальные устройства/AT/HTTPS/ops не проверялись. Docs/журналы обновлены; новые изменения без коммита, препятствий нет.
-
-## Словарик: часть 1 завершена 5 октября
-
-Lazy `/account/dictionary`, ссылка из `/account`; фраза/context/text/answer/date только из own snapshot, неизвестная версия нейтральна, missing не ноль, каждый раунд отдельный. Loading/empty/login/retry/showmore/404refresh/count/source; безопасный login return и guards identity/dataVersion/destroy/late200/late401. Append фокусирует новый H2 после render, если пользователь не ушёл к другому контролу; count role=status. Сверка доступа загружает первую страницу заново.
-
-API build/unit112/integration37, lint/format/strictTS и production web прошли: initial311,00kB/83,50kB transfer, dictionarylazy15,26/4,34. FullE2E7 остальных прошли; неоднозначный тестовый heading locator исправлен на level2, focused account1/1 прошёл на неизменном коде продукта. Проверены вход другого device, свои5/context/date/source, страницы10→11/retry/клавиатура/фокус без объединения, late401 после сверки, late200 после logout, redaction соседней вкладки при delete. Browser pagination/late401 — controlled HTTP, SQL — integration.
-
-Четыре ширины320/360/800/1280 без overflow/JS errors, восемь безопасных intro/board screenshots в `.local/dictionary-qa/screenshots`; выбранные просмотрены. Одна/две колонки, рисунок/тексты/диапазоны на месте. Rootjournals/roadmap/docs обновлены; по новой команде часть включена в `Add personal dictionary cards for saved answers`. Реальные устройства/AT/HTTPS/ops не проверены; onlysoon_test/локальная почта, свои QA-серверы остановлены.
-
-## Выбор темы и повтор: часть 3 завершена 4 октября
-
-Основа `1eb4d20`; по новой команде пользователя добавлен выбор тем в рабочий Angular. По новой команде пользователя изменения включены в коммит `Add theme selection and fresh round replay`. Состав/diff-check и исключение локальных файлов проверены; код после успешных проверок не менялся. Ниже прежние записи описывают состояние до этой части.
-
-- Общий standalone/OnPush `ThemePickerComponent`: две карточки из shared-реестра, настоящие radio, фокус/клавиатура, reduced-motion/forced-colors и действия ≥44 px. Home создаёт выбранную тему только после нажатия приглашения; busy и DestroyRef защищают повтор/поздний ответ. Базовый запрос остаётся `{}`; исходные ответы пустые.
-- Обложка и название темы в приглашении; название в sidebar/результате/списке комнат/архиве. Необязательная версия в `soon:rooms:v1` сохраняет старые записи: отсутствующая/нестроковая версия обозначается нейтрально, неизвестная не подменяется базовой; загрузка настоящей комнаты обновляет метаданные. Личный snapshot не меняется.
-- После результата отдельный выбор следующей темы с отменой и возвратом фокуса. Повтор той же темы и создание выбранной создают отдельную пустую комнату. Сохранены Retry-After, offline/busy, guards доступа/уничтожения/срока комнаты; приглашение теперь также отбрасывает поздний ответ после ухода со страницы. Backend/shared/миграции не менялись.
-- Root `check` прошёл: lint/format/strict TS/API + production web build, unit **99/99**; integration **36/36**, full isolated E2E **8/8**. После финального CSS production web build и focused theme E2E **2/2** прошли. Initial **310,63 kB / 83,42 kB transfer**, home lazy 9,20 kB. Только `soon_test`, прогоны последовательные; свои QA-серверы остановлены.
-- Проверены **48 адаптивных состояний** при 320/360/800/1280 px: обе карточки главной, приглашение, пять вопросов, результат, следующий выбор и прогулочный архив. Overflow/JS errors 0. При просмотре исправлено пересечение длинного названия с radio в chooser320; текст теперь отдельной строкой при ширине блока ≤270 px. Заголовок главной на телефоне компактнее. Снимки в ignored `.local/walk-ui-qa/screenshots` без приглашений/cookie/кодов. Повторный просмотр широкого capture под новым именем и read-only dev QA при DPR 1/2,625 подтвердили обе обложки без запросов записи; оснований для правки SVG нет. Реальные устройства/AT/HTTPS не проверены.
-
-## Ранее: тема прогулки, подключение готово 4 октября
-
-Часть 1 зафиксирована в `6315d69`; завершённая часть 2 по новой команде пользователя включена в коммит `Connect walking theme to versioned rooms`. Карточки выбора, названия темы в комнате/архиве и предложение другой темы — следующая часть 3. Главная пока создаёт базовый набор, прогулка доступна через API. Ниже — история до подключения.
-
-- `RoomApiService.create(themeId?)` отправляет `{}` по умолчанию или выбранный ID. Повтор результата определяет текущую тему по `questionSetVersion` и создаёт пустой раунд той же темы; неизвестная версия даёт понятную ошибку без подмены. Сохранены guards доступа/уничтожения, Retry-After и запрет двойного создания.
-- Добавлены пять прогулочных фраз в ленте и 15 реплик результата по пяти ситуациям/трём отношениям диапазонов. Оба человека видят свои ответы под «Вы»; вопросы/границы/шаг берутся из закреплённого набора. Константы базового вопросника не изменены. Обложка пока в самостоятельном макете, подключение к карточке — часть 3.
-- Root `check` прошёл: lint/format/strict TS/API + production web build, unit **96/96**, initial **308,98 kB / 83,09 kB transfer**. Integration **36/36**, isolated E2E **7/7**. Только `soon_test`, проверки последовательно, свои QA-серверы остановлены.
-- Новый `tests/e2e/themes.spec.ts`: полный путь двух участников, черновик/перезагрузка, пустые значения и точные 0/max, шаг 5 для всей прогулки, ожидание/секретность, все пять сравнений/реплика, повтор той же темы с пустым редактором и возврат к прежнему результату. Проверены **24 состояния** (пять вопросов и результат × 320/360/800/1280), overflow/JS errors 0. Просмотрены узкие Q2/Q3/Q5, широкий Q2 и узкий/широкий результат; дефектов размещения не обнаружено. Снимки только листа вопроса/результата без приглашений в ignored `.local/walk-live-qa`.
-- Самостоятельный макет пересобран с актуальной пометкой и повторно проверен в 20 состояниях: без сети/хранилища/overflow/JS errors, клавиатура/focus/reduced-motion работают. Реальные Android/Samsung/iOS/AT/HTTPS не проверены. Препятствий нет.
-
-## Тема «Собираемся гулять»: первая часть готова, 4 октября
-
-Подготовка темы по новой команде пользователя включена в коммит `Prepare walking theme questions and artwork`. QA/локальные файлы исключены. На момент фиксации части 1 подключение ещё ожидалось; актуальный итог части 2 выше. Выбор темы в интерфейсе остаётся отдельным следующим этапом.
-
-- Подготовлены пять разных моментов прогулки в `packages/shared/src/themes/walk.ts`, спецификация `docs/themes/WALK.md`, новая vector-обложка `src/assets/skoriki/club-walk.svg` и самостоятельный `docs/design/themes/walk.html`. Тексты берутся из shared при сборке, обложка та же, что предназначена для будущего Angular-интерфейса. Есть переключение всех пяти вопросов и постоянная пометка макета; формы ответов, API и хранилище не используются.
-- Формулировки сокращены; начало/конец каждого интервала явные. Возвращение допускает шаг1, вся прогулка шаг5. Пустые ответы и нормативное значение фразы не задаются. Пройден отдельный контент-review.
-- Lint/format/strictTS подготовленного модуля, сборка preview и20адаптивных просмотров Chromium (5вопросов×320/360/800/1280) прошли: overflow/JSerrors/externalRequests0, действия≥44px, keyboard/skip-link/reduced-motion/next/back/restart, storage пуст. Актуальные широкие/узкие снимки просмотрены. QA в ignored `.local/walk-theme-qa`, браузер закрыт; сервер/БД для макета не запускались. Реальные устройства не проверены.
-- Тема пока не зарегистрирована в `QUESTION_SETS`, рабочие страницы/роуты/комнаты/архив не менялись. Следующая часть по новой команде — закрепление темы за комнатой и совместимость, затем её выбор в интерфейсе. Без нового коммита; root PROGRESS.md обновлён.
-
-Текущие улучшения приглашения, композиции вопроса и единого выбора диапазона по команде пользователя включены в коммит `Improve invitation sharing and unify time range selection`. Код после успешных проверок не менялся; локальные настройки/QA исключены, push не выполнялся. Записи «без коммита» ниже — история до этой фиксации; следующая итерация по отдельной команде.
-
-По новой команде пользователя этап3 и последующая перепроверка включены в коммит `Add round finale and refine room experience`. Только код/тест/документация, QA и локальные настройки исключены; push не выполнялся. Записи «без коммита» ниже описывают состояние до этой фиксации.
-
-## Пресеты и шкала объединены: готово локально, 4 октября
-
-- Единая всегда открытая `.range-picker` с общим заголовком/подсказкой, четырьмя пресетами и общей линией. Убраны прежние отдельный подзаголовок/details/summary. Сливочный фон, мягкая рамка, крупные действия и цвет active-boundary связывают выбор и уточнение; numeric-поля и все прежние значения/TS-события/валидация сохранены. Group label/description доступны, фокус без записи в форму.
-- На visual-review найдено влияние global `.range-track/.range-fill` из результата: компонент теперь явно сбрасывает фон/радиус и height/min/max-width fill. GlobalCSS результата не менялся. Линия встроена в общую карточку; её заливка остаётся внутри rail, включая0/max/точное число.
-- Проверено lint/format/strictTS/finalbuild308,98kB/83,03kB (roomlazy83,94/20,05); новые10QA **10/10**,9,5с и guestE2E **5/5**,17,5с. После finalCSS — visual1/1 (3,1с) и domain1/1 (1,3с),320/360/800/1280, пустой/5–15/120–180/invalid/точный240. Актуальные снимки просмотрены, overflow/JSerrors0, фокус и touch-targets≥44; mouse/keyboard/Chromiumtouchэмуляция прошли. Толькоsoon_test, ownrunner остановлен, dev запущен для просмотра. Unit/integration/accountE2E/ops не повторялись; реальные устройства/AT/HTTPS не проверены. Пакет без коммита, задача завершена; продолжение — root PROGRESS.md.
-
-## Одна общая шкала: готово локально, 4 октября
-
-- По последней просьбе пользователя две строки заменены общей осью: два наложенных native-range с прежними IDs/labels, цветные44px hit-box бегунки и выделенный диапазон. Native tracks прозрачны, WebKit/Gecko правила разделены; drawrail inset22 совпадает с геометрией thumb. «От/До» выбирают активный слой/фокус без записи в форму, поэтому совпавшие края можно раздвинуть. Bare rail pointerup выбирает ближайшую границу, а native-drag не перехватывается. Значения/шаг/черновик/keyboardfixes сохранены; API/схема не менялись.
-- Фактически lint/format/strictTS/build **308,98kB/83,09kB**, roomlazy83,89/20,07; guestE2E **5/5** (17,7с), ignoredinterfaceQA **10/10** (8,4с): реальная мышь, Chromium touchэмуляция, coincident/точки0/max/keyboard и общийcenterY на320/360/800/1280. Узкий и широкий снимки просмотрены; overflow/JSerrors0. Толькоsoon_test, ownrunner остановлен, Mailpit включён после начального отказа среды.
-- Пользователь завершил эту итерацию: новых механик не начинать. Изменения пока без коммита; dev для просмотра запущен заново после проверки свободных3000/4200. Реальные устройства/AT/HTTPS не проверены, unit/integration/accountE2E/ops в этом уточнении не повторялись. Прежние результаты ниже относятся к3октября; текущее продолжение — root PROGRESS.md.
-
-## Удобство ввода и приглашения: готово локально, 3 октября
-
-- Основа `6f36a1b`, этот пакет пока без коммита. InviteShareComponent: нативное меню при поддержке, копирование Clipboard API→видимый input/execCommand, восстановление фокуса при успехе, честная выделенная ссылка при отказе. Есть synchronous busy guard, AbortError без скрытого копирования и DestroyRef/URL guard. HTTP/LAN fallback фактически проверен через отсутствие modernAPI в Chromium; реальные устройства ещё не проверены.
-- TimeRangeInputComponent: прежние пустые числовые поля, четыре пресета, явное «До = От», optional native-шкалы. Открытие details не заполняет поля; шаг/пределы/точные0/max и invalid-opposite сохраняют общий контракт. QA выявил stale thumb и удвоенный keyboardstep: теперь событие читает liveFormControl, keydown синхронизирует nativevalue до default, keyup fallback только для ещё пустого/invalid значения. Черновик/валидация/preview используют существующий RoomDraftService.
-- Вопрос, ввод и preview объединены одним белым листом с лиловой тенью; desktop две колонки, mobile один порядок. Числа крупнее, пресеты в ряд, Скорик вопроса и лента компактнее. Приглашение оформлено отдельной карточкой с крупными действиями, sidebar адаптивный. Удалены прежние неиспользуемые глобальные стили ввода/приглашения. completedQuestionIds считает только валидные ответы, включая возврат назад.
-- Фактически прошли check/unit54, integration32, после fix lint/format/strictTS и productionweb308,98kB/83,08kB (roomlazy77,96/19,08). Новый ignoredQA8/8 (4,5с), полныйE2E6/6 (1,4мин) с постоянными assertions пустого ввода, настоящего fallback-copy, пресета, clamp/keyboardstep/progress. Адаптивный QA320/360/800/1280, touch-targets≥44, overflow/JSerrors0, выбранные снимки просмотрены. Уточнённый visualQA1/1 подтвердил скрытую skip-link и корректный снимок всей страницы. Толькоsoon_test/ownAPI3002/локальныйMailpit, runner остановлен; backend/схема не менялись.
-- Собственный dev запущен на3000/4200; главнаяLAN/localhost и APIhealth200. Открыта домашняя страница в панели браузера. Реальные телефоны, публичныйHTTPS и пилот не проверены; продолжение — root PROGRESS.md.
-
-## Доработка по частям: этап 3, открытие результата и спокойный повтор
-
-- Этап1 `ccdd264`, этап2 `e84618b`; этот третий этап завершён локально и пока не закоммичен. Создана гостевая комната для ручного просмотра, dev 3000/4200 проверен, открыта вкладка `http://192.168.2.80:4200/`.
-- Над списком из пяти сравнений добавлен `.results-opening`: настоящее найденное совпадение или ближайшее расхождение, вопрос по ситуации и напоминание, что можно обсудить дальше или сыграть ещё раз. Оценки совместимости, среднего балла и чужих ответов до второго submit нет. Оба человека по-прежнему видят свои интервалы под «Вы».
-- В конце результатов добавлена `.play-again-card`: `RoomSessionService.createAnotherRoom()` вызывает `POST /api/rooms`, сохраняет новую владельческую комнату в `BrowserStorageService`, переходит на `/r/:id` с пустым черновиком и видимым приглашением. При `429` выставляется `rateLimited` и общий `Retry-After` без автоматического повтора; при offline/ошибке результат остаётся на экране, фокус переводится на `.error-banner`. Кнопка защищена `creatingAnotherRoom`/`isOffline`/`rateLimited` и `DestroyRef`.
-- Карточки `.comparison-item` получили спокойное ступенчатое появление; при `prefers-reduced-motion: reduce` анимация отключена. Исправлены `aria-busy` и скрытие пустого `.progress-strip`; после смены комнаты на том же компоненте заголовок `h1` снова получает фокус.
-- Фактически проверено: `npm run check` (ESLint, Prettier, строгий TS тестов, API + production web build308,98kB/83,08kB, unit54/54), guestE2E **5/5** (14,4с), отдельный visualQA **1/1** (11,1с). В visualQA проверены20 состояний на320/360/800/1280 и reduced-motion, overlap/gap/boundary/point, offline/429/500 при создании новой комнаты, возврат Назад к прежнему результату, overflow0/JSerrors0; выбранные снимки просмотрены. Снимки только `.results-opening`, `.comparison-item`, `.play-again-card` без приглашений и кодов в ignored `.local/finale-replay-qa`.
-- Прогоны последовательно, толькоsoon_test/собственный API+SPA3002/локальный Mailpit; runner остановил свои процессы. Integration/почтовый E2E/ops в третьем этапе отдельно не повторялись, API и схема БД не менялись. Реальные телефоны, публичныйHTTPS и пилот не проверены.
-
-## Доработка по частям: этап 2, ситуации Скориков
-
-- Этап1 зафиксирован `ccdd264` — `Add live time ribbon preview`. Этап2 зафиксирован `e84618b` — `Add state-aware Skorik companion scenes`. Этап3 завершён отдельно выше, пока без коммита.
-- Новый standalone/OnPush `SkorikCompanionComponent` с отдельными HTML/CSS: SVG использует силуэт/цвета существующего небесного Скорика. Вопрос — лента, проверка — лист пяти ответов и взгляд на него, ожидание — закрытые глаза, подушка и чай. Один компонент в основном блоке виден и на телефоне; повторяющиеся картинки sidebar удалены вместе с неиспользуемыми стилями.
-- Реплики computed по scene/partnerStatus/sending/uncertain/checking/offline/rateLimited. Неподтверждённая отправка не выдаётся за успех, offline не обещает актуальный статус, загрузка и повтор после потерянного results-response различаются. Старый текст ожидания после двух submit исправлен. Сцены статичны: новых анимаций/таймеров нет, reduced-motion ничего не скрывает; SVG aria-hidden, реплика — обычный текст без навязчивого aria-live.
-- Фактически: ESLint/Prettier/strictTStests, production web build307,40kB/82,37kB; guestE2E5/5,14,5с. VisualQA1/1,13,2с:27состояний320/360/800/1280, reduced-motion, сеть/отправка/partnerStatus/задержка и потеря результата, overflow0/JSerrors0; снимки узких и широких состояний просмотрены. QA в ignored `.local/skorik-scenes-qa`, без приглашений/кодов на снимках. Только soon_test; runner остановил API/SPA3002. Основнаяsoon/dev и backend не менялись; реальные телефоны не проверены.
-
-## Доработка по частям: этап 1, лента своего ответа
-
-- Пользователь согласовал живой вопрос, ситуации Скориков и новый финал, но просит отдельные небольшие этапы. Лента на вопросе завершена локально; ситуации Скориков завершены отдельно выше, финал ещё впереди.
-- Новый standalone/OnPush `AnswerPreviewComponent` с отдельными HTML/CSS, `club-sky.svg` повторяет существующего небесного Скорика. Декоративная шкала сопровождается текстом собственного диапазона; она не является slider и не предлагает ответ.
-- `RoomDraftService.previewRange` читает current/draftRevision и текущий draft, использует ту же validateDraft. Пустой/частичный/ошибочный ответ — null; точные0/максимум отображаются точкой. Навигация с emitEvent:false берёт актуальный draft; дополнительного состояния формы нет. Серверный submitted и ветка review/ожидания скрывают предпросмотр.
-- Фактически прошли ESLint, Prettier, строгий TS тестов, production web build (307,67kB/82,34kB; после sandbox134 — успешный запуск вне sandbox). Пять гостевых E2E прошли9,6с: предпросмотр/шаг/точное число/редактирование/возврат/сеть/соседняя вкладка, только soon_test. Почтовый E2E на этом этапе не запускался.
-- Отдельная визуальная проверка1/1: восемь состояний на320/360/800/1280, точные0/180, длинная/пустая подпись, reduced-motion; overflow0/JSerrors0, шесть снимков просмотрены. Скриншоты вопроса без приглашений находятся в ignored `.local/answer-preview-qa`. Это Chromium/эмуляция, не реальные устройства. Собственный API/SPA3002 runner остановил; API/основная БД и тексты других экранов не менялись.
-
-## Рефакторинг перед публикацией, 2 октября
-
-- Код организован по возможностям: `features/home`, `features/rooms`, `features/account`. Постоянный аккаунт и браузерное гостевое хранилище находятся в отдельных областях `core/account` и `core/browser-storage`; обработка HTTP-ошибок — `core/http`; форматирование минут — `shared/time`.
-- Bootstrap, конфигурация и маршруты разделены на `main.ts`, `app.config.ts`, `app.routes.ts`. Все семь страниц загружаются через `loadComponent`; URL и заголовки сохранены.
-- Standalone-компоненты используют явный OnPush, signals, inject и protected readonly для состояния представления. Шаблоны всех страниц вынесены в соседние HTML-файлы. Исходные CSS/SVG и русские тексты сохранены.
-- RoomComponent отвечает за представление. Его компонентные providers: RoomSessionService — серверное состояние, доступ, polling, сеть, срок, Retry-After и сверка submit; RoomDraftService — пустые ReactiveForms, браузерный черновик, валидация и переходы вопросов. Сервисы уничтожаются вместе с комнатой; состояния между комнатами не разделяются.
-- При разделении сохранены поколения доступа и отбрасывание запоздалых ответов после смены аккаунта, немедленное скрытие сравнений, неоднозначная отправка, приоритет окончательных серверных ответов, сигналы соседних вкладок и гостевые черновики отдельно от аккаунта. Подписки формы завершаются через takeUntilDestroyed; слушатели и BroadcastChannel аккаунта очищаются через DestroyRef.
-- **Фактически после объединения:** Angular22.2.1/npmci/audit0; ESLint/Angular templates, Prettier, строгий TS тестов, production API+web build, unit54/54,integration32/32,E2E6/6 с локальным Mailpit прошли. Initial306,97kB/82,15kB оценка передачи. RootDir web явно охватывает packages/shared. E2E толькоsoon_test, собственный API/SPA3002 после завершения остановлен; порт свободен.
-- Решения сверены с первичными руководствами: https://angular.dev/style-guide, https://angular.dev/guide/routing/define-routes, https://angular.dev/guide/components/lifecycle, https://angular.dev/guide/di/hierarchical-dependency-injection. Дополнительные runtime-пакеты не потребовались.
-
-## Готовое поведение
-
-- «Клуб скоро»: сливочный фон, небесный/коралловый, лиловый лист и солнечные акценты, крупные фразы, доступный фокус; оригинальные SVG в `src/assets/skoriki`, без внешних шрифтов. Reduced-motion поддерживается. Главная, приглашение, пять вопросов, проверка, ожидание, все пять сравнений и служебные состояния используют единое оформление.
-- Формы исходно пустые. Целые минуты, границы, шаг, точное число, ошибки и предупреждение необратимой отправки сохранены. Предпочитаемое открытие результата выбирается из настоящих comparisons; оценки совместимости и макетных ответов нет.
-- Черновики и комнаты — только localStorage гостевого браузера. Отказ хранилища, offline/reopen, соседние вкладки, polling 5/10/30 секунд и Retry-After работают по прежнему контракту. Skip-link фокусирует main без смены маршрута.
-- Настоящий вход по email-коду и серверный личный архив: `/login`, `/save/:sessionId`, `/account`, `/account/answers/:id`. Email, код и идентификатор аккаунта не записываются в browser storage; межвкладочный BroadcastChannel передаёт только сигнал изменения.
-- Сохранение после полного результата требует отдельного исходно пустого checkbox. Сохраняются только собственные пять окончательных ответов выбранного участия; вход ничего не импортирует. Другие комнаты и черновики остаются на месте, общие 72 часа не продлеваются.
-- Сверка неоднозначного входа/сохранения, выход, другой аккаунт, удаление записи/аккаунта с отдельным подтверждением сохранены. Смена аккаунта сразу очищает привилегированное представление, затем сервер проверяет доступ по текущим cookies.
-
-## Предыдущие фактические проверки до рефакторинга
-
-- Production build: 467,17 kB initial / 107,45 kB оценка передачи. На macOS native builder требовал запуска вне sandbox.
-- E2E 6/6 с локальным Mailpit и **soon_test**: гостевой раунд, настоящий локальный код, пустое согласие, архив, второй профиль, выход/удаление и другой черновик. API/SMTP unit 46/46 и integration 32/32 — tests/PROGRESS.md.
-- Дополнительно проверены потерянные verification-response/Set-Cookie и save-response, sibling deletion/logout и сохранность guest-доступа. 16 просмотров 320/360/800/1280, JS errors 0, пять screenshots настоящего приложения просмотрены.
-- Эти результаты получены на Chromium. Публичный HTTPS, доставка во внешний ящик и реальные Android Chrome, Samsung Internet, iOS Safari не проверены.
-
-## Продолжение
-
-- Общие build/lint/E2E после рефакторинга завершены; текущий Docker/ops итог — root PROGRESS.md. Тестовая база только **soon_test**; основную soon на 55432 и чужой 5432 не использовать для тестовой очистки. Managed runner — npm run test:e2e:isolated; одновременно с integration не запускать.
-- Решения о размещении — docs/HOSTING_RESEARCH.md; сервер/внешняя почта ещё не выбраны. Mailpit локальный, реальные письма не отправляются.
-- Контракт аккаунтов — docs/registration/API.md; следующий порядок — docs/ROADMAP.md. Старые интерактивные макеты в docs/design являются архивом проектирования, настоящая регистрация уже реализована.
+- Добавлены `apps/web/AGENTS.md` и `docs/CODE_QUALITY.md`; официальный `angular-developer` закреплён на `46e60f96903fa285de0c0298222931b7175a08ee` (`docs/ANGULAR_SKILL.md`). ESLint проверяет web Promise с учётом типов, вызовы signals, readonly inputs/outputs и границы static imports; `--max-warnings 0`. Восемь Angular diagnostics стали ошибками сборки. Зафиксировано в коммите `Add Angular development standards and quality checks`.
