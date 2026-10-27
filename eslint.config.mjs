@@ -36,6 +36,67 @@ export default defineConfig([
     files: ['apps/web/src/**/*.ts'],
     extends: [angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
+    languageOptions: {
+      parserOptions: {
+        project: './apps/web/tsconfig.app.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      '@angular-eslint/no-uncalled-signals': 'error',
+      '@angular-eslint/prefer-output-readonly': 'error',
+      '@angular-eslint/prefer-signals': ['error', { useTypeChecking: true }],
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(apps/api|api/src)(/|$)',
+              message: 'Web code must use @soon/shared contracts instead of API implementation.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['apps/web/src/app/{core,shared}/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(apps/api|api/src)(/|$)',
+              message: 'Web code must use @soon/shared contracts instead of API implementation.',
+            },
+            {
+              regex: '(^|/)features(/|$)',
+              message: 'Core and shared must remain independent of feature implementations.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/shared/src/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)apps(/|$)|^@(angular|nestjs)(/|$)',
+              message:
+                'Shared contracts and domain logic must be independent of apps and frameworks.',
+            },
+          ],
+        },
+      ],
+    },
   },
   {
     files: ['apps/web/src/**/*.html'],

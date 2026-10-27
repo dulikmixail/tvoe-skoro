@@ -1,6 +1,13 @@
 # Краткая точка продолжения
 
-Обновлено 10 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+Обновлено 27 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+
+## Правила Angular-разработки: этапы 1–3 завершены 27 октября
+
+- По команде пользователя начато внедрение согласованного плана. Добавлены `docs/CODE_QUALITY.md`, `apps/web/AGENTS.md`, ссылки из корневых инструкций/README/архитектуры. Закреплены ответственность компонентов и scoped services, read-only API состояния, async/lifecycle/access guards, шаблоны/DOM/CSS/a11y и проверки. Существующие имена, Reactive Forms, `node:test` и Playwright сохранены.
+- Официальный `angular-developer` установлен в `.agents/skills` на ревизии `46e60f96903fa285de0c0298222931b7175a08ee`: 44 неизменённых Markdown-файла сверены с upstream. Источник, контрольная сумма и локальные уточнения — `docs/ANGULAR_SKILL.md`; скилл доступен со следующего хода, без глобальной установки/новых npm-зависимостей.
+- В ESLint добавлены web-only type-aware проверки Promise/signals/readonly и static import boundaries; lint допускает 0 предупреждений. Восемь выбранных Angular extended diagnostics блокируют сборку. Итоговый единый `npm run check` PASS: lint/format/strict TS/API + production web build, **unit172/172**. Первый sandbox build завершился Abort trap6; повтор web build и затем полный check с расширенными правами прошли. Дополнительно: ESLint18/18 synthetic cases, все8 compiler diagnostics выдали Error, корректный компонент чистый,57 локальных ссылок проверены; diff-check и независимый review прошли.
+- Рабочий код/поведение, зависимости, схема и БД не менялись; E2E/integration/ops/браузерный просмотр не повторялись. Import patterns ограничивают static imports/reexports по текущим путям; dynamic imports/новые aliases пока остаются на ревью. Явный `void` по стандарту линтера допускается, обработка отказа проверяется отдельно. Остаток плана: read-only API AccountService, пилот упрощения словарика и затем локальный review-скилл; они не начинались. Препятствий нет. По просьбе пользователя включено в коммит `Add Angular development standards and quality checks`. При фиксации проверены состав файлов, .gitignore и diff-check; ранее успешный полный check повторно не запускался.
 
 ## Тёмное оформление — завершено 10 октября
 

@@ -1,5 +1,13 @@
 # Проверки приложения
 
+## Автоматические правила качества
+
+`npm run check` выполняет ESLint, Prettier, строгую типизацию тестов, сборки API/web и unit. ESLint запускается с `--max-warnings 0`; для Angular web включены type-aware `no-floating-promises`, `no-misused-promises`, проверки вызова signals и signal inputs/outputs. Встроенные import patterns ограничивают статические imports/reexports: web не импортирует реализацию API, `core`/`shared` — features, а `packages/shared` — приложения и Angular/NestJS. Dynamic imports и новые aliases требуют отдельной проверки и при необходимости расширения правил.
+
+`no-floating-promises` сохраняет стандартное `ignoreVoid: true`: явный `void` допускается линтером, но сам не обрабатывает отказ. При ревью проверяйте обработку ошибки внутри операции или через `catch`; не используйте `void` для сокрытия замечаний линтера.
+
+В `tsconfig.json` восемь выбранных Angular extended diagnostics считаются ошибками: неверный two-way binding, текстовый атрибут вместо binding, невызванные signals/функции/track, неиспользуемые standalone imports и `@let`. Остальные diagnostics сохраняют стандартную категорию warning; новые проверки Angular не становятся ошибками автоматически при обновлении версии. Набор правил и локальные соглашения: [CODE_QUALITY.md](../docs/CODE_QUALITY.md), установленный справочный скилл: [ANGULAR_SKILL.md](../docs/ANGULAR_SKILL.md).
+
 ## Модульные
 
 ```sh
