@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## DictionaryStateService — 27 октября
+
+- Полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. Новый сервис попал под существующее ESLint правило private signal автоматически. HTML до/после совпал после нормализации префикса dictionary/whitespace; CSS/тексты не менялись. Независимый review подтвердил guards/порядок effect и viewEvents-подписки/lifetime.
+- **Полный isolated E2E19/19 PASS**,1,8мин, с безопасным capture flags словарика/истории. Dictionary:300мс debounce и инвалидация старого append, Enter/themes/reset, literal search/zero/context, pages/retry/focus, same-owner refresh и owner revocation. History: фильтры/страницы/scroll/focus при возврате, TTL replay/fresh cursors, source/delete/late replies. Account/rooms/themes/recovery/appearance также прошли. Ширины320/360/800/1280: overflow/клавиатура/actions44. Сохранены24 PNG в ignored `.local/dictionary-refactor-qa`,4 dictionary crops320/1280 просмотрены, без email/кодов/приглашений.
+- Все записи/миграции толькоsoon_test, managedAPI3002 остановлен. Проектные DB/Mailpit оставлены healthy. Integration/ops не повторялись: backend/схема/деплой не менялись. Реальные устройства/HTTPS отдельно. Код после проверок не менялся, diff-check PASS. По просьбе пользователя включено в коммит `Extract dictionary page state into a scoped service`; при фиксации успешные проверки повторно не запускались.
+
 ## Read-only signals сервисов — 27 октября
 
 - После замены отдельного type-контракта встроенным ESLint правилом полный `npm run check` PASS: lint0warnings, format, strict TS, сборки API/production web, unit172/172. `no-restricted-syntax` проверяет приватность прямого `signal()` во всех web `*.service.ts`;13 negative/positive LintText cases PASS, scopes API/shared/tests/компонентов исключены. Aliases/factories/публичный re-export state остаются на ревью. Unit редактора использует форму/next и подтверждает очистку room error через команду.

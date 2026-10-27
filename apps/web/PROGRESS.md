@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## Словарик: состояние отделено от представления — 27 октября
+
+- `DictionaryComponent`429→135стр: шаблон/действия с DOM, afterNextRender, фокус/scroll и переход в историю. Новый `DictionaryStateService`379стр предоставляется через component.providers; владеет фильтрами/debounce, запросами/страницами/retry, snapshots/access и navigation memory. Сигналы private/read-only, UI-события viewEvents$ не содержат DOM; отложенные действия проверяют request/query/access/destroy и сохраняют пользовательский фокус.
+- Разметка/тексты/CSS прежние; HTML отличается bindings `dictionary.*` и форматированием. History/общие navigation helpers/API не рефакторились. Полный check PASS, unit172/172; полный isolated E2E19/19 PASS,1,8мин. Самостоятельное открытие, поиск/Enter/темы/reset/retry/append, freshness и late replies, history/source/back/TTL/owner проверены. Независимый review и diff-check PASS.
+- QA320/360/800/1280: overflow/области нажатий/клавиатура прошли. В ignored `.local/dictionary-refactor-qa`24 безопасных PNG,4 выбранных dictionary crops320/1280 просмотрены. DB толькоsoon_test, runnerAPI3002 остановлен; проектные DB/Mailpit оставлены работать. Integration/ops/реальные устройства/HTTPS не повторялись. Препятствий нет. По просьбе пользователя этап включён в коммит `Extract dictionary page state into a scoped service`; состав файлов и diff-check проверены, тесты повторно не запускались; история — следующий отдельный пункт.
+
 ## Read-only API состояния — завершено 27 октября
 
 - Закрыты22 writable signals в AccountService, RoomSessionService, RoomDraftService, AppearanceService и BrowserStorageService: private state + public `.asReadonly()`. Публичные имена чтения сохранены. Редактор очищает ошибку через `RoomSessionService.dismissError()`, unit приходит в review обычными form/next действиями. Формы/DI/guards/алгоритмы не менялись, deep freeze не добавлялся.

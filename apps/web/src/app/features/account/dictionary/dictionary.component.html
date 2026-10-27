@@ -10,7 +10,7 @@
     </div>
     <img class="dictionary-skorik" src="assets/skoriki/club-sky.svg" alt="" aria-hidden="true" />
   </header>
-  @if (filtersAvailable()) {
+  @if (dictionary.filtersAvailable()) {
     <form class="dictionary-filters" (submit)="submitSearch($event)">
       <div class="dictionary-search-field">
         <label for="dictionary-search">Поиск по фразе</label>
@@ -22,32 +22,38 @@
           autocomplete="off"
           placeholder="Например, «Скоро перезвоню»"
           aria-describedby="dictionary-search-hint"
-          [value]="searchDraft()"
-          (input)="changeSearch(search.value)"
+          [value]="dictionary.searchDraft()"
+          (input)="dictionary.changeSearch(search.value)"
         />
         <p id="dictionary-search-hint">Ищем слова в сохранённых фразах. Ситуации остаются рядом.</p>
       </div>
       <fieldset class="dictionary-theme-filter">
         <legend>Тема</legend>
         <div class="dictionary-theme-options">
-          <label class="dictionary-theme-option" [class.selected]="selectedTheme() === undefined">
+          <label
+            class="dictionary-theme-option"
+            [class.selected]="dictionary.selectedTheme() === undefined"
+          >
             <input
               type="radio"
               name="dictionary-theme"
               value="all"
-              [checked]="selectedTheme() === undefined"
-              (change)="chooseTheme(undefined)"
+              [checked]="dictionary.selectedTheme() === undefined"
+              (change)="dictionary.chooseTheme(undefined)"
             />
             <span>Все темы</span>
           </label>
           @for (theme of themes; track theme.id) {
-            <label class="dictionary-theme-option" [class.selected]="selectedTheme() === theme.id">
+            <label
+              class="dictionary-theme-option"
+              [class.selected]="dictionary.selectedTheme() === theme.id"
+            >
               <input
                 type="radio"
                 name="dictionary-theme"
                 [value]="theme.id"
-                [checked]="selectedTheme() === theme.id"
-                (change)="chooseTheme(theme.id)"
+                [checked]="dictionary.selectedTheme() === theme.id"
+                (change)="dictionary.chooseTheme(theme.id)"
               />
               <span>{{ theme.title }}</span>
             </label>
@@ -57,17 +63,17 @@
       <button
         class="dictionary-reset"
         type="button"
-        [disabled]="!canResetFilters()"
+        [disabled]="!dictionary.canResetFilters()"
         (click)="resetFilters()"
       >
         Сбросить фильтры
       </button>
     </form>
   }
-  @if (loading()) {
+  @if (dictionary.loading()) {
     <div class="loading-state" role="status">
       <span class="loader"></span>
-      <p>{{ hasFilters() ? 'Ищем сохранённые фразы…' : 'Открываем словарик…' }}</p>
+      <p>{{ dictionary.hasFilters() ? 'Ищем сохранённые фразы…' : 'Открываем словарик…' }}</p>
     </div>
   } @else if (accounts.known() && !accounts.account()) {
     <section class="dictionary-empty">
@@ -81,14 +87,14 @@
       >
     </section>
   } @else if (accounts.known() && accounts.account()) {
-    @if (rounds().length) {
+    @if (dictionary.rounds().length) {
       <p class="dictionary-count" role="status" aria-atomic="true">
-        {{ hasFilters() ? 'Загружено подходящих раундов:' : 'Загружено раундов:' }}
-        <strong>{{ rounds().length }}</strong> · карточек:
-        <strong>{{ cardCount() }}</strong>
+        {{ dictionary.hasFilters() ? 'Загружено подходящих раундов:' : 'Загружено раундов:' }}
+        <strong>{{ dictionary.rounds().length }}</strong> · карточек:
+        <strong>{{ dictionary.cardCount() }}</strong>
       </p>
       <div class="dictionary-board">
-        @for (round of rounds(); track round.entry.id) {
+        @for (round of dictionary.rounds(); track round.entry.id) {
           <section
             class="dictionary-round"
             [attr.aria-labelledby]="'dictionary-round-' + round.entry.id"
@@ -137,20 +143,20 @@
           </section>
         }
       </div>
-      @if (nextCursor() && !cursorUnavailable()) {
+      @if (dictionary.nextCursor() && !dictionary.cursorUnavailable()) {
         <div class="dictionary-more">
           <button
             class="button secondary"
             type="button"
-            [disabled]="loadingMore()"
-            (click)="showMore()"
+            [disabled]="dictionary.loadingMore()"
+            (click)="dictionary.showMore()"
           >
-            {{ loadingMore() ? 'Загружаем раунды…' : 'Показать ещё раунды' }}
+            {{ dictionary.loadingMore() ? 'Загружаем раунды…' : 'Показать ещё раунды' }}
           </button>
         </div>
       }
-    } @else if (!error()) {
-      @if (hasFilters()) {
+    } @else if (!dictionary.error()) {
+      @if (dictionary.hasFilters()) {
         <section class="dictionary-empty dictionary-no-results">
           <h2>Ничего не найдено</h2>
           <p>
@@ -179,17 +185,17 @@
       добавляет ответы: ты сам выбираешь, какие раунды сохранить.
     </p>
   }
-  @if (error()) {
+  @if (dictionary.error()) {
     <div class="notice error dictionary-error" role="alert">
-      <p>{{ error() }}</p>
+      <p>{{ dictionary.error() }}</p>
       @if (!accounts.known() || accounts.account()) {
         <button
           class="button secondary"
           type="button"
-          [disabled]="loading() || loadingMore()"
-          (click)="retry()"
+          [disabled]="dictionary.loading() || dictionary.loadingMore()"
+          (click)="dictionary.retry()"
         >
-          {{ cursorUnavailable() ? 'Обновить словарик' : 'Повторить загрузку' }}
+          {{ dictionary.cursorUnavailable() ? 'Обновить словарик' : 'Повторить загрузку' }}
         </button>
       }
     </div>

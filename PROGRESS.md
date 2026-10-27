@@ -2,6 +2,13 @@
 
 Обновлено 27 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
 
+## Упрощение словарика — пункт 2 завершён 27 октября
+
+- По отдельной команде пользователя выделен `DictionaryStateService`, предоставляемый на уровне страницы: фильтры/debounce, snapshots/access, запросы/пагинация/retry и память навигации. Компонент429→135стр, сервис379стр; DOM/focus/scroll/render hooks и переходы Router остались в компоненте. Между ними4 типизированных UI-события с guards, сервис не зависит от DOM. Сигналы приватны/read-only; новых библиотек, общего store или изменений API нет.
+- Сохранены invalidation до300мс debounce, account/known/identityVersion/dataVersion, identity appliedQuery, request/destroy, свежие cursors при восстановлении страниц и защита позднего focus. HTML после нормализации bindings/whitespace совпадает с прежним, CSS/тексты/history/shared не менялись. Независимый review PASS.
+- Полный `npm run check` PASS: lint/format/strict TS/API+production web build, unit172/172. Полный isolated E2E19/19 PASS,1,8мин: реальный аккаунт, поиск/retry/late replies, same-owner freshness, возврат/TTL/страницы/фокус и прежние комнаты/темы. В320/360/800/1280px проверки overflow/клавиатуры/области нажатий прошли; сохранены24 безопасных PNG (16dictionary+8history),4 выбранных снимка словарика фактически просмотрены. QA в ignored `.local/dictionary-refactor-qa`, без email/кодов/приглашений.
+- E2E толькоsoon_test, временныйAPI3002 остановлен; проектные DB/Mailpit оставлены работать. Integration/ops не повторялись: backend/схема/деплой не менялись. Реальные устройства/HTTPS отдельно. Документация и журналы обновлены, препятствий нет. По просьбе пользователя включено в коммит `Extract dictionary page state into a scoped service`. При фиксации проверены состав файлов и diff-check; успешные проверки повторно не запускались. Пункт2 завершён; следующий пункт истории не начинался.
+
 ## Read-only состояние сервисов — завершено 27 октября
 
 - По отдельной команде пользователя реализован только пункт1 рефакторинга. Закрыты22 writable signals в5 сервисах (Account4, RoomSession12, RoomDraft4, Appearance1, BrowserStorage1): private state + public `.asReadonly()` с прежними именами чтения. Чужая запись `room.error.set` заменена `dismissError()`, unit редактора использует публичные действия. Формы, guards, DI и алгоритмы сохранены; глубокая неизменяемость не добавлялась.
