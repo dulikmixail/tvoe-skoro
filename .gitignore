@@ -37,3 +37,6 @@ test-results/
 .auth/
 storage-state*.json
 auth-state*.json
+
+# Local agent runtime files (Antigravity system skills); project skills live in .agents/skills.
+/skills/
