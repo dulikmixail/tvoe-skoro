@@ -3,12 +3,14 @@
   <header class="history-intro">
     <div>
       <p class="eyebrow">ОДНА СИТУАЦИЯ · ТВОИ СОХРАНЁННЫЕ ОТВЕТЫ</p>
-      <h1 tabindex="-1">{{ page() ? phrase(page()!.question) : 'История ситуации' }}</h1>
+      <h1 tabindex="-1">
+        {{ history.page() ? phrase(history.page()!.question) : 'История ситуации' }}
+      </h1>
       <p class="history-lead">Как ты понимал эту фразу в одной и той же сохранённой ситуации.</p>
     </div>
     <img class="history-skorik" src="assets/skoriki/club-sky.svg" alt="" aria-hidden="true" />
   </header>
-  @if (loading()) {
+  @if (history.loading()) {
     <div class="loading-state" role="status">
       <span class="loader"></span>
       <p>Загружаем ответы…</p>
@@ -17,11 +19,11 @@
     <section class="history-state history-sign-in">
       <h2>Войди, чтобы открыть историю</h2>
       <p>Здесь доступны только твои ответы из раундов, которые ты сам решил сохранить.</p>
-      <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: returnTo() }"
+      <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: history.returnTo() }"
         >Войти по email</a
       >
     </section>
-  } @else if (unavailable()) {
+  } @else if (history.unavailable()) {
     <section class="history-state history-unavailable">
       <h2>Эта история недоступна</h2>
       <p>
@@ -30,7 +32,7 @@
       </p>
       <a class="button primary" routerLink="/account/dictionary">Вернуться к словарику</a>
     </section>
-  } @else if (page(); as saved) {
+  } @else if (history.page(); as saved) {
     <section class="history-context" aria-label="Сохранённая ситуация">
       <p class="history-theme">{{ themeTitle(saved.questionSetVersion) }}</p>
       <p class="history-context-label">Сохранённая ситуация</p>
@@ -40,17 +42,17 @@
         Та же фраза в другом контексте остаётся отдельной историей.
       </p>
     </section>
-    @if (records().length) {
+    @if (history.records().length) {
       <p class="history-count" role="status" aria-atomic="true" tabindex="-1">
-        Показано сохранённых ответов: <strong>{{ records().length }}</strong>
+        Показано сохранённых ответов: <strong>{{ history.records().length }}</strong>
       </p>
-      @if (records().length === 1) {
+      @if (history.records().length === 1) {
         <p class="history-single-note">
           Показан один сохранённый ответ. Здесь собираются твои ответы на ту же ситуацию.
         </p>
       }
       <ol class="history-records" aria-label="Мои ответы по датам завершения раундов">
-        @for (record of records(); track record.entryId) {
+        @for (record of history.records(); track record.entryId) {
           <li>
             <article class="history-record" [attr.data-entry-id]="record.entryId">
               <div class="history-record-heading">
@@ -84,7 +86,7 @@
                     }
                   </div>
                   <div class="scale-labels">
-                    @for (tick of ticks(); track tick) {
+                    @for (tick of history.ticks(); track tick) {
                       <span [style.left.%]="tickPosition(saved.question, tick)">{{ tick }}</span>
                     }
                   </div>
@@ -109,15 +111,15 @@
           </li>
         }
       </ol>
-      @if (saved.nextCursor && !cursorUnavailable()) {
+      @if (saved.nextCursor && !history.cursorUnavailable()) {
         <div class="history-more">
           <button
             class="button secondary"
             type="button"
-            (click)="showMore()"
-            [disabled]="loadingMore()"
+            (click)="history.showMore()"
+            [disabled]="history.loadingMore()"
           >
-            {{ loadingMore() ? 'Загружаем ответы…' : 'Показать ещё ответы' }}
+            {{ history.loadingMore() ? 'Загружаем ответы…' : 'Показать ещё ответы' }}
           </button>
         </div>
       }
@@ -132,17 +134,17 @@
       общего раунда, а не к моменту твоей отправки.
     </p>
   }
-  @if (error()) {
+  @if (history.error()) {
     <div class="notice error history-error" role="alert">
-      <p>{{ error() }}</p>
+      <p>{{ history.error() }}</p>
       @if (!accounts.known() || accounts.account()) {
         <button
           class="button secondary"
           type="button"
-          (click)="retry()"
-          [disabled]="loading() || loadingMore()"
+          (click)="history.retry()"
+          [disabled]="history.loading() || history.loadingMore()"
         >
-          {{ cursorUnavailable() ? 'Обновить историю' : 'Повторить загрузку' }}
+          {{ history.cursorUnavailable() ? 'Обновить историю' : 'Повторить загрузку' }}
         </button>
       }
     </div>
