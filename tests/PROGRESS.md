@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## Разделение shared (пункт 4) — 28 октября
+
+- Сверка до/после через TypeScript compiler API подтвердила прежние 50 публичных экспортов и их категории type/value. AST-сверка подтвердила неизменность содержимого всех 52 перенесённых объявлений; опубликованная тема прогулки не менялась. Во всех 11 модулях shared нет циклов зависимостей или внутренних импортов через index; общие helpers не попали в публичные экспорты.
+- Полный `npm run check` PASS: lint 0 warnings, format, strict TS, сборки API/production web, unit **172/172**. Существующие тесты и их импорты сохранены.
+- Integration **43/43**, затем полный isolated E2E **19/19** (1,7 мин) PASS только в `soon_test`. Проектные PostgreSQL/Mailpit подняты через Docker Desktop; SMTP только локальный, relay выключен. QA-снимки, traces и видео отключены; временные API остановлены runners. Реальные устройства и публичный HTTPS в этом этапе не проверялись. Этап включён в коммит `Split shared contracts and validation by domain` 29 октября; при фиксации повторно сверены 52 объявления с исходным index и проверен diff, runtime-тесты не повторялись.
+
 ## Единый стиль компонентов (пункт 5) — 28 октября
 
 - Полный `npm run check` PASS: lint 0 warnings, format, strict TS, сборки API/production web, unit 172/172. В `apps/web/src/app` не осталось вызовов `document.getElementById` и `setTimeout` для управления DOM-фокусом.

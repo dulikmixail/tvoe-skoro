@@ -1,5 +1,10 @@
 # Frontend: точка продолжения
 
+## Разделение shared (пункт 4) — 28 октября
+
+- `packages/shared/src/index.ts` стал публичной точкой реэкспортов на 11 строк. Вопросы/темы, ответы, комнаты, аккаунт, личный архив, словарик, история и общая валидация находятся в отдельных файлах; прежние 50 экспортов и импорты web сохранены. Компоненты, сервисы и поведение UI в этом этапе не менялись.
+- Полный `npm run check` PASS (unit 172/172, production web/API build), integration **43/43**, полный isolated E2E **19/19** в `soon_test` с локальным Mailpit. Структура добавлена в `docs/ARCHITECTURE.md`; этап включён в коммит `Split shared contracts and validation by domain` 29 октября, препятствий нет.
+
 ## Единый стиль компонентов (пункт 5) — 28 октября
 
 - Приведены к единому стилю `docs/CODE_QUALITY.md` 9 компонентов (`LoginComponent`, `AppComponent`, `HomeComponent`, `InvitationComponent`, `AccountComponent`, `PersonalAnswersComponent`, `SaveAnswersComponent`, `RoomComponent`, `TimeRangeInputComponent`): методы шаблона помечены `protected`, внутренние операции — `private`, выровнен порядок членов класса (зависимости → inputs/outputs → состояние и вычисления → lifecycle → действия шаблона → внутренние операции) и `DestroyRef`.

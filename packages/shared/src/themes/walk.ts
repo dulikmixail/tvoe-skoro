@@ -1,4 +1,4 @@
-import type { Question } from '../index';
+import type { Question } from '../questions';
 
 export const WALK_THEME: {
   readonly id: 'walk';

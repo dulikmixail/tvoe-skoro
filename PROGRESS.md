@@ -1,6 +1,13 @@
 # Краткая точка продолжения
 
-Обновлено 28 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+Обновлено 29 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+
+## Разделение shared — пункт 4 завершён 28 октября
+
+- `packages/shared/src/index.ts` сокращён с 482 до 11 строк реэкспортов. Объявления перенесены в `questions.ts`, `themes.ts`, `answers.ts`, `rooms.ts`, `accounts.ts`, `personal-answers.ts`, `dictionary.ts`, `history.ts`, `validation.ts`. Валидация предметных запросов находится рядом с их контрактами; общие проверки формы запроса и курсора — в `validation.ts`.
+- TypeScript подтвердил прежние 50 публичных экспортов и неизменность всех 52 перенесённых объявлений; внутренних циклов и импортов через index нет. Helpers не добавлены в публичный index. Импорты приложений и тестов сохранены; `themes/walk.ts` теперь импортирует тип Question напрямую.
+- Полный `npm run check` PASS: lint 0 warnings, format, strict TS, сборки API/production web, unit 172/172. Последовательно выполнены integration **43/43** и полный isolated E2E **19/19** (1,7 мин) только в `soon_test`, с локальным Mailpit без relay. Docker Desktop и проектные PostgreSQL/Mailpit подняты; временные API остановлены runners. Основная `soon` и порт 5432 не использовались тестами.
+- Карта предметных файлов добавлена в `docs/ARCHITECTURE.md`. Пункт 4 закрыт, обязательного остатка и препятствий нет. По просьбе пользователя этап включён в коммит `Split shared contracts and validation by domain` 29 октября. При фиксации повторно сверены все 52 объявления с исходным index и проверен diff; runtime-проверки выше выполнены 28 октября.
 
 ## Единый стиль компонентов — пункт 5 завершён 28 октября
 
