@@ -308,11 +308,11 @@ export class DictionaryStateService {
           'Не удалось применить фильтры. Проверь фразу (до 80 символов) и тему, затем попробуй ещё раз.',
         );
       } else {
-        const message = accountError(error);
         this._error.set(
-          message === 'Не удалось связаться с сервером. Проверь подключение и попробуй ещё раз.'
-            ? 'Не удалось загрузить словарик. Проверь подключение и попробуй ещё раз.'
-            : message,
+          accountError(
+            error,
+            'Не удалось загрузить словарик. Проверь подключение и попробуй ещё раз.',
+          ),
         );
       }
       if (this.snapshots().length) this.restoreReturnPosition();

@@ -1,7 +1,10 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { errorCode } from '../http/request-errors';
 
-export function accountError(error: unknown): string {
+export function accountError(
+  error: unknown,
+  fallback = 'Не удалось связаться с сервером. Проверь подключение и попробуй ещё раз.',
+): string {
   const code = errorCode(error);
   if (code === 'EMAIL_UNAVAILABLE') return 'Не удалось отправить письмо. Попробуй позже.';
   if (
@@ -35,5 +38,5 @@ export function accountError(error: unknown): string {
     typeof error.error?.message === 'string'
   )
     return error.error.message;
-  return 'Не удалось связаться с сервером. Проверь подключение и попробуй ещё раз.';
+  return fallback;
 }

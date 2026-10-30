@@ -1,7 +1,7 @@
-import { isHistoryQuestionId } from '@soon/shared';
+import { isHistoryQuestionId, isUuid } from '@soon/shared';
 
 export function isPersonalEntryId(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
+  return isUuid(value);
 }
 
 export function historyPath(entryId: string, questionId: string): string {

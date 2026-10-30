@@ -9,11 +9,47 @@ import {
   WALK_THEME,
   ValidationError,
   compareRanges,
+  isUuid,
   roomThemeForVersion,
   validateCreateSession,
   validateSubmission,
 } from '../../packages/shared/src/index';
 import type { SubmissionInput } from '../support/submission-input';
+
+describe('shared UUID validation', () => {
+  it('accepts the existing UUID shape without restricting version or hex letter case', () => {
+    for (const id of [
+      '00000000-0000-0000-0000-000000000000',
+      '12345678-abcd-1234-abcd-1234567890ab',
+      '12345678-ABCD-1234-ABCD-1234567890AB',
+    ])
+      assert.equal(isUuid(id), true);
+  });
+
+  it('rejects non-string values instead of coercing them', () => {
+    const id = '12345678-abcd-1234-abcd-1234567890ab';
+    for (const value of [undefined, null, 42, true, [id], { id }])
+      assert.equal(isUuid(value), false);
+  });
+
+  it('requires exactly one complete UUID without whitespace or URL syntax', () => {
+    const id = '12345678-abcd-1234-abcd-1234567890ab';
+    for (const value of [
+      '',
+      id.slice(1),
+      id + '0',
+      id.replace('a', 'g'),
+      id.replace('-', '%2D'),
+      ` ${id}`,
+      `${id} `,
+      `${id}\n`,
+      `${id}?before=other`,
+      `${id}#answer`,
+      `{${id}}`,
+    ])
+      assert.equal(isUuid(value), false);
+  });
+});
 
 const answers = [
   { questionId: 'call_soon', minMinutes: 10, maxMinutes: 20 },

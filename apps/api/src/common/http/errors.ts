@@ -5,9 +5,6 @@ export class ApiError extends HttpException {
     super({ code, message, ...(fieldErrors ? { fieldErrors } : {}) }, status);
   }
 }
-export function validationError(fieldErrors: Record<string, string>): never {
-  throw new ApiError(400, 'VALIDATION_ERROR', 'Проверьте ответы и попробуйте снова.', fieldErrors);
-}
 export function unavailable(): never {
   throw new ApiError(404, 'SESSION_NOT_FOUND', 'Комната недоступна или срок ссылки истёк.');
 }

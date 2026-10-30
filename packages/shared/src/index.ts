@@ -8,4 +8,4 @@ export * from './personal-answers';
 export * from './dictionary';
 export * from './history';
 export type { ApiError } from './validation';
-export { ValidationError } from './validation';
+export { isUuid, ValidationError } from './validation';

@@ -9,7 +9,14 @@ describe('login return destinations', () => {
   });
 
   it('preserves the original home, account, room and consent destinations', () => {
-    for (const destination of ['/', '/account', `/s/${randomUUID()}`, `/save/${randomUUID()}`])
+    for (const destination of [
+      '/',
+      '/account',
+      `/s/${randomUUID()}`,
+      `/save/${randomUUID()}`,
+      `/account/answers/${randomUUID()}`,
+      `/SAVE/${randomUUID().toUpperCase()}`,
+    ])
       assert.equal(safeReturnTo(destination), destination);
   });
 
@@ -49,6 +56,10 @@ describe('login return destinations', () => {
       '/account/anything',
       '/account/dictionary/../other',
       '/save/not-a-uuid',
+      `/save/${randomUUID()}?before=other`,
+      `/s/${randomUUID()}#answer`,
+      `/account/answers/${randomUUID()}/other`,
+      `/save/${randomUUID()}\n`,
     ])
       assert.equal(safeReturnTo(destination), '/account');
   });

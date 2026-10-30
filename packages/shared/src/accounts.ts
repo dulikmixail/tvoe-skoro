@@ -1,4 +1,4 @@
-import { inputRecord, ValidationError } from './validation';
+import { inputRecord, isUuid, ValidationError } from './validation';
 
 export interface Account {
   id: string;
@@ -42,12 +42,7 @@ export function validateEmailRequest(body: unknown): { email: string } {
 
 export function validateCodeRequest(body: unknown): { challengeId: string; code: string } {
   const value = inputRecord(body, ['challengeId', 'code']);
-  if (
-    typeof value.challengeId !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value.challengeId) ||
-    typeof value.code !== 'string' ||
-    !/^\d{6}$/.test(value.code)
-  ) {
+  if (!isUuid(value.challengeId) || typeof value.code !== 'string' || !/^\d{6}$/.test(value.code)) {
     throw new ValidationError(
       { code: 'Введи все шесть цифр из письма.' },
       'Проверь код из письма.',

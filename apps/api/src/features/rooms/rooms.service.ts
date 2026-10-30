@@ -9,14 +9,19 @@ import { GuestService } from '../guest/guest.service';
 import { questionsFor } from './questions';
 import {
   compareRanges,
+  isUuid,
   validateCreateSession,
   validateSubmission,
 } from '../../../../../packages/shared/src/index';
-import type { CreatedSession } from '../../../../../packages/shared/src/index';
+import type {
+  CreatedSession,
+  Invitation,
+  SessionResults,
+  SessionState,
+} from '../../../../../packages/shared/src/index';
 import type { GuestRow } from '../guest/guest.types';
 import type { ParticipantRow, RoomIdentity, SessionRow } from './rooms.types';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Connection = Pool | PoolClient;
 interface Room {
   session: SessionRow;
@@ -85,7 +90,11 @@ export class RoomsService {
     this.active(result.rows[0]);
     return result.rows[0];
   }
-  async invitation(token: string, guest: GuestRow | null, accountId: string | null = null) {
+  async invitation(
+    token: string,
+    guest: GuestRow | null,
+    accountId: string | null = null,
+  ): Promise<Invitation> {
     const session = await this.invitationRoom(token, this.database.pool);
     const participants = (
       await this.database.pool.query<Pick<ParticipantRow, 'guest_id' | 'slot' | 'account_id'>>(
@@ -109,7 +118,11 @@ export class RoomsService {
       ...(self ? { sessionId: session.id } : {}),
     };
   }
-  async join(token: string, guest: GuestRow, accountId: string | null = null) {
+  async join(
+    token: string,
+    guest: GuestRow,
+    accountId: string | null = null,
+  ): Promise<{ body: { sessionId: string }; guestExpiresAt: Date }> {
     return this.database.transaction(async (client) => {
       const session = await this.invitationRoom(token, client, true);
       const participants = (
@@ -140,7 +153,7 @@ export class RoomsService {
     connection: Connection,
     lock = false,
   ): Promise<Room> {
-    if (!UUID_PATTERN.test(id)) unavailable();
+    if (!isUuid(id)) unavailable();
     const session = (
       await connection.query<SessionRow>(
         `SELECT * FROM sessions WHERE id = $1${lock ? ' FOR UPDATE' : ''}`,
@@ -165,7 +178,7 @@ export class RoomsService {
     this.active(session);
     return { session, participants, self };
   }
-  private state(room: Room) {
+  private state(room: Room): SessionState {
     const { session, participants, self } = room;
     const partner = participants.find((participant) => participant.id !== self.id);
     const ready =
@@ -176,7 +189,7 @@ export class RoomsService {
       status: ready ? 'ready' : participants.length < 2 ? 'waiting_for_partner' : 'in_progress',
       expiresAt: session.expires_at.toISOString(),
       questionSetVersion: session.question_set_version,
-      questions: questionsFor(session.question_set_version),
+      questions: [...questionsFor(session.question_set_version)],
       self: {
         slot: self.slot,
         status: self.submitted_at ? 'submitted' : 'answering',
@@ -186,10 +199,14 @@ export class RoomsService {
       ...(self.slot === 1 ? { inviteUrl: this.inviteUrl(session) } : {}),
     };
   }
-  async status(id: string, identity: GuestRow | RoomIdentity) {
+  async status(id: string, identity: GuestRow | RoomIdentity): Promise<SessionState> {
     return this.state(await this.room(id, identity, this.database.pool));
   }
-  async submit(id: string, identity: GuestRow | RoomIdentity, body: unknown) {
+  async submit(
+    id: string,
+    identity: GuestRow | RoomIdentity,
+    body: unknown,
+  ): Promise<SessionState> {
     return this.database.transaction(async (client) => {
       // All writes take the same room lock, including submissions by different participants.
       const room = await this.room(id, identity, client, true);
@@ -218,7 +235,7 @@ export class RoomsService {
       return this.state(room);
     });
   }
-  async results(id: string, identity: GuestRow | RoomIdentity) {
+  async results(id: string, identity: GuestRow | RoomIdentity): Promise<SessionResults> {
     const room = await this.room(id, identity, this.database.pool);
     const partner = room.participants.find((participant) => participant.id !== room.self.id);
     if (!room.self.submitted_at || !partner?.submitted_at)
@@ -227,7 +244,7 @@ export class RoomsService {
         'RESULTS_NOT_READY',
         'Сравнение откроется после отправки ответов обоими участниками.',
       );
-    const questions = questionsFor(room.session.question_set_version);
+    const questions = [...questionsFor(room.session.question_set_version)];
     return {
       sessionId: room.session.id,
       questionSetVersion: room.session.question_set_version,

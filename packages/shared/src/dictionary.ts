@@ -2,7 +2,7 @@ import type { PersonalAnswers } from './personal-answers';
 import type { Question } from './questions';
 import type { RoomThemeId } from './themes';
 import { ROOM_THEMES } from './themes';
-import { isRecord, ValidationError } from './validation';
+import { isRecord, isUuid, ValidationError } from './validation';
 
 export interface PersonalDictionaryPage {
   entries: PersonalAnswers[];
@@ -48,10 +48,7 @@ export function validatePersonalDictionaryQuery(query: unknown): PersonalDiction
   const result: PersonalDictionaryQuery = {};
   const errors: Record<string, string> = {};
   if (Object.hasOwn(query, 'before')) {
-    if (
-      typeof query.before !== 'string' ||
-      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.before)
-    )
+    if (!isUuid(query.before))
       errors.before = 'Укажи идентификатор сохранённой записи для продолжения.';
     else result.before = query.before;
   }

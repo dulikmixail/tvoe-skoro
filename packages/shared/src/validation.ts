@@ -19,6 +19,13 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+export function isUuid(value: unknown): value is string {
+  return (
+    typeof value === 'string' &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+  );
+}
+
 export function validatePersonalPageQuery(query: unknown, subject: string): { before?: string } {
   if (!isRecord(query) || Object.keys(query).some((key) => key !== 'before'))
     throw new ValidationError(
@@ -26,10 +33,7 @@ export function validatePersonalPageQuery(query: unknown, subject: string): { be
       `Не удалось открыть ${subject}. Проверь параметры запроса.`,
     );
   if (!Object.hasOwn(query, 'before')) return {};
-  if (
-    typeof query.before !== 'string' ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(query.before)
-  )
+  if (!isUuid(query.before))
     throw new ValidationError(
       { before: 'Укажи идентификатор сохранённой записи для продолжения.' },
       `Не удалось открыть следующую страницу: ${subject}.`,

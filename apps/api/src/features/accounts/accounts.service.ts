@@ -14,6 +14,7 @@ import type {
 import {
   ROOM_THEMES,
   isHistoryQuestionId,
+  isUuid,
   validateAccountDeletion,
   validatePersonalAnswersQuery,
   validatePersonalDictionaryQuery,
@@ -28,7 +29,6 @@ import type { AuthSession } from '../auth/auth.types';
 import type { GuestRow } from '../guest/guest.types';
 import type { ParticipantRow, SessionRow } from '../rooms/rooms.types';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // The exact JavaScript \s set, rather than PostgreSQL's locale-dependent space class.
 const DICTIONARY_WHITESPACE =
   '[\u0009-\u000d\u0020\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+';
@@ -36,36 +36,32 @@ const DICTIONARY_WHITESPACE =
 // The final quote characters have no counterparts, so translate removes them.
 const DICTIONARY_FOLD_FROM = 'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯё«»"';
 const DICTIONARY_FOLD_TO = 'абвгдеежзийклмнопрстуфхцчшщъыьэюяе';
-interface PersonalRow {
+interface PersonalSummaryRow {
   id: string;
-  account_id: string;
   source_session_id: string;
-  source_participant_id: string;
   question_set_version: string;
-  questions: Question[] | null;
-  answers: Answer[] | null;
   saved_at: Date;
   completed_at: Date;
   room_expires_at: Date;
+}
+interface PersonalSnapshotRow extends PersonalSummaryRow {
+  questions: Question[];
+  answers: Answer[];
+}
+interface PersonalStateRow {
+  id: string;
   deleted_at: Date | null;
 }
-type PersonalSummaryRow = Pick<
-  PersonalRow,
-  | 'id'
-  | 'question_set_version'
-  | 'saved_at'
-  | 'completed_at'
-  | 'source_session_id'
-  | 'room_expires_at'
->;
-interface HistoryRow {
+interface HistoryContext {
   question_set_version: string;
   question: Question;
   cursor_valid: boolean;
-  entry_id: string | null;
-  completed_at: Date | null;
-  answer: unknown;
 }
+type HistoryRow = HistoryContext &
+  (
+    | { entry_id: string; completed_at: Date; answer: unknown }
+    | { entry_id: null; completed_at: null; answer: null }
+  );
 function summary(row: PersonalSummaryRow): PersonalAnswersSummary {
   return {
     id: row.id,
@@ -76,11 +72,11 @@ function summary(row: PersonalSummaryRow): PersonalAnswersSummary {
     roomExpiresAt: row.room_expires_at.toISOString(),
   };
 }
-function savedState(row: PersonalRow): PersonalAnswersState {
+function savedState(row: PersonalStateRow): PersonalAnswersState {
   return row.deleted_at ? { status: 'deleted' } : { status: 'saved', entryId: row.id };
 }
-function snapshot(row: PersonalRow): PersonalAnswers {
-  return { ...summary(row), questions: row.questions!, answers: row.answers! };
+function snapshot(row: PersonalSnapshotRow): PersonalAnswers {
+  return { ...summary(row), questions: row.questions, answers: row.answers };
 }
 function historyRange(value: unknown, question: Question): MinuteRange | null {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null;
@@ -187,8 +183,9 @@ export class AccountsService {
       )`);
     }
     const rows = (
-      await this.database.pool.query<PersonalRow>(
-        `SELECT * FROM personal_answers WHERE ${filters.join(' AND ')} ORDER BY saved_at DESC, id ASC LIMIT 11`,
+      await this.database.pool.query<PersonalSnapshotRow>(
+        `SELECT id, question_set_version, saved_at, completed_at, source_session_id, room_expires_at, questions, answers
+         FROM personal_answers WHERE ${filters.join(' AND ')} ORDER BY saved_at DESC, id ASC LIMIT 11`,
         values,
       )
     ).rows;
@@ -199,10 +196,11 @@ export class AccountsService {
     };
   }
   async detail(session: AuthSession, id: string): Promise<PersonalAnswers> {
-    if (!UUID_PATTERN.test(id)) return this.missingEntry();
+    if (!isUuid(id)) return this.missingEntry();
     const row = (
-      await this.database.pool.query<PersonalRow>(
-        'SELECT * FROM personal_answers WHERE account_id = $1 AND id = $2 AND deleted_at IS NULL',
+      await this.database.pool.query<PersonalSnapshotRow>(
+        `SELECT id, question_set_version, saved_at, completed_at, source_session_id, room_expires_at, questions, answers
+         FROM personal_answers WHERE account_id = $1 AND id = $2 AND deleted_at IS NULL`,
         [session.account_id, id],
       )
     ).rows[0];
@@ -216,7 +214,7 @@ export class AccountsService {
     query: unknown = {},
   ): Promise<PersonalHistoryPage> {
     const { before } = validatePersonalHistoryQuery(query);
-    if (!UUID_PATTERN.test(entryId) || !isHistoryQuestionId(questionId)) return this.missingEntry();
+    if (!isUuid(entryId) || !isHistoryQuestionId(questionId)) return this.missingEntry();
     // Anchor, exact situation, cursor and page share one PostgreSQL statement snapshot.
     // A history cursor must retain its question: an erased tombstone cannot prove a match.
     const rows = (
@@ -270,8 +268,8 @@ export class AccountsService {
     if (!anchor || !anchor.cursor_valid) return this.missingEntry();
     const page = rows.filter((row) => row.entry_id !== null);
     const entries = page.slice(0, 10).map((row) => ({
-      entryId: row.entry_id!,
-      completedAt: row.completed_at!.toISOString(),
+      entryId: row.entry_id,
+      completedAt: row.completed_at.toISOString(),
       answer: historyRange(row.answer, anchor.question),
     }));
     return {
@@ -285,7 +283,7 @@ export class AccountsService {
     throw new ApiError(404, 'PERSONAL_ANSWERS_NOT_FOUND', 'Эти личные ответы недоступны.');
   }
   async deleteEntry(session: AuthSession, id: string): Promise<void> {
-    if (!UUID_PATTERN.test(id)) return;
+    if (!isUuid(id)) return;
     await this.database.transaction(async (client) => {
       await this.lockAccount(client, session);
       // Retain only a short tombstone while this live room exists, preventing
@@ -320,20 +318,25 @@ export class AccountsService {
     id: string,
     guest: GuestRow | null,
   ): Promise<PersonalAnswersState> {
-    if (!UUID_PATTERN.test(id)) unavailable();
+    if (!isUuid(id)) unavailable();
     const existing = (
-      await this.database.pool.query<PersonalRow>(
-        'SELECT * FROM personal_answers WHERE account_id = $1 AND source_session_id = $2',
+      await this.database.pool.query<PersonalStateRow & { source_participant_id: string }>(
+        'SELECT id, deleted_at, source_participant_id FROM personal_answers WHERE account_id = $1 AND source_session_id = $2',
         [session.account_id, id],
       )
     ).rows[0];
     const room = (
-      await this.database.pool.query<SessionRow>('SELECT * FROM sessions WHERE id = $1', [id])
+      await this.database.pool.query<Pick<SessionRow, 'expires_at'>>(
+        'SELECT expires_at FROM sessions WHERE id = $1',
+        [id],
+      )
     ).rows[0];
     const participants = room
       ? (
-          await this.database.pool.query<ParticipantRow>(
-            'SELECT * FROM participants WHERE session_id = $1',
+          await this.database.pool.query<
+            Pick<ParticipantRow, 'id' | 'guest_id' | 'account_id' | 'submitted_at'>
+          >(
+            'SELECT id, guest_id, account_id, submitted_at FROM participants WHERE session_id = $1',
             [id],
           )
         ).rows
@@ -366,7 +369,7 @@ export class AccountsService {
     body: unknown,
   ): Promise<PersonalAnswersState> {
     validateSaveConsent(body);
-    if (!UUID_PATTERN.test(id)) unavailable();
+    if (!isUuid(id)) unavailable();
     if (!guest)
       throw new ApiError(
         403,
@@ -408,8 +411,8 @@ export class AccountsService {
           'Этот аккаунт уже связан с другим участием в этом раунде. Сохранить оба участия нельзя.',
         );
       const previous = (
-        await client.query<PersonalRow>(
-          'SELECT * FROM personal_answers WHERE source_participant_id = $1',
+        await client.query<PersonalStateRow & { account_id: string }>(
+          'SELECT id, deleted_at, account_id FROM personal_answers WHERE source_participant_id = $1',
           [self.id],
         )
       ).rows[0];

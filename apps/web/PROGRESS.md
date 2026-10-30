@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## F06 и общий UUID — 30 октября
+
+- `accountError(error, fallback)` принимает явный контекстный текст. DictionaryStateService больше не выбирает поведение сравнением русских сообщений; известные ошибки и серверные validation messages сохраняют приоритет. Новые четыре unit-теста, включая сначала падавшую проверку custom fallback, PASS.
+- Проверки UUID в history routes и return routes используют shared `isUuid`; allowlist безопасных переходов сохранён. Сравнение со старым `safeReturnTo` на **6 662** примерах — без отличий; расширены существующие unit на разрешённые пути и отклонение query/fragment/лишнего сегмента/переноса строки.
+- Полный `npm run check` PASS, unit **203/203**, затем integration **43/43** и full isolated E2E **23/23** PASS в `soon_test`. State/access/navigation не перестраивались; F07–F08 остаются следующим этапом с целевыми тестами. Реальные устройства не проверялись. Включено в коммит `Refine error handling, UUID validation and API contracts` 30 октября.
+
 ## F01–F03: актуальность мутаций и cooldown — 29 октября
 
 - Поздние deleteAccount/save/deleteEntry проверяют generation/identityVersion перед изменением identity или инвалидацией архива; смена владельца через verify и refresh защищена. dataVersion намеренно не входит в mutation guard: собственное сохранение и same-owner freshness остаются рабочими.

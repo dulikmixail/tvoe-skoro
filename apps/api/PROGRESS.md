@@ -1,5 +1,12 @@
 # Backend: точка продолжения
 
+## DTO, SQL-проекции и общая валидация — 30 октября
+
+- F09: ответы `invitation`/`status`/`submit`/`results` и внутреннего `state` в RoomsService явно связаны с shared DTO; у `join` указан внутренний тип результата. Для mutable DTO копируется массив readonly-реестра вопросов; JSON и опубликованные наборы сохранены.
+- AccountsService выбирает точные поля состояния сохранения и предыдущей записи без JSON-массивов. Живые snapshots отделены от состояния/признака удаления; явные проекции dictionary/detail и вариант отсутствующей LEFT JOIN строки истории позволили убрать прежние `!`. SQL истории, фильтры, блокировки и транзакции сохранены. F05 с точностью completedAt не входит в этап.
+- Вместо локальных regex используется общий `isUuid`; после повторной проверки потребителей удалены `validationError`, `CURRENT_QUESTION_SET` и файл-обёртка `TIME_RU_V1`. Разделение ArchiveReadService и runtime aliases не выполнялись.
+- Полный `npm run check` PASS, unit **203/203**, затем integration **43/43** и full isolated E2E **23/23** PASS только в `soon_test`. Compiler API-пробы неверных status/action: исходный inferred-код компилируется, явные DTO дают TS2322. Включено в коммит `Refine error handling, UUID validation and API contracts` 30 октября; препятствий нет.
+
 ## F04: обработка отказов мигратора — 29 октября
 
 - `migrate()` гарантирует завершение Pool при ошибке connect; ошибки rollback/unlock/release/end не маскируют первичную причину. Неисправный клиент и соединение с неподтверждённым advisory lock уничтожаются. Сигнатура и SQL-миграции сохранены.
