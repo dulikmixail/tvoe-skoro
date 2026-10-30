@@ -116,6 +116,88 @@ it('a protected 401 captured before a successful freshness check does not revoke
   }
 });
 
+it('invalidates read access immediately on refresh and does not revive the old snapshot afterwards', async () => {
+  const fixture = await setup();
+  try {
+    const access = fixture.accounts.readAccess();
+    assert.ok(access);
+    assert.equal(access.accountId, fixture.account.id);
+    assert.equal(fixture.accounts.hasReadAccess(access), true);
+    const currentOwner = fixture.accounts.captureMutation();
+    const refreshed = fixture.accounts.refresh();
+    assert.equal(fixture.accounts.readAccess(), null);
+    assert.equal(fixture.accounts.hasReadAccess(access), false);
+    assert.equal(currentOwner(), true);
+    fixture.requests[1].response.next({ account: fixture.account });
+    fixture.requests[1].response.complete();
+    await refreshed;
+    assert.equal(fixture.accounts.hasReadAccess(access), false);
+    assert.equal(fixture.accounts.hasReadAccess(fixture.accounts.readAccess()), true);
+    assert.equal(currentOwner(), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('a successful save invalidates read snapshots while retaining its mutation owner', async () => {
+  const fixture = await setup();
+  try {
+    const access = fixture.accounts.readAccess();
+    const currentOwner = fixture.accounts.captureMutation();
+    const saved = fixture.accounts.save('fixture-room');
+    fixture.requests[1].response.next({ status: 'saved', entryId: 'fixture-entry' });
+    fixture.requests[1].response.complete();
+    await saved;
+    assert.equal(fixture.accounts.hasReadAccess(access), false);
+    assert.equal(currentOwner(), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('a new login invalidates the previous operation even when the account id stays the same', async () => {
+  const fixture = await setup();
+  try {
+    const access = fixture.accounts.readAccess();
+    const currentOwner = fixture.accounts.captureMutation();
+    const verified = fixture.accounts.verify('fixture-challenge', '123456');
+    fixture.requests[1].response.next({ account: fixture.account });
+    fixture.requests[1].response.complete();
+    await verified;
+    assert.equal(fixture.accounts.hasReadAccess(access), false);
+    assert.equal(currentOwner(), false);
+    assert.equal(fixture.accounts.hasReadAccess(fixture.accounts.readAccess()), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('a confirmed signed-out account has no read access or ownership of the previous mutation', async () => {
+  const fixture = await setup();
+  try {
+    const access = fixture.accounts.readAccess();
+    const currentOwner = fixture.accounts.captureMutation();
+    const loggedOut = fixture.accounts.logout();
+    fixture.requests[1].response.next(undefined);
+    fixture.requests[1].response.complete();
+    await loggedOut;
+    assert.equal(fixture.accounts.known(), true);
+    assert.equal(fixture.accounts.readAccess(), null);
+    assert.equal(fixture.accounts.hasReadAccess(access), false);
+    assert.equal(fixture.accounts.hasReadAccess(null), false);
+    assert.equal(currentOwner(), false);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('destroying the account service invalidates a captured mutation owner', async () => {
+  const fixture = await setup();
+  const currentOwner = fixture.accounts.captureMutation();
+  fixture.close();
+  assert.equal(currentOwner(), false);
+});
+
 it('clears the current account after its acknowledged deletion', async () => {
   const fixture = await setup();
   try {

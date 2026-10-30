@@ -16,7 +16,17 @@
 
 Проверено: полный `npm run check`, unit **203/203**, затем последовательно integration **43/43** и полный isolated E2E **23/23** (1,7 мин) в `soon_test` — PASS. Сравнение старого и нового `safeReturnTo` на **6 662** примерах — без отличий. Пробы через TypeScript compiler API: неверные status/action раньше компилировались, теперь отклоняются shared DTO (TS2322); исходники при пробах менялись только в памяти.
 
-Остаются **F05, F07–F08, F10–F12** и незакрытые части дополнительных пунктов 6–10. Следующий этап — состояние/навигация после целевых тестов. Выделение ArchiveReadService, runtime aliases и изменение архитектуры в текущий этап не входят. Этап включён в коммит `Refine error handling, UUID validation and API contracts` 30 октября.
+После второго этапа оставались **F05, F07–F08, F10–F12** и незакрытые части дополнительных пунктов 6–10. Следующее согласованное изменение — F07, его текущий статус ниже. Выделение ArchiveReadService, runtime aliases и изменение архитектуры во второй этап не входят. Этап включён в коммит `Refine error handling, UUID validation and API contracts` 30 октября.
+
+## Статус F07 — 30 октября
+
+Согласованное упрощение **F07 завершено**. Контекст `AccountReadAccess` и проверки `readAccess`/`hasReadAccess` находятся в AccountService; навигация, архив, личная запись, словарик и история используют один договор. `captureMutation()` сохраняет прежнюю проверку generation/identityVersion без dataVersion; same-owner refresh и собственное сохранение не меняют владельца мутации.
+
+`SaveAnswersComponent` сократился **225→47 строк**. Компонент предоставляет локальный `SaveAnswersStateService` (243 строки), владеющий consent, запросами, claim/room, неоднозначным результатом и cooldown. `ngOnInit`, initialized и boolean-параметр load удалены: единственный effect запускает чтение после изменения подтверждённого доступа, вход/retry отдельно запрашивают его сверку. Snapshot виден только при актуальном read access и маршруте. Запрос чтения и активная save/reconcile операция разделены; собственное изменение dataVersion не отменяет save. Маршрут комнаты отслеживается реактивно.
+
+Восемь целевых E2E прошли до изменения рабочего кода; после рефакторинга **10/10** — включая поздний ответ после same-owner refresh и смену комнаты при reuse компонента. Пять новых unit проверяют различие чтения/мутации, повторный вход с тем же ID, logout и destroy. Финальный `npm run check` PASS, unit **208/208**, затем последовательно integration **43/43** и полный isolated E2E **29/29** (1,7 мин) PASS в `soon_test`.
+
+Следующий самостоятельный этап — **F08**. Остаются F05, F10–F12 и незакрытые дополнительные улучшения, включая необязательные helpers пагинации/фокуса. DOM-восстановление, SQL, зависимости и конфигурация линтера этим этапом не менялись. Этап включён в коммит `Extract save answers state and centralize account access` 30 октября.
 
 ## Что фактически проверено при аудите 29 октября
 
@@ -39,7 +49,7 @@
 | 5 | Единый стиль компонентов и render hooks | Выполнено в согласованном объёме: protected методы шаблона, private внутренние операции, scoped DOM и render hooks. Дополнительная унификация lifecycle — отдельный пункт 7. |
 | 6 | Убрать `.set()` из шаблонов | Не выполнено, но первоначальное замечание было слишком категоричным. В account/personal-answers осталось четыре присваивания простого локального `confirmDelete`. Это допустимое управление состоянием компонента; именованные команды полезны при появлении дополнительных действий. Не нужно автоматически закрывать все component signals readonly-парами, как межсервисное состояние. |
 | 7 | Унифицировать lifecycle через DestroyRef | Частично выполнено: Login, Account и SaveAnswers переведены. `RoomSessionService` сохраняет `OnDestroy` и `destroyed`; Appearance/BrowserStorage тоже используют `OnDestroy`. Сам hook корректен; полезно убрать дублирующий флаг при следующем изменении RoomSession после тестов polling. |
-| 8 | Упростить AccountComponent, общий код пагинации/фокуса | Осталось. Дедупликация и проверка сохранности фокуса повторяются в account/dictionary/history. Небольшие функции по конкретным операциям оправданы; универсальный базовый store — пока нет. См. F07–F08. |
+| 8 | Упростить AccountComponent, общий код пагинации/фокуса | Частично выполнено F07: AccountComponent использует общие read guards. Дедупликация и проверка сохранности фокуса по-прежнему повторяются в account/dictionary/history; небольшие helpers остаются возможным упрощением. DOM-восстановление — F08; универсальный базовый store не требуется. |
 | 9 | Общий UUID, унификация импортов, границы API | Частично выполнено 30 октября: общий `isUuid` заменил повторы в shared/API/web, включая return routes. Простая замена backend imports на `@soon/shared` некорректна: API использует NodeNext и compiled Node, а TypeScript paths не переписывает runtime imports. Единый alias требует отдельного решения runtime resolution. Симметричного ESLint-запрета API → web пока нет. |
 | 10 | Backend hygiene: мёртвый код и разделение чтения архива | Частично выполнено 30 октября: после повторной проверки потребителей удалены `validationError`, `CURRENT_QUESTION_SET`, `TIME_RU_V1`; реализованы DTO/SQL-проекции F09. Чтение архива всё ещё совмещено с записью в AccountsService; выделение read-сервиса остаётся отдельным возможным шагом. |
 
@@ -119,13 +129,15 @@
 
 ### F07. Общий контекст доступа и более простая страница сохранения
 
-Источники: [dictionary-navigation-state.service.ts](../apps/web/src/app/core/account/dictionary-navigation-state.service.ts#L126), [account.component.ts](../apps/web/src/app/features/account/account.component.ts#L146), [save-answers.component.ts](../apps/web/src/app/features/account/save-answers.component.ts#L48).
+**Выполнено в согласованном объёме 30 октября:** общие read/mutation guards и локальный SaveAnswersStateService; проверенные результаты указаны в статусе F07 выше. Небольшие helpers слияния страниц/фокуса остаются отдельными возможными упрощениями пункта 8, а DOM-восстановление — F08.
 
-NavigationStateService одновременно владеет доступом, памятью переходов, TTL и DOM-восстановлением. Страницы обращаются к нему даже ради проверки владельца. AccountComponent самостоятельно повторяет accountId/identityVersion/dataVersion guards; SaveAnswers имеет другую модель.
+Источники после F07: [account.service.ts](../apps/web/src/app/core/account/account.service.ts#L39), [account.component.ts](../apps/web/src/app/features/account/account.component.ts#L146), [save-answers-state.service.ts](../apps/web/src/app/features/account/save-answers-state.service.ts#L60), [save-answers.component.ts](../apps/web/src/app/features/account/save-answers.component.ts#L23).
+
+До изменения NavigationStateService одновременно владел доступом, памятью переходов, TTL и DOM-восстановлением. Страницы обращались к нему даже ради проверки владельца. AccountComponent самостоятельно повторял accountId/identityVersion/dataVersion guards; SaveAnswers имел другую модель.
 
 Выделить маленькие операции capture/read-access/current-access рядом с AccountService. Локальный номер request/operation остаётся у владельца запроса. Контекст чтения и контекст мутации должны иметь разные явно описанные инварианты.
 
-После F01–F03 рассмотреть page-scoped SaveAnswersStateService: запросы, consent, сохранение, проверка неоднозначного результата, cooldown. В компоненте оставить шаблон/DOM/действия. Сейчас initialized + ngOnInit + effect + load(refreshAccess) создают неявную цепочку «refresh завершился → другой effect продолжит загрузку».
+Основание для локального SaveAnswersStateService: запросы, consent, сохранение, проверка неоднозначного результата, cooldown. В компоненте остаются шаблон/DOM/действия. До изменения initialized + ngOnInit + effect + load(refreshAccess) создавали неявную цепочку «refresh завершился → другой effect продолжит загрузку».
 
 Для Account/Dictionary/History достаточно небольших функций слияния страницы по ключу и проверки, можно ли переместить фокус. Проверка исторического контекста, 404 курсора и правила доступа остаются предметными. Размер класса сам по себе не основание для выделения.
 
@@ -209,7 +221,7 @@ NavigationStateService одновременно владеет доступом,
 
 1. **Корректность — завершено:** F01–F04 и регрессионные тесты.
 2. **Понятные границы — завершено:** F06, UUID/мёртвый код, DTO и SQL-проекции из F09. Итоги проверок указаны в статусе второго этапа.
-3. **Состояние и навигация — следующий этап:** F07–F08 после focused tests; сначала SaveAnswers, затем локальное повторение account/dictionary/history. Не делать общий базовый store.
+3. **Состояние и навигация:** согласованный F07 завершён с целевыми тестами; следующий самостоятельный этап — F08. Локальные helpers account/dictionary/history остаются возможным дополнением; общий базовый store не требуется.
 4. **Предотвращение регрессий:** F10–F12, test helpers/таймер; scoped изменение линтера и guard-ов. F05 — небольшой отдельный backend fix с настоящим save-path integration.
 
 Для каждой правки рабочего кода: npm run check. Изменения хранения/API — integration в soon_test; затронутые пользовательские сценарии — соответствующие isolated E2E последовательно. Для audit-документа достаточно проверки ссылок и diff. Сам аудит не менял рабочий код; статус последующих исправлений указан в начале документа.

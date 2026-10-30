@@ -17,10 +17,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { dictionaryPhrase } from '@soon/shared';
 import type { PersonalAnswers } from '@soon/shared';
-import { AccountService } from '../../core/account/account.service';
+import { AccountService, type AccountReadAccess } from '../../core/account/account.service';
 import { accountError } from '../../core/account/account-errors';
 import { DictionaryNavigationStateService } from '../../core/account/dictionary-navigation-state.service';
-import type { AccountAccess } from '../../core/account/dictionary-navigation-state.service';
 import { isPersonalEntryId } from '../../core/account/history-route';
 import { ambiguousSubmission } from '../../core/http/request-errors';
 import { formatRange } from '../../shared/time/time-format';
@@ -47,9 +46,9 @@ export class PersonalAnswersComponent {
   });
   private readonly id = computed(() => this.parameters().get('id') ?? '');
   private readonly snapshot = signal<PersonalAnswers | null>(null);
-  private readonly snapshotAccess = signal<AccountAccess | null>(null);
+  private readonly snapshotAccess = signal<AccountReadAccess | null>(null);
   protected readonly entry = computed(() =>
-    this.navigation.hasAccess(this.snapshotAccess()) ? this.snapshot() : null,
+    this.accounts.hasReadAccess(this.snapshotAccess()) ? this.snapshot() : null,
   );
   protected readonly historyReturn = computed(() => this.navigation.sourceReturn(this.id()));
   protected readonly returnTo = computed(() => `/account/answers/${encodeURIComponent(this.id())}`);
@@ -135,18 +134,18 @@ export class PersonalAnswersComponent {
 
   protected async remove(): Promise<void> {
     if (!this.confirmDelete() || this.busy()) return;
-    const access = this.navigation.access();
+    const access = this.accounts.readAccess();
     if (!access) return;
     const id = this.id();
     const operation = ++this.operation;
+    const owned = this.accounts.captureMutation();
     // Our own successful deletion changes dataVersion. Ownership and the route still must match.
     const current = (): boolean =>
       !this.destroyRef.destroyed &&
       operation === this.operation &&
       this.id() === id &&
       this.accounts.known() &&
-      this.accounts.account()?.id === access.accountId &&
-      this.accounts.identityVersion() === access.identityVersion;
+      owned();
     this.busy.set(true);
     this.error.set('');
     try {
@@ -213,7 +212,7 @@ export class PersonalAnswersComponent {
   }
 
   private async load(): Promise<void> {
-    const access = this.navigation.access();
+    const access = this.accounts.readAccess();
     if (!access || this.destroyRef.destroyed) return;
     const id = this.id();
     const request = ++this.request;
@@ -221,7 +220,7 @@ export class PersonalAnswersComponent {
       !this.destroyRef.destroyed &&
       request === this.request &&
       this.id() === id &&
-      this.navigation.hasAccess(access);
+      this.accounts.hasReadAccess(access);
     this.loading.set(true);
     this.error.set('');
     if (!isPersonalEntryId(id)) {

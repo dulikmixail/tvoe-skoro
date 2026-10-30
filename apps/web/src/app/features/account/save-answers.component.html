@@ -1,8 +1,8 @@
 <section class="account-form-page save-answers-page">
-  <a class="back-link" [routerLink]="['/s', id]">← К сравнению</a>
+  <a class="back-link" [routerLink]="['/s', state.id()]">← К сравнению</a>
   <div class="account-sheet">
     <p class="eyebrow">ТОЛЬКО ТВОЁ «СКОРО»</p>
-    @if (loading() || !accounts.known()) {
+    @if (state.loading() || !accounts.known()) {
       <div class="loading-state" role="status">
         <span class="loader"></span>
         <p>Проверяем твои ответы…</p>
@@ -19,11 +19,13 @@
       <a
         class="button primary full-width"
         routerLink="/login"
-        [queryParams]="{ returnTo: '/save/' + id }"
+        [queryParams]="{ returnTo: '/save/' + state.id() }"
         >Продолжить по email <span aria-hidden="true">↗</span></a
       >
-      <a class="text-button account-cancel" [routerLink]="['/s', id]">Продолжить без сохранения</a>
-    } @else if (claim()?.status === 'saved') {
+      <a class="text-button account-cancel" [routerLink]="['/s', state.id()]"
+        >Продолжить без сохранения</a
+      >
+    } @else if (state.claim()?.status === 'saved') {
       <div class="saved-mascots" aria-hidden="true">
         <img src="assets/skoriki/club-pair.svg" alt="" />
       </div>
@@ -37,24 +39,29 @@
         Они доступны до удаления личной записи или аккаунта. Общая комната и сравнение по-прежнему
         исчезнут через 72 часа после её создания.
       </p>
-      @if (claim()?.entryId; as entryId) {
+      @if (state.claim()?.entryId; as entryId) {
         <a class="button primary full-width" [routerLink]="['/account/answers', entryId]"
           >Открыть мои ответы <span aria-hidden="true">↗</span></a
         >
       }
-      <a class="text-button account-cancel" [routerLink]="['/s', id]">Вернуться к сравнению</a>
-    } @else if (claim()?.status === 'deleted') {
+      <a class="text-button account-cancel" [routerLink]="['/s', state.id()]"
+        >Вернуться к сравнению</a
+      >
+    } @else if (state.claim()?.status === 'deleted') {
       <h1 tabindex="-1">Личная запись<br />удалена.</h1>
       <p class="lead">
         Эти ответы не появятся в аккаунте снова. Общая комната доступна до окончания её срока.
       </p>
-      <a class="button secondary" [routerLink]="['/s', id]">К сравнению</a>
-    } @else if (room(); as session) {
+      <a class="button secondary" [routerLink]="['/s', state.id()]">К сравнению</a>
+    } @else if (state.room(); as session) {
       <h1 tabindex="-1">Оставим своё<br /><span class="hero-highlight">«скоро»?</span></h1>
       <p class="lead">Вот пять ответов, которые сохранятся в твоём аккаунте.</p>
       <p class="account-email-line">
         {{ accounts.account()?.email }}
-        <a class="text-button" routerLink="/login" [queryParams]="{ returnTo: '/save/' + id }"
+        <a
+          class="text-button"
+          routerLink="/login"
+          [queryParams]="{ returnTo: '/save/' + state.id() }"
           >Другой аккаунт</a
         >
       </p>
@@ -75,8 +82,8 @@
           ><input
             id="save-consent"
             type="checkbox"
-            [formControl]="consent"
-            [attr.disabled]="busy() || uncertain() ? '' : null"
+            [formControl]="state.consent"
+            [attr.disabled]="state.busy() || state.uncertain() ? '' : null"
           /><span
             >Сохранить только мои пять ответов до удаления мной личной записи или аккаунта.</span
           ></label
@@ -88,30 +95,38 @@
         <button
           type="submit"
           class="button primary full-width"
-          [disabled]="!consent.value || busy() || uncertain() || coolingDown()"
+          [disabled]="
+            !state.consent.value || state.busy() || state.uncertain() || state.coolingDown()
+          "
         >
           {{
-            busy() ? 'Сохраняем…' : uncertain() ? 'Проверяем сохранение…' : 'Сохранить мои ответы'
+            state.busy()
+              ? 'Сохраняем…'
+              : state.uncertain()
+                ? 'Проверяем сохранение…'
+                : 'Сохранить мои ответы'
           }}
           <span aria-hidden="true">↗</span>
         </button>
       </form>
-      <a class="text-button account-cancel" [routerLink]="['/s', id]">Оставить в этой комнате</a>
-    } @else if (!error()) {
+      <a class="text-button account-cancel" [routerLink]="['/s', state.id()]"
+        >Оставить в этой комнате</a
+      >
+    } @else if (!state.error()) {
       <h1 tabindex="-1">Пока нельзя<br />сохранить.</h1>
       <p class="lead">Личные ответы можно сохранить, когда вы оба закончите раунд.</p>
-      <a class="button secondary" [routerLink]="['/s', id]">Вернуться в комнату</a>
+      <a class="button secondary" [routerLink]="['/s', state.id()]">Вернуться в комнату</a>
     }
-    @if (error()) {
+    @if (state.error()) {
       <div class="notice error" role="alert">
-        <p>{{ error() }}</p>
+        <p>{{ state.error() }}</p>
         <button
           type="button"
           class="text-button"
-          (click)="uncertain() ? reconcile() : load()"
-          [disabled]="busy() || coolingDown()"
+          (click)="state.retry()"
+          [disabled]="state.busy() || state.coolingDown()"
         >
-          {{ uncertain() ? 'Проверить сохранение' : 'Повторить проверку' }}
+          {{ state.uncertain() ? 'Проверить сохранение' : 'Повторить проверку' }}
         </button>
       </div>
     }

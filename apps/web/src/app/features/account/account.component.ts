@@ -144,18 +144,11 @@ export class AccountComponent {
   }
 
   private async load(before?: string): Promise<void> {
-    const id = this.accounts.account()?.id;
-    if (!id || !this.accounts.known() || this.destroyRef.destroyed) return;
+    const access = this.accounts.readAccess();
+    if (!access || this.destroyRef.destroyed) return;
     const request = ++this.request;
-    const identityVersion = this.accounts.identityVersion();
-    const dataVersion = this.accounts.dataVersion();
     const current = (): boolean =>
-      !this.destroyRef.destroyed &&
-      request === this.request &&
-      this.accounts.known() &&
-      id === this.accounts.account()?.id &&
-      identityVersion === this.accounts.identityVersion() &&
-      dataVersion === this.accounts.dataVersion();
+      !this.destroyRef.destroyed && request === this.request && this.accounts.hasReadAccess(access);
     const document = this.host.nativeElement.ownerDocument;
     const focusedBefore = document.activeElement;
     this.failedBefore = before;

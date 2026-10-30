@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## F07: контекст доступа и состояние сохранения — 30 октября
+
+- `AccountReadAccess`, `readAccess()` и `hasReadAccess()` находятся рядом с identity/data signals в AccountService. Архив, личная запись, словарик, история и память навигации используют единый договор чтения. `captureMutation()` объединяет прежние generation/identityVersion guards; dataVersion и same-owner refresh не отменяют владельца мутации.
+- `SaveAnswersComponent` **225→47 строк**; локальный `SaveAnswersStateService` (243 строки) владеет Reactive Forms consent, запросами, snapshot/claim, uncertain result и cooldown. В компоненте остались шаблон/действия/DOM-фокус. Один effect запускает чтение после изменения доступа; отдельная команда сверяет аккаунт. Убраны `ngOnInit`, initialized и load(refreshAccess), `busy` вычисляется по активной операции. Route params отслеживаются реактивно; snapshot скрывается сразу при недействительном read access/смене комнаты. Чтение и save/reconcile используют разные проверки актуальности.
+- Baseline целевых E2E **8/8**, после изменения **10/10** PASS; финальный `npm run check` PASS, unit **208/208**, затем последовательно integration **43/43** и полный isolated E2E **29/29** (1,7 мин) PASS в `soon_test`. F08, SQL и зависимости не менялись; реальные устройства не проверялись. Аудит и архитектура актуализированы. Включено в коммит `Extract save answers state and centralize account access` 30 октября; препятствий нет.
+
 ## F06 и общий UUID — 30 октября
 
 - `accountError(error, fallback)` принимает явный контекстный текст. DictionaryStateService больше не выбирает поведение сравнением русских сообщений; известные ошибки и серверные validation messages сохраняют приоритет. Новые четыре unit-теста, включая сначала падавшую проверку custom fallback, PASS.

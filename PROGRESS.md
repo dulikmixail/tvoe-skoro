@@ -2,6 +2,13 @@
 
 Обновлено 30 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
 
+## F07 — завершён 30 октября
+
+- Согласованный объём: общие проверки read access рядом с AccountService, отдельный guard владельца мутации и локальный SaveAnswersStateService. В компоненте остаются шаблон/DOM-фокус/действия; существующие Reactive Forms и контракты сохраняются. F08/SQL/lint не входят в этап.
+- Рабочее дерево перед началом чистое, HEAD `e4938af`. Восемь целевых E2E PASS на исходной реализации. Добавлены пять unit на read/mutation guards; свежий финальный `npm run check` PASS, unit **208/208**. `AccountReadAccess`/`readAccess`/`hasReadAccess` и `captureMutation` теперь принадлежат AccountService; навигация и страницы пользуются ими. SaveAnswersComponent 225→47 строк, локальный StateService (243 строки) владеет consent/запросами/claim/cooldown; данные скрываются computed-проверкой доступа, номер запроса и активная операция разделены. `ngOnInit`, initialized и `load(refreshAccess)` убраны.
+- Целевые E2E на новом коде **10/10 PASS**, включая поздний ответ после same-owner refresh и переиспользование маршрута комнаты. Последовательно integration **43/43** и полный isolated E2E **29/29** (1,7 мин) PASS только в `soon_test`. Проверены прежние archive/dictionary/history/consent/owner/cursor сценарии; снимки/traces/video отключены, Mailpit локальный без relay, временные API остановлены runners. Основная БД и чужой порт не использовались.
+- Аудит, архитектура, правила read/mutation guards и локальные журналы актуализированы. Остаток: F08, F05, F10–F12 и отдельные необязательные helpers/дополнения аудита. DOM-восстановление и зависимости не менялись. По просьбе пользователя этап включён в коммит `Extract save answers state and centralize account access` 30 октября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Препятствий нет.
+
 ## Второй этап аудита — завершён 30 октября
 
 - Выполнены F06, общий UUID/мёртвый код и DTO/SQL-проекции F09. Убран выбор ошибки словарика по русскому тексту; `accountError` принимает явный fallback. Общий `isUuid` используется в shared, API и проверках return routes; три неиспользуемых backend-экспорта удалены.

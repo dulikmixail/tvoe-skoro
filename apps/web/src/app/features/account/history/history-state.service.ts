@@ -5,13 +5,10 @@ import { ActivatedRoute } from '@angular/router';
 import { Subject } from 'rxjs';
 import { isHistoryQuestionId } from '@soon/shared';
 import type { PersonalHistoryPage } from '@soon/shared';
-import { AccountService } from '../../../core/account/account.service';
+import { AccountService, type AccountReadAccess } from '../../../core/account/account.service';
 import { accountError } from '../../../core/account/account-errors';
 import { DictionaryNavigationStateService } from '../../../core/account/dictionary-navigation-state.service';
-import type {
-  AccountAccess,
-  HistoryMemory,
-} from '../../../core/account/dictionary-navigation-state.service';
+import type { HistoryMemory } from '../../../core/account/dictionary-navigation-state.service';
 import { historyPath, isPersonalEntryId } from '../../../core/account/history-route';
 import { historyScale, historyTicks } from './history-display';
 
@@ -41,13 +38,13 @@ export class HistoryStateService {
     initialValue: this.route.snapshot.paramMap,
   });
   private readonly snapshot = signal<PersonalHistoryPage | null>(null);
-  private readonly snapshotAccess = signal<AccountAccess | null>(null);
+  private readonly snapshotAccess = signal<AccountReadAccess | null>(null);
   private readonly loadedPages = signal(0);
   readonly entryId = computed(() => this.parameters().get('entryId') ?? '');
   readonly questionId = computed(() => this.parameters().get('questionId') ?? '');
   readonly returnTo = computed(() => historyPath(this.entryId(), this.questionId()));
   readonly page = computed(() =>
-    this.navigation.hasAccess(this.snapshotAccess()) ? this.snapshot() : null,
+    this.accounts.hasReadAccess(this.snapshotAccess()) ? this.snapshot() : null,
   );
   readonly records = computed(() => {
     const page = this.page();
@@ -121,7 +118,7 @@ export class HistoryStateService {
           this._loading.set(false);
           this._unavailable.set(true);
         } else if (known && account) {
-          if (memory?.page && this.navigation.hasAccess(memory.access)) {
+          if (memory?.page && this.accounts.hasReadAccess(memory.access)) {
             this.snapshot.set(memory.page);
             this.snapshotAccess.set(memory.access);
             this.loadedPages.set(memory.loadedPages);
@@ -190,7 +187,7 @@ export class HistoryStateService {
   }
 
   private async loadPage(before?: string, pages = 1): Promise<void> {
-    const access = this.navigation.access();
+    const access = this.accounts.readAccess();
     if (!access || this.destroyRef.destroyed) return;
     const entryId = this.entryId();
     const questionId = this.questionId();
@@ -200,7 +197,7 @@ export class HistoryStateService {
       request === this.request &&
       this.entryId() === entryId &&
       this.questionId() === questionId &&
-      this.navigation.hasAccess(access);
+      this.accounts.hasReadAccess(access);
     const pageRequest: HistoryPageRequest = { isCurrent: current };
     this.viewEvents.next({ type: 'loadStarted', request: pageRequest });
     this._loading.set(before === undefined);
@@ -297,7 +294,7 @@ export class HistoryStateService {
   remember(scrollY: number): void {
     const page = this.page();
     const access = this.snapshotAccess();
-    if (!page || !this.navigation.hasAccess(access)) return;
+    if (!page || !this.accounts.hasReadAccess(access)) return;
     this.navigation.rememberHistory({
       entryId: this.entryId(),
       questionId: this.questionId(),
@@ -329,7 +326,7 @@ export class HistoryStateService {
       isCurrent: () =>
         !this.destroyRef.destroyed &&
         this.routeKey === routeKey &&
-        this.navigation.hasAccess(access),
+        this.accounts.hasReadAccess(access),
     });
   }
 }

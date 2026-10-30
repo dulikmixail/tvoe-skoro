@@ -3,13 +3,10 @@ import { DestroyRef, Injectable, computed, effect, inject, signal, untracked } f
 import { Subject } from 'rxjs';
 import { normalizeDictionarySearch, roomThemeForVersion } from '@soon/shared';
 import type { PersonalAnswers, PersonalDictionaryQuery, RoomThemeId } from '@soon/shared';
-import { AccountService } from '../../../core/account/account.service';
+import { AccountService, type AccountReadAccess } from '../../../core/account/account.service';
 import { accountError } from '../../../core/account/account-errors';
 import { DictionaryNavigationStateService } from '../../../core/account/dictionary-navigation-state.service';
-import type {
-  AccountAccess,
-  DictionaryMemory,
-} from '../../../core/account/dictionary-navigation-state.service';
+import type { DictionaryMemory } from '../../../core/account/dictionary-navigation-state.service';
 import { dictionaryCards } from './dictionary-cards';
 
 type DictionaryFilters = Pick<PersonalDictionaryQuery, 'q' | 'themeId'>;
@@ -37,7 +34,7 @@ export class DictionaryStateService {
   private readonly viewEvents = new Subject<DictionaryViewEvent>();
   readonly viewEvents$ = this.viewEvents.asObservable();
   private readonly snapshots = signal<PersonalAnswers[]>([]);
-  private readonly snapshotAccess = signal<AccountAccess | null>(null);
+  private readonly snapshotAccess = signal<AccountReadAccess | null>(null);
   private readonly loadedPages = signal(0);
   private readonly appliedQuery = signal<DictionaryFilters>({});
   private readonly confirmedAccountId = signal<string | null | undefined>(undefined);
@@ -69,7 +66,7 @@ export class DictionaryStateService {
   readonly nextCursor = this._nextCursor.asReadonly();
   readonly rounds = computed(() => {
     const access = this.snapshotAccess();
-    if (!access || !this.navigation.hasAccess(access)) return [];
+    if (!access || !this.accounts.hasReadAccess(access)) return [];
     const query = this.appliedQuery();
     return this.snapshots()
       .filter((entry) => this.matchesTheme(entry, query))
@@ -117,7 +114,7 @@ export class DictionaryStateService {
           }
           this.confirmedAccountId.set(confirmedAccountId);
         }
-        if (initial && memory && this.navigation.hasAccess(memory.access)) {
+        if (initial && memory && this.accounts.hasReadAccess(memory.access)) {
           this.appliedQuery.set(memory.query);
           this.snapshots.set(memory.entries);
           this.snapshotAccess.set(memory.access);
@@ -240,20 +237,15 @@ export class DictionaryStateService {
   }
 
   private async loadPage(before?: string, pages = 1): Promise<void> {
-    const accountId = this.accounts.account()?.id;
-    if (!accountId || !this.accounts.known() || this.destroyRef.destroyed) return;
-    const access: AccountAccess = {
-      accountId,
-      identityVersion: this.accounts.identityVersion(),
-      dataVersion: this.accounts.dataVersion(),
-    };
+    const access = this.accounts.readAccess();
+    if (!access || this.destroyRef.destroyed) return;
     const query = this.appliedQuery();
     const request = ++this.request;
     const current = (): boolean =>
       !this.destroyRef.destroyed &&
       request === this.request &&
       this.appliedQuery() === query &&
-      this.navigation.hasAccess(access);
+      this.accounts.hasReadAccess(access);
     const pageRequest: DictionaryPageRequest = { isCurrent: current };
     this.viewEvents.next({ type: 'loadStarted', request: pageRequest });
     this._loading.set(before === undefined);
@@ -344,7 +336,7 @@ export class DictionaryStateService {
 
   rememberForHistory(entryId: string, questionId: string, scrollY: number): boolean {
     const access = this.snapshotAccess();
-    if (!access || !this.navigation.hasAccess(access)) return false;
+    if (!access || !this.accounts.hasReadAccess(access)) return false;
     this.navigation.rememberDictionary({
       draft: this.searchDraft(),
       themeId: this.selectedTheme(),
@@ -371,7 +363,7 @@ export class DictionaryStateService {
       isCurrent: () =>
         !this.destroyRef.destroyed &&
         this.appliedQuery() === query &&
-        this.navigation.hasAccess(access),
+        this.accounts.hasReadAccess(access),
     });
   }
 }

@@ -1,5 +1,5 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { DestroyRef, Injectable, inject, signal } from '@angular/core';
+import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 import type {
   Account,
@@ -14,6 +14,12 @@ import type {
   PersonalHistoryQuery,
 } from '@soon/shared';
 import { ambiguousSubmission } from '../http/request-errors';
+
+export interface AccountReadAccess {
+  readonly accountId: string;
+  readonly identityVersion: number;
+  readonly dataVersion: number;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AccountService {
@@ -30,6 +36,12 @@ export class AccountService {
   readonly known = this._known.asReadonly();
   readonly identityVersion = this._identityVersion.asReadonly();
   readonly dataVersion = this._dataVersion.asReadonly();
+  readonly readAccess = computed<AccountReadAccess | null>(() => {
+    const accountId = this.account()?.id;
+    return this.known() && accountId
+      ? { accountId, identityVersion: this.identityVersion(), dataVersion: this.dataVersion() }
+      : null;
+  });
 
   constructor() {
     try {
@@ -60,6 +72,24 @@ export class AccountService {
       this.pending = null;
     });
     void this.refresh().catch(() => {});
+  }
+
+  hasReadAccess(access: AccountReadAccess | null): boolean {
+    const current = this.readAccess();
+    return Boolean(
+      access &&
+      current &&
+      access.accountId === current.accountId &&
+      access.identityVersion === current.identityVersion &&
+      access.dataVersion === current.dataVersion,
+    );
+  }
+
+  /** A mutation may change dataVersion itself; same-owner freshness checks retain its ownership. */
+  captureMutation(): () => boolean {
+    const generation = this.generation;
+    const identityVersion = this.identityVersion();
+    return () => generation === this.generation && identityVersion === this.identityVersion();
   }
 
   refresh(): Promise<Account | null> {
@@ -171,10 +201,7 @@ export class AccountService {
     }
   }
   async deleteAccount(): Promise<void> {
-    const generation = this.generation;
-    const identityVersion = this.identityVersion();
-    const current = (): boolean =>
-      generation === this.generation && identityVersion === this.identityVersion();
+    const current = this.captureMutation();
     try {
       await this.protectedRequest(
         firstValueFrom(
@@ -246,8 +273,7 @@ export class AccountService {
     );
   }
   async deleteEntry(id: string): Promise<void> {
-    const generation = this.generation;
-    const identityVersion = this.identityVersion();
+    const current = this.captureMutation();
     await this.protectedRequest(
       firstValueFrom(
         this.http
@@ -255,8 +281,7 @@ export class AccountService {
           .pipe(timeout(15000)),
       ),
     );
-    if (generation === this.generation && identityVersion === this.identityVersion())
-      this.dataChanged();
+    if (current()) this.dataChanged();
   }
   claimState(id: string): Promise<PersonalAnswersState> {
     return this.protectedRequest(
@@ -268,8 +293,7 @@ export class AccountService {
     );
   }
   async save(id: string): Promise<PersonalAnswersState> {
-    const generation = this.generation;
-    const identityVersion = this.identityVersion();
+    const current = this.captureMutation();
     const result = await this.protectedRequest(
       firstValueFrom(
         this.http
@@ -279,8 +303,7 @@ export class AccountService {
           .pipe(timeout(15000)),
       ),
     );
-    if (generation === this.generation && identityVersion === this.identityVersion())
-      this.dataChanged();
+    if (current()) this.dataChanged();
     return result;
   }
 }

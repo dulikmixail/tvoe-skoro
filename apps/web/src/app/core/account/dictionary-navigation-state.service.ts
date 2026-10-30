@@ -7,14 +7,8 @@ import type {
   PersonalHistoryPage,
   RoomThemeId,
 } from '@soon/shared';
-import { AccountService } from './account.service';
+import { AccountService, type AccountReadAccess } from './account.service';
 import { historyPath, isCanonicalHistoryPath } from './history-route';
-
-export interface AccountAccess {
-  accountId: string;
-  identityVersion: number;
-  dataVersion: number;
-}
 
 export interface DictionaryPosition {
   entryId: string;
@@ -26,7 +20,7 @@ export interface DictionaryMemory {
   themeId: RoomThemeId | undefined;
   query: Pick<PersonalDictionaryQuery, 'q' | 'themeId'>;
   entries: PersonalAnswers[];
-  access: AccountAccess | null;
+  access: AccountReadAccess | null;
   loadedPages: number;
   nextCursor: string | null;
   scrollY: number;
@@ -37,7 +31,7 @@ export interface HistoryMemory {
   entryId: string;
   questionId: string;
   page: PersonalHistoryPage | null;
-  access: AccountAccess | null;
+  access: AccountReadAccess | null;
   loadedPages: number;
   scrollY: number;
   focusEntryId: string | null;
@@ -78,11 +72,11 @@ export class DictionaryNavigationStateService {
         this.journey.set({
           ...journey,
           dictionary:
-            journey.dictionary && !this.hasAccess(journey.dictionary.access)
+            journey.dictionary && !this.accounts.hasReadAccess(journey.dictionary.access)
               ? { ...journey.dictionary, entries: [], access: null, nextCursor: null }
               : journey.dictionary,
           history:
-            journey.history && !this.hasAccess(journey.history.access)
+            journey.history && !this.accounts.hasReadAccess(journey.history.access)
               ? { ...journey.history, page: null, access: null }
               : journey.history,
         });
@@ -119,28 +113,6 @@ export class DictionaryNavigationStateService {
     });
   }
 
-  access(): AccountAccess | null {
-    const accountId = this.accounts.account()?.id;
-    return this.accounts.known() && accountId
-      ? {
-          accountId,
-          identityVersion: this.accounts.identityVersion(),
-          dataVersion: this.accounts.dataVersion(),
-        }
-      : null;
-  }
-
-  hasAccess(access: AccountAccess | null): boolean {
-    const current = this.access();
-    return Boolean(
-      access &&
-      current &&
-      current.accountId === access.accountId &&
-      current.identityVersion === access.identityVersion &&
-      current.dataVersion === access.dataVersion,
-    );
-  }
-
   private ownedJourney(): Journey | null {
     const journey = this.journey();
     if (!journey) return null;
@@ -151,7 +123,7 @@ export class DictionaryNavigationStateService {
   dictionary(): DictionaryMemory | null {
     const state = this.ownedJourney()?.dictionary;
     if (!state) return null;
-    return this.hasAccess(state.access)
+    return this.accounts.hasReadAccess(state.access)
       ? state
       : { ...state, entries: [], access: null, nextCursor: null };
   }
@@ -163,12 +135,14 @@ export class DictionaryNavigationStateService {
   history(entryId: string, questionId: string): HistoryMemory | null {
     const state = this.ownedJourney()?.history;
     if (!state || state.entryId !== entryId || state.questionId !== questionId) return null;
-    return this.hasAccess(state.access) ? state : { ...state, page: null, access: null };
+    return this.accounts.hasReadAccess(state.access)
+      ? state
+      : { ...state, page: null, access: null };
   }
 
   rememberDictionary(state: DictionaryMemory): void {
-    const access = this.access();
-    if (!access || !this.hasAccess(state.access)) return;
+    const access = this.accounts.readAccess();
+    if (!access || !this.accounts.hasReadAccess(state.access)) return;
     const journey = this.ownedJourney();
     this.journey.set({
       ownerId: access.accountId,
@@ -180,7 +154,7 @@ export class DictionaryNavigationStateService {
   }
 
   beginHistory(entryId: string, questionId: string): void {
-    const access = this.access();
+    const access = this.accounts.readAccess();
     if (!access) return;
     const journey = this.ownedJourney();
     const history = journey?.history;
@@ -205,8 +179,8 @@ export class DictionaryNavigationStateService {
   }
 
   rememberHistory(state: HistoryMemory): void {
-    const access = this.access();
-    if (!access || !this.hasAccess(state.access)) return;
+    const access = this.accounts.readAccess();
+    if (!access || !this.accounts.hasReadAccess(state.access)) return;
     const journey = this.ownedJourney();
     this.journey.set({
       ownerId: access.accountId,
@@ -219,7 +193,7 @@ export class DictionaryNavigationStateService {
 
   beginSource(entryId: string): void {
     const journey = this.ownedJourney();
-    if (!journey?.history || !this.access()) return;
+    if (!journey?.history || !this.accounts.readAccess()) return;
     this.journey.set({ ...journey, sourceEntryId: entryId });
     this.renewExpiry();
   }
@@ -227,7 +201,7 @@ export class DictionaryNavigationStateService {
   sourceReturn(entryId: string): string | null {
     const journey = this.ownedJourney();
     const history = journey?.history;
-    return this.access() && journey?.sourceEntryId === entryId && history
+    return this.accounts.readAccess() && journey?.sourceEntryId === entryId && history
       ? historyPath(history.entryId, history.questionId)
       : null;
   }

@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## F07: read/mutation guards и SaveAnswersStateService — 30 октября
+
+- Четыре новых browser-сценария сохранения сначала проверены на исходной сборке вместе с прежними гонками — **8/8 PASS**: отсутствие private requests до подтверждения доступа, повтор после ошибки проверки, неоднозначный save с результатом saved/available и уход при pending read. После реализации добавлены same-owner refresh и переход между комнатами при reuse компонента; целевой файл **10/10 PASS**. Проверяются настоящий render/effects, HTTP-порядок/число запросов, consent/busy и отсутствие page errors, без обращения к приватному состоянию.
+- Пять новых unit реального AccountService через Angular DI/HttpClient Subjects проверяют немедленную инвалидизацию read access, сохранение ownership при refresh/собственном save, повторный login с прежним ID, logout и destroy. AccountService **22/22 PASS**.
+- Финальный `npm run check` PASS: lint 0 warnings, форматирование, строгий TS тестов, сборки API/production web, unit **208/208**. Последовательно integration **43/43** и полный isolated E2E **29/29** (1,7 мин) PASS только в `soon_test`; существующие archive/dictionary/history/owner/cursor сценарии сохранены. Снимки/traces/video отключены, Mailpit локальный без relay, временные API остановлены runners; основная БД и чужой порт не использовались. Ops/реальные устройства/HTTPS не проверялись; F08 не менялся. Включено в коммит `Extract save answers state and centralize account access` 30 октября; при фиксации проверен diff, тесты повторно не запускались.
+
 ## Второй этап: F06, UUID/мёртвый код, F09 — 30 октября
 
 - Новый `account-errors.test.ts`: default/custom fallback, неизвестная/сетевая ошибка и сохранение специальных ошибок/серверного validation message — **4/4**. До изменения custom fallback давал **1 ожидаемое падение**. Общий `isUuid` проверен на допустимый прежний формат, отсутствие coercion и отклонение мусора; существующие return-route тесты расширены. Целевой набор unit **108/108** PASS.
