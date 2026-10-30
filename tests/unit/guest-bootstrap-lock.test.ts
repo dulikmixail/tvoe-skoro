@@ -1,12 +1,26 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { serializeGuestBootstrap } from '../../apps/web/src/app/core/browser-storage/guest-bootstrap-lock';
-import { MemoryStorage } from '../support/memory-storage';
+
+function deferred() {
+  let release = (): void => {};
+  const promise = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  return { promise, release };
+}
+
+function denied(): Error {
+  const error = new Error('synthetic storage policy denial');
+  error.name = 'SecurityError';
+  return error;
+}
 
 it('uses a shared exclusive Web Lock until bootstrap and cookie response finish', async () => {
   let queue = Promise.resolve();
-  let active = 0;
-  let maximum = 0;
+  const gate = deferred();
+  const entered = deferred();
+  const calls: number[] = [];
   const names: string[] = [];
   const locks = {
     request: (name: string, options: LockOptions, operation: () => Promise<void>) => {
@@ -17,54 +31,74 @@ it('uses a shared exclusive Web Lock until bootstrap and cookie response finish'
       return result;
     },
   } as Pick<LockManager, 'request'>;
-  const bootstrap = async () => {
-    maximum = Math.max(maximum, ++active);
-    await new Promise((resolve) => setTimeout(resolve, 5));
-    active -= 1;
-  };
-  await Promise.all([
-    serializeGuestBootstrap(bootstrap, { locks }),
-    serializeGuestBootstrap(bootstrap, { locks }),
-  ]);
-  assert.equal(maximum, 1);
+  const first = serializeGuestBootstrap(
+    async () => {
+      calls.push(1);
+      entered.release();
+      await gate.promise;
+    },
+    { locks },
+  );
+  const second = serializeGuestBootstrap(
+    async () => {
+      calls.push(2);
+    },
+    { locks },
+  );
+  await entered.promise;
+  assert.deepEqual(calls, [1]);
+  gate.release();
+  await Promise.all([first, second]);
+  assert.deepEqual(calls, [1, 2]);
   assert.deepEqual(names, ['soon-guest-bootstrap', 'soon-guest-bootstrap']);
 });
 
-it('coordinates an HTTP fallback without randomUUID and stores queue metadata only', async () => {
-  const storage = new MemoryStorage();
-  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto');
-  const cryptoWithoutSecureApis = { getRandomValues: crypto.getRandomValues.bind(crypto) };
-  Object.defineProperty(globalThis, 'crypto', {
+it('keeps the per-tab queue usable after failure when all shared storage is blocked', async () => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'indexedDB');
+  Object.defineProperty(globalThis, 'indexedDB', {
     configurable: true,
-    value: cryptoWithoutSecureApis,
+    get: () => {
+      throw denied();
+    },
   });
+  const gate = deferred();
+  const entered = deferred();
+  const calls: number[] = [];
   try {
-    await serializeGuestBootstrap(
-      async () => {
-        assert.equal(storage.length, 1);
-        const queued = JSON.parse(storage.getItem(storage.key(0)!)!);
-        assert.deepEqual(Object.keys(queued).sort(), ['choosing', 'expiresAt', 'ticket']);
-        assert.equal(queued.choosing, false);
-      },
-      { storage },
-    );
-    assert.equal(storage.length, 0);
+    const failure = new Error('synthetic bootstrap failure');
+    const first = serializeGuestBootstrap(async () => {
+      calls.push(1);
+      entered.release();
+      await gate.promise;
+      throw failure;
+    }, {});
+    const rejection = assert.rejects(first, (error) => error === failure);
+    const second = serializeGuestBootstrap(async () => {
+      calls.push(2);
+      return 'accepted';
+    }, {});
+    await entered.promise;
+    assert.deepEqual(calls, [1]);
+    gate.release();
+    await rejection;
+    assert.equal(await second, 'accepted');
+    assert.deepEqual(calls, [1, 2]);
   } finally {
-    if (original) Object.defineProperty(globalThis, 'crypto', original);
+    gate.release();
+    if (original) Object.defineProperty(globalThis, 'indexedDB', original);
+    else Reflect.deleteProperty(globalThis, 'indexedDB');
   }
 });
 
 it('falls back when Web Locks are denied before starting and never retries a failed operation', async () => {
-  const storage = new MemoryStorage();
-  const denial = new Error('synthetic lock denial');
-  denial.name = 'SecurityError';
+  const denial = denied();
   const locks = { request: () => Promise.reject(denial) } as Pick<LockManager, 'request'>;
   let calls = 0;
   await serializeGuestBootstrap(
     async () => {
       calls += 1;
     },
-    { locks, storage },
+    { locks },
   );
   assert.equal(calls, 1);
   const directLocks = {
@@ -76,27 +110,95 @@ it('falls back when Web Locks are denied before starting and never retries a fai
         calls += 1;
         throw denial;
       },
-      { locks: directLocks, storage },
+      { locks: directLocks },
     ),
+    (error) => error === denial,
   );
   assert.equal(calls, 2);
 });
 
-it('expires abandoned fallback tickets and preserves success when storage becomes blocked', async () => {
-  const storage = new MemoryStorage();
-  storage.setItem(
-    'soon:guest-bootstrap:queue:abandoned',
-    JSON.stringify({ choosing: true, ticket: 0, expiresAt: 0 }),
-  );
-  const result = await serializeGuestBootstrap(
-    async () => {
-      storage.removeItem = () => {
-        throw new Error('synthetic storage denial');
-      };
-      return 'cookie accepted';
+it('permits one tab when IndexedDB opening is denied synchronously or asynchronously', async () => {
+  let calls = 0;
+  const syncFactory = {
+    open: () => {
+      throw denied();
     },
-    { storage },
+  };
+  await serializeGuestBootstrap(
+    async () => {
+      calls += 1;
+    },
+    { indexedDB: syncFactory },
   );
-  assert.equal(result, 'cookie accepted');
-  assert.equal(storage.values.has('soon:guest-bootstrap:queue:abandoned'), false);
+  const asyncFactory = {
+    open: () => {
+      const request = { error: denied() } as IDBOpenDBRequest;
+      queueMicrotask(() => request.onerror?.(new Event('error')));
+      return request;
+    },
+  };
+  await serializeGuestBootstrap(
+    async () => {
+      calls += 1;
+    },
+    { indexedDB: asyncFactory },
+  );
+  assert.equal(calls, 2);
+});
+
+it('does not bypass the shared queue on an unexpected database failure', async () => {
+  const failure = new Error('synthetic database failure');
+  const factory = {
+    open: () => {
+      throw failure;
+    },
+  };
+  let calls = 0;
+  await assert.rejects(
+    serializeGuestBootstrap(
+      async () => {
+        calls += 1;
+      },
+      { indexedDB: factory },
+    ),
+    (error) => error === failure,
+  );
+  assert.equal(calls, 0);
+});
+
+it('does not start an operation on a blocked upgrade and closes a late connection', async () => {
+  let closed = false;
+  let aborted = false;
+  let calls = 0;
+  const request = {
+    result: {
+      close: () => {
+        closed = true;
+      },
+    },
+    transaction: {
+      abort: () => {
+        aborted = true;
+      },
+    },
+  } as unknown as IDBOpenDBRequest;
+  const factory = {
+    open: () => {
+      queueMicrotask(() => request.onblocked?.(new Event('blocked') as IDBVersionChangeEvent));
+      return request;
+    },
+  };
+  await assert.rejects(
+    serializeGuestBootstrap(
+      async () => {
+        calls += 1;
+      },
+      { indexedDB: factory },
+    ),
+  );
+  request.onupgradeneeded?.(new Event('upgradeneeded') as IDBVersionChangeEvent);
+  request.onsuccess?.(new Event('success'));
+  assert.equal(aborted, true);
+  assert.equal(closed, true);
+  assert.equal(calls, 0);
 });

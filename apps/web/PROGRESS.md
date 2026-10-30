@@ -1,5 +1,12 @@
 # Frontend: точка продолжения
 
+## F13: гостевой bootstrap между вкладками — 30 октября
+
+- Подтверждена гонка fallback: при одновременном старте обе вкладки видели только свой localStorage ticket=1 и начинали HTTP. Ранний переход второй вкладки объясняет прежние падения busy. Уточнённый E2E с удержанием всех запросов сначала упал с 2 вместо 1; временная диагностика удалена без сохранения cookie/приглашений.
+- `serializeGuestBootstrap` использует Web Locks, затем транзакционную FIFO-очередь IndexedDB (`soon:guest-bootstrap` / `queue`). AutoIncrement-номер подтверждается commit до HTTP; значение содержит только expiresAt. Сохранены lease 45с, продление каждые 5с, ограничение ожидания и cleanup. Ошибка захвата не обходит очередь, ошибка cleanup не маскирует HTTP-результат; при полном запрете API остаётся single-tab очередь. RoomApiService, UI и зависимости не менялись.
+- Unit модуля **6/6**, серия двух режимов **20/20 E2E**, расширенные целевые **9/9 PASS**. Финальный check unit **225/225**, затем integration **43/43** и полный isolated E2E **38/38** (1,8 мин) PASS только в `soon_test`, Mailpit локальный без relay. Проверены реальные транзакции, обе комнаты после reload, blocked/denied APIs, orphan/invalid tickets, HTTP failure/retry, lease renewal, enqueue abort и cleanup denial; page errors отсутствуют.
+- F13 завершён, общий E2E зелёный. Документы актуализированы, по просьбе пользователя этап включён в коммит `Fix cross-tab guest bootstrap fallback with IndexedDB` 30 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. Следующие этапы — F10–F12/F05; ops/устройства/HTTPS не повторялись.
+
 ## F08: позиция и фокус после возврата — 30 октября
 
 - DOM-восстановление перенесено из DictionaryNavigationStateService в локальный PagePositionRestoreService, предоставляемый Dictionary/History. Память journey/TTL/снимков/позиций сохранена. `prepareRestore` фиксирует navigation ID/фокус до render; callback `afterNextRender` и Scroll того же перехода независимо разрешают один финальный rAF. Ожидания восьми кадров и polling нет.
