@@ -115,3 +115,142 @@ it('a protected 401 captured before a successful freshness check does not revoke
     fixture.close();
   }
 });
+
+it('clears the current account after its acknowledged deletion', async () => {
+  const fixture = await setup();
+  try {
+    const deletion = fixture.accounts.deleteAccount();
+    fixture.requests[1].response.next(undefined);
+    fixture.requests[1].response.complete();
+    await deletion;
+    assert.equal(fixture.accounts.account(), null);
+    assert.equal(fixture.accounts.known(), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('hides the current account when deletion has an ambiguous outcome', async () => {
+  const fixture = await setup();
+  try {
+    const deletion = fixture.accounts.deleteAccount();
+    const failed = assert.rejects(deletion);
+    fixture.requests[1].response.error(new HttpErrorResponse({ status: 0 }));
+    await failed;
+    assert.equal(fixture.accounts.account(), null);
+    assert.equal(fixture.accounts.known(), false);
+  } finally {
+    fixture.close();
+  }
+});
+
+for (const outcome of ['success', 'network failure', 'server failure', 'unauthorized'] as const) {
+  it(`preserves a newer login after a stale account deletion ${outcome}`, async () => {
+    const fixture = await setup();
+    try {
+      const deletion = fixture.accounts.deleteAccount();
+      const completed = outcome === 'success' ? deletion : assert.rejects(deletion);
+      const verification = fixture.accounts.verify('fixture-challenge', '123456');
+      const newer = { id: 'new-owner', email: 'new-owner@integration.invalid' };
+      fixture.requests[2].response.next({ account: newer });
+      fixture.requests[2].response.complete();
+      await verification;
+      const identityVersion = fixture.accounts.identityVersion();
+      const dataVersion = fixture.accounts.dataVersion();
+
+      if (outcome === 'success') {
+        fixture.requests[1].response.next(undefined);
+        fixture.requests[1].response.complete();
+      } else {
+        const status = outcome === 'network failure' ? 0 : outcome === 'server failure' ? 503 : 401;
+        fixture.requests[1].response.error(new HttpErrorResponse({ status }));
+      }
+      await completed;
+
+      assert.deepEqual(fixture.accounts.account(), newer);
+      assert.equal(fixture.accounts.known(), true);
+      assert.equal(fixture.accounts.identityVersion(), identityVersion);
+      assert.equal(fixture.accounts.dataVersion(), dataVersion);
+    } finally {
+      fixture.close();
+    }
+  });
+}
+
+it('preserves an account switch confirmed by refresh before an old deletion completes', async () => {
+  const fixture = await setup();
+  try {
+    const deletion = fixture.accounts.deleteAccount();
+    const refresh = fixture.accounts.refresh();
+    const newer = { id: 'refreshed-owner', email: 'refreshed@integration.invalid' };
+    fixture.requests[2].response.next({ account: newer });
+    fixture.requests[2].response.complete();
+    await refresh;
+    fixture.requests[1].response.next(undefined);
+    fixture.requests[1].response.complete();
+    await deletion;
+    assert.deepEqual(fixture.accounts.account(), newer);
+    assert.equal(fixture.accounts.known(), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+it('still applies deletion after a freshness check confirms the same owner', async () => {
+  const fixture = await setup();
+  try {
+    const deletion = fixture.accounts.deleteAccount();
+    const refresh = fixture.accounts.refresh();
+    fixture.requests[2].response.next({ account: fixture.account });
+    fixture.requests[2].response.complete();
+    await refresh;
+    fixture.requests[1].response.next(undefined);
+    fixture.requests[1].response.complete();
+    await deletion;
+    assert.equal(fixture.accounts.account(), null);
+    assert.equal(fixture.accounts.known(), true);
+  } finally {
+    fixture.close();
+  }
+});
+
+for (const mutation of ['save', 'deleteEntry'] as const) {
+  for (const owner of ['same', 'verified', 'refreshed'] as const) {
+    it(`${mutation} invalidates archive data only for its current owner (${owner})`, async () => {
+      const fixture = await setup();
+      try {
+        const pending = fixture.accounts[mutation]('fixture-entry');
+        if (owner === 'verified') {
+          const verification = fixture.accounts.verify('fixture-challenge', '123456');
+          fixture.requests[2].response.next({
+            account: { id: 'verified-owner', email: 'verified@integration.invalid' },
+          });
+          fixture.requests[2].response.complete();
+          await verification;
+        } else {
+          const refresh = fixture.accounts.refresh();
+          fixture.requests[2].response.next({
+            account:
+              owner === 'same'
+                ? fixture.account
+                : { id: 'refreshed-owner', email: 'refreshed@integration.invalid' },
+          });
+          fixture.requests[2].response.complete();
+          await refresh;
+        }
+        const dataVersion = fixture.accounts.dataVersion();
+        const account = fixture.accounts.account();
+        fixture.requests[1].response.next(
+          mutation === 'save' ? { status: 'saved', entryId: 'fixture-entry' } : undefined,
+        );
+        fixture.requests[1].response.complete();
+        await pending;
+        assert.deepEqual(fixture.accounts.account(), account);
+        assert.equal(fixture.accounts.known(), true);
+        assert.equal(fixture.accounts.dataVersion(), dataVersion + (owner === 'same' ? 1 : 0));
+      } finally {
+        fixture.close();
+      }
+    });
+  }
+}

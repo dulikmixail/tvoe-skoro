@@ -171,6 +171,10 @@ export class AccountService {
     }
   }
   async deleteAccount(): Promise<void> {
+    const generation = this.generation;
+    const identityVersion = this.identityVersion();
+    const current = (): boolean =>
+      generation === this.generation && identityVersion === this.identityVersion();
     try {
       await this.protectedRequest(
         firstValueFrom(
@@ -179,9 +183,9 @@ export class AccountService {
             .pipe(timeout(15000)),
         ),
       );
-      this.changed(null);
+      if (current()) this.changed(null);
     } catch (error) {
-      if (ambiguousSubmission(error)) {
+      if (current() && ambiguousSubmission(error)) {
         this.clearIdentity();
         this.dataChanged();
       }
@@ -242,6 +246,8 @@ export class AccountService {
     );
   }
   async deleteEntry(id: string): Promise<void> {
+    const generation = this.generation;
+    const identityVersion = this.identityVersion();
     await this.protectedRequest(
       firstValueFrom(
         this.http
@@ -249,7 +255,8 @@ export class AccountService {
           .pipe(timeout(15000)),
       ),
     );
-    this.dataChanged();
+    if (generation === this.generation && identityVersion === this.identityVersion())
+      this.dataChanged();
   }
   claimState(id: string): Promise<PersonalAnswersState> {
     return this.protectedRequest(
@@ -261,6 +268,8 @@ export class AccountService {
     );
   }
   async save(id: string): Promise<PersonalAnswersState> {
+    const generation = this.generation;
+    const identityVersion = this.identityVersion();
     const result = await this.protectedRequest(
       firstValueFrom(
         this.http
@@ -270,7 +279,8 @@ export class AccountService {
           .pipe(timeout(15000)),
       ),
     );
-    this.dataChanged();
+    if (generation === this.generation && identityVersion === this.identityVersion())
+      this.dataChanged();
     return result;
   }
 }

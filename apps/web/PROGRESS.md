@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## F01–F03: актуальность мутаций и cooldown — 29 октября
+
+- Поздние deleteAccount/save/deleteEntry проверяют generation/identityVersion перед изменением identity или инвалидацией архива; смена владельца через verify и refresh защищена. dataVersion намеренно не входит в mutation guard: собственное сохранение и same-owner freshness остаются рабочими.
+- Старые finally submit/reconcile в SaveAnswers больше не снимают busy новой операции. Access refresh во время Retry-After завершает ложный loading и сохраняет видимый retry, который не активен до deadline. State service/формы/согласие/API не перестраивались.
+- AccountService unit **17/17**, полный check unit **196/196**, integration **43/43**, full isolated E2E **23/23** и focused browser-регрессии **4/4** PASS. Новые browser-тесты используют настоящий Angular render/effect и управляемые HTTP/часы, проверяют отсутствие page errors. Независимое ревью без блокеров; реальные устройства не проверялись. Следующие улучшения — по `docs/CODEBASE_AUDIT_2026-10-29.md`. Включено в коммит `Fix async account races and migration cleanup` 30 октября.
+
 ## Разделение shared (пункт 4) — 28 октября
 
 - `packages/shared/src/index.ts` стал публичной точкой реэкспортов на 11 строк. Вопросы/темы, ответы, комнаты, аккаунт, личный архив, словарик, история и общая валидация находятся в отдельных файлах; прежние 50 экспортов и импорты web сохранены. Компоненты, сервисы и поведение UI в этом этапе не менялись.

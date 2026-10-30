@@ -2,7 +2,7 @@ import 'dotenv/config';
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { Pool } from 'pg';
+import { Pool, type PoolClient } from 'pg';
 
 export async function migrate(
   databaseUrl = process.env.DATABASE_URL,
@@ -10,9 +10,14 @@ export async function migrate(
 ): Promise<void> {
   if (!databaseUrl) throw new Error('DATABASE_URL is required');
   const pool = new Pool({ connectionString: databaseUrl, max: 1, connectionTimeoutMillis: 5000 });
-  const client = await pool.connect();
+  let client: PoolClient | undefined;
+  let locked = false;
+  let discard = false;
+  let failure: { error: unknown } | undefined;
   try {
+    client = await pool.connect();
     await client.query('SELECT pg_advisory_lock(726301910)');
+    locked = true;
     await client.query(
       'CREATE TABLE IF NOT EXISTS schema_migrations (name TEXT PRIMARY KEY, checksum TEXT NOT NULL, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())',
     );
@@ -39,15 +44,44 @@ export async function migrate(
         await client.query('COMMIT');
         process.stdout.write(`Applied ${name}\n`);
       } catch (error) {
-        await client.query('ROLLBACK');
+        try {
+          await client.query('ROLLBACK');
+        } catch {
+          discard = true;
+        }
         throw error;
       }
     }
+  } catch (error) {
+    failure = { error };
+    // A lock request may have reached PostgreSQL even if its response was lost.
+    if (!locked) discard = true;
   } finally {
-    await client.query('SELECT pg_advisory_unlock(726301910)');
-    client.release();
-    await pool.end();
+    try {
+      if (client) {
+        try {
+          // Destroying an unusable connection also releases its session-level lock.
+          if (locked && !discard) await client.query('SELECT pg_advisory_unlock(726301910)');
+        } catch (error) {
+          discard = true;
+          failure ??= { error };
+        } finally {
+          try {
+            client.release(discard);
+          } catch (error) {
+            failure ??= { error };
+          }
+        }
+      }
+    } finally {
+      try {
+        await pool.end();
+      } catch (error) {
+        failure ??= { error };
+      }
+    }
   }
+  if (failure) throw failure.error;
 }
 if (require.main === module) {
   void migrate().catch(() => {

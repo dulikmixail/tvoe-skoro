@@ -83,7 +83,12 @@ export class SaveAnswersComponent implements OnInit {
   }
 
   protected async load(refreshAccess = true): Promise<void> {
-    if (this.coolingDown() || this.destroyRef.destroyed) return;
+    if (this.destroyRef.destroyed) return;
+    if (this.coolingDown()) {
+      // A freshness check can finish during Retry-After; no data request is running.
+      this.loading.set(false);
+      return;
+    }
     const operation = ++this.operation;
     this.loading.set(true);
     this.error.set('');
@@ -153,7 +158,7 @@ export class SaveAnswersComponent implements OnInit {
         reconcile = true;
       } else this.error.set(accountError(error));
     } finally {
-      if (!this.destroyRef.destroyed) this.busy.set(false);
+      if (this.current(operation, accountId)) this.busy.set(false);
     }
     if (reconcile) await this.reconcile();
   }
@@ -188,7 +193,7 @@ export class SaveAnswersComponent implements OnInit {
         'Пока не удалось проверить сохранение. Восстанови подключение и повтори проверку.',
       );
     } finally {
-      if (!this.destroyRef.destroyed) this.busy.set(false);
+      if (this.current(operation, accountId)) this.busy.set(false);
     }
   }
 
