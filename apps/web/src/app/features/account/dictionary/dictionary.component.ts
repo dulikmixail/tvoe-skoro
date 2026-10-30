@@ -13,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 import { ROOM_THEMES } from '@soon/shared';
 import { AccountService } from '../../../core/account/account.service';
 import { DictionaryNavigationStateService } from '../../../core/account/dictionary-navigation-state.service';
+import { PagePositionRestoreService } from '../../../core/routing/page-position-restore.service';
 import { historyPath } from '../../../core/account/history-route';
 import { themeTitle } from '../../../shared/themes/theme-presentation';
 import { formatRange } from '../../../shared/time/time-format';
@@ -24,7 +25,7 @@ import type { DictionaryPageRequest, DictionaryViewEvent } from './dictionary-st
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink],
-  providers: [DictionaryStateService],
+  providers: [DictionaryStateService, PagePositionRestoreService],
   templateUrl: './dictionary.component.html',
   styleUrl: './dictionary.component.css',
 })
@@ -36,6 +37,7 @@ export class DictionaryComponent {
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly navigation = inject(DictionaryNavigationStateService);
+  private readonly position = inject(PagePositionRestoreService);
   protected readonly themes = ROOM_THEMES;
   protected readonly themeTitle = themeTitle;
   protected readonly format = formatRange;
@@ -50,7 +52,6 @@ export class DictionaryComponent {
       if (!this.dictionary.returning)
         this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
     });
-    this.destroyRef.onDestroy(() => this.navigation.cancelPositionRestore());
   }
 
   protected submitSearch(event: Event): void {
@@ -78,7 +79,7 @@ export class DictionaryComponent {
     const document = this.host.nativeElement.ownerDocument;
     switch (event.type) {
       case 'cancelRestore':
-        this.navigation.cancelPositionRestore();
+        this.position.cancel();
         break;
       case 'loadStarted':
         this.pageFocus = { request: event.request, element: document.activeElement };
@@ -103,33 +104,27 @@ export class DictionaryComponent {
         );
         break;
       }
-      case 'restorePosition':
-        afterNextRender(
-          () => {
-            this.navigation.restorePosition(
-              this.host.nativeElement,
-              event.position.scrollY,
-              () => {
-                const focus = event.position.focus;
-                if (!focus) return null;
-                return (
-                  [
-                    ...this.host.nativeElement.querySelectorAll<HTMLElement>(
-                      '[data-history-entry]',
-                    ),
-                  ].find(
-                    (element) =>
-                      element.dataset['historyEntry'] === focus.entryId &&
-                      element.dataset['historyQuestion'] === focus.questionId,
-                  ) ?? null
-                );
-              },
-              event.isCurrent,
+      case 'restorePosition': {
+        const restore = this.position.prepareRestore({
+          scrollY: event.position.scrollY,
+          findTarget: () => {
+            const focus = event.position.focus;
+            if (!focus) return null;
+            return (
+              [
+                ...this.host.nativeElement.querySelectorAll<HTMLElement>('[data-history-entry]'),
+              ].find(
+                (element) =>
+                  element.dataset['historyEntry'] === focus.entryId &&
+                  element.dataset['historyQuestion'] === focus.questionId,
+              ) ?? null
             );
           },
-          { injector: this.injector },
-        );
+          isCurrent: event.isCurrent,
+        });
+        afterNextRender(restore, { injector: this.injector });
         break;
+      }
     }
   }
 }

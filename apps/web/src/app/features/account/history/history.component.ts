@@ -14,6 +14,7 @@ import { dictionaryPhrase } from '@soon/shared';
 import type { Question } from '@soon/shared';
 import { AccountService } from '../../../core/account/account.service';
 import { DictionaryNavigationStateService } from '../../../core/account/dictionary-navigation-state.service';
+import { PagePositionRestoreService } from '../../../core/routing/page-position-restore.service';
 import { themeTitle } from '../../../shared/themes/theme-presentation';
 import { formatRange } from '../../../shared/time/time-format';
 import { HistoryStateService } from './history-state.service';
@@ -24,7 +25,7 @@ import type { HistoryPageRequest, HistoryViewEvent } from './history-state.servi
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [DatePipe, RouterLink],
-  providers: [HistoryStateService],
+  providers: [HistoryStateService, PagePositionRestoreService],
   templateUrl: './history.component.html',
   styleUrl: './history.component.css',
 })
@@ -36,6 +37,7 @@ export class HistoryComponent {
   private readonly injector = inject(Injector);
   private readonly router = inject(Router);
   private readonly navigation = inject(DictionaryNavigationStateService);
+  private readonly position = inject(PagePositionRestoreService);
   protected readonly phrase = dictionaryPhrase;
   protected readonly themeTitle = themeTitle;
   protected readonly format = formatRange;
@@ -52,7 +54,6 @@ export class HistoryComponent {
       )
         this.history.remember(window.scrollY);
     });
-    this.destroyRef.onDestroy(() => this.navigation.cancelPositionRestore());
   }
 
   protected tickPosition(question: Question, value: number): number {
@@ -73,7 +74,7 @@ export class HistoryComponent {
     const document = this.host.nativeElement.ownerDocument;
     switch (event.type) {
       case 'cancelRestore':
-        this.navigation.cancelPositionRestore();
+        this.position.cancel();
         break;
       case 'focusHeading':
         afterNextRender(
@@ -108,23 +109,20 @@ export class HistoryComponent {
         );
         break;
       }
-      case 'restorePosition':
-        afterNextRender(
-          () =>
-            this.navigation.restorePosition(
-              this.host.nativeElement,
-              event.position.scrollY,
-              () =>
-                event.position.focusEntryId
-                  ? this.host.nativeElement.querySelector<HTMLElement>(
-                      '#history-source-' + event.position.focusEntryId,
-                    )
-                  : null,
-              event.isCurrent,
-            ),
-          { injector: this.injector },
-        );
+      case 'restorePosition': {
+        const restore = this.position.prepareRestore({
+          scrollY: event.position.scrollY,
+          findTarget: () =>
+            event.position.focusEntryId
+              ? this.host.nativeElement.querySelector<HTMLElement>(
+                  '#history-source-' + event.position.focusEntryId,
+                )
+              : null,
+          isCurrent: event.isCurrent,
+        });
+        afterNextRender(restore, { injector: this.injector });
         break;
+      }
     }
   }
 }

@@ -120,6 +120,103 @@ async function inspectHistoryWidths(
   await page.setViewportSize({ width: 360, height: 900 });
 }
 
+for (const action of ['focus search', 'leave page'] as const) {
+  test(`returning after cache expiry respects a user who chooses to ${action} during page replay`, async ({
+    page,
+  }) => {
+    const saved = snapshots();
+    const anchor = saved[10];
+    const question = anchor.questions[3];
+    const replayStarted = deferred();
+    const replayResponse = deferred();
+    const reads: (string | null)[] = [];
+    let holdReplay = false;
+    const pageErrors: Error[] = [];
+    page.on('pageerror', (error) => pageErrors.push(error));
+    await page.route('**/api/account', (route) =>
+      route.fulfill({
+        status: 200,
+        json: { account: { id: 'position-owner', email: 'position@integration.invalid' } },
+      }),
+    );
+    await page.route('**/api/account/dictionary*', async (route) => {
+      const before = new URL(route.request().url()).searchParams.get('before');
+      reads.push(before);
+      if (holdReplay && before !== null) {
+        replayStarted.release();
+        await replayResponse.promise;
+      }
+      const start = before === null ? 0 : saved.findIndex((entry) => entry.id === before) + 1;
+      const entries = saved.slice(start, start + 10);
+      await route.fulfill({
+        status: 200,
+        json: { entries, nextCursor: start === 0 ? saved[9].id : null },
+      });
+    });
+    await page.route('**/api/account/answers/*/history/*', (route) =>
+      route.fulfill({
+        status: 200,
+        json: {
+          questionSetVersion: anchor.questionSetVersion,
+          question,
+          entries: historyEntries(saved, question.id).slice(0, 10),
+          nextCursor: null,
+        } satisfies PersonalHistoryPage,
+      }),
+    );
+    try {
+      await page.clock.install({ time: new Date('2026-10-30T12:00:00.000Z') });
+      await page.goto('/account/dictionary');
+      await expect(page.locator('.dictionary-round')).toHaveCount(10);
+      await page.getByRole('button', { name: 'Показать ещё раунды', exact: true }).click();
+      await expect(page.locator('.dictionary-round')).toHaveCount(11);
+      const source = page.locator(
+        `[data-history-entry="${anchor.id}"][data-history-question="${question.id}"]`,
+      );
+      await source.scrollIntoViewIfNeeded();
+      await source.focus();
+      expect(await page.evaluate(() => scrollY)).toBeGreaterThan(500);
+      await source.press('Enter');
+      await expect(page.locator('.history-record')).toHaveCount(10);
+      await page.clock.fastForward(300_001);
+      holdReplay = true;
+      await page.getByRole('link', { name: '← К словарику', exact: true }).click();
+      await replayStarted.promise;
+      const search = page.getByRole('searchbox', { name: 'Поиск по фразе', exact: true });
+      const home = page.getByRole('link', { name: 'Твоё скоро — на главную', exact: true });
+      if (action === 'focus search') await search.focus();
+      else {
+        await home.click();
+        await expect(page).toHaveURL('/');
+        await home.focus();
+      }
+      const position = await page.evaluate(() => scrollY);
+      await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+      const reply = page.waitForResponse((response) => {
+        const url = new URL(response.url());
+        return url.pathname === '/api/account/dictionary' && url.searchParams.has('before');
+      });
+      replayResponse.release();
+      await (await reply).finished();
+      await page.clock.runFor(250);
+      if (action === 'focus search') {
+        await expect(page.locator('.dictionary-round')).toHaveCount(11);
+        await expect(search).toBeFocused();
+      } else {
+        await expect(page.locator('.dictionary-page')).toHaveCount(0);
+        await expect(home).toBeFocused();
+      }
+      expect(Math.abs((await page.evaluate(() => scrollY)) - position)).toBeLessThan(3);
+      expect(reads).toEqual([null, saved[9].id, null, saved[9].id]);
+      expect(pageErrors).toEqual([]);
+    } finally {
+      replayResponse.release();
+      await page.clock.resume().catch(() => {});
+      await page.unrouteAll({ behavior: 'ignoreErrors' });
+    }
+  });
+}
+
 test('history keeps distinct own rounds, source focus and filtered dictionary pages while expired memory is fetched again', async ({
   page,
   baseURL,

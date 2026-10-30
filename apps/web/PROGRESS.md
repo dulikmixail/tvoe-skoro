@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## F08: позиция и фокус после возврата — 30 октября
+
+- DOM-восстановление перенесено из DictionaryNavigationStateService в локальный PagePositionRestoreService, предоставляемый Dictionary/History. Память journey/TTL/снимков/позиций сохранена. `prepareRestore` фиксирует navigation ID/фокус до render; callback `afterNextRender` и Scroll того же перехода независимо разрешают один финальный rAF. Ожидания восьми кадров и polling нет.
+- Ввод/фокус пользователя отслеживаются с создания страницы, включая ожидание API. Новый/отменённый переход, destroy, потеря доступа/актуальности и detached host отменяют работу; старый callback не завершает новую заявку. Для конфигурации без Router Scroll — явный WAIT_FOR_ROUTER_SCROLL=false; без navigation достаточно render. При исчезновении карточки сохранён обычный focus заголовка.
+- Browser baseline: поиск после TTL/replay терял фокус (ожидаемое падение), уход со страницы PASS. Unit сервиса **15/15**, финальный общий check unit **223/223**, целевые dictionary/history E2E **5/5 PASS**. Полный isolated E2E в `soon_test`: **30 PASS/1 FAIL**, прежний two-tab storage fallback bootstrap. Он воспроизводится и на отдельной исходной сборке `aa560a9` (3/3 FAIL), без F08; добавлен отдельный F13. F08 завершён, общий E2E не зелёный. Integration/ops/реальные устройства/HTTPS не повторялись; SQL/зависимости/Router config не менялись. Включено в коммит `Separate navigation memory from page position restoration` 30 октября.
+
 ## F07: контекст доступа и состояние сохранения — 30 октября
 
 - `AccountReadAccess`, `readAccess()` и `hasReadAccess()` находятся рядом с identity/data signals в AccountService. Архив, личная запись, словарик, история и память навигации используют единый договор чтения. `captureMutation()` объединяет прежние generation/identityVersion guards; dataVersion и same-owner refresh не отменяют владельца мутации.

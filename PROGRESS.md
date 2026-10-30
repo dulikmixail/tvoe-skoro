@@ -2,6 +2,14 @@
 
 Обновлено 30 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
 
+## F08 — завершён 30 октября; общий E2E имеет отдельный сбой F13
+
+- Согласованное продолжение: отделить память journey/TTL от DOM-восстановления; дождаться готового view и Scroll конкретной navigation без лимита кадров; явно определить режим без Router Scroll. Сохраняются access/request/destroy guards, отмена при новом переходе и пользовательский фокус. F05/F10–F12 и миграции не входят в этап.
+- Перед началом рабочее дерево чистое, HEAD `aa560a9`. На исходной сборке новый browser-сценарий перехвата фокуса поиска после TTL/replay упал, уход со страницы PASS; method-level проба также подтвердила ранний restore после 9 кадров без Scroll. Бизнес-память/TTL/owner/cursor сохранены.
+- Добавлен локальный PagePositionRestoreService: prepare до render, callback afterNextRender, ожидание точного navigation ID, один финальный frame без polling, отмена по пользовательскому вводу/фокусу/навигации/destroy. Явный режим без Router Scroll — WAIT_FOR_ROUTER_SCROLL=false; без текущей navigation достаточно render. DictionaryNavigationStateService больше не содержит DOM/rAF/Scroll-кода; компоненты делегируют новому сервису.
+- Unit нового сервиса **15/15 PASS**, финальный `npm run check` PASS, unit **223/223**. Целевые dictionary/history E2E **5/5 PASS**; полный isolated E2E в `soon_test`: **30 PASS/1 FAIL**. Сбой — прежний two-tab storage fallback bootstrap (2 запроса вместо 1). Одиночный повтор PASS, серия 10: 1 PASS/9 FAIL (в том числе ожидание busy); отдельная сборка исходного `aa560a9` без F08 дала 3/3 FAIL того же сценария. Код bootstrap/его тест не менялись; причина нестабильности требует отдельного разбора F13.
+- F08 реализован и проверен; общий E2E не объявляется зелёным. Аудит/архитектура/правила/журналы обновлены; следующий приоритет — F13, затем F05/F10–F12 и необязательные helpers. Временный baseline checkout удалён, API остановлены runners; все DB-проверки — только `soon_test`, Mailpit локальный без relay, снимки/traces/video отключены. Integration/ops/устройства этим DOM-этапом не повторялись. По просьбе пользователя этап включён в коммит `Separate navigation memory from page position restoration` 30 октября; при фиксации проверены состав изменений и diff, тесты повторно не запускались.
+
 ## F07 — завершён 30 октября
 
 - Согласованный объём: общие проверки read access рядом с AccountService, отдельный guard владельца мутации и локальный SaveAnswersStateService. В компоненте остаются шаблон/DOM-фокус/действия; существующие Reactive Forms и контракты сохраняются. F08/SQL/lint не входят в этап.

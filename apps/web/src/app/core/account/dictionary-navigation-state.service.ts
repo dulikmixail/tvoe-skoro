@@ -1,5 +1,5 @@
 import { DestroyRef, Injectable, effect, inject, signal, untracked } from '@angular/core';
-import { NavigationStart, Router, Scroll } from '@angular/router';
+import { NavigationStart, Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import type {
   PersonalAnswers,
@@ -52,9 +52,6 @@ export class DictionaryNavigationStateService {
   private readonly destroyRef = inject(DestroyRef);
   private readonly journey = signal<Journey | null>(null);
   private expiry: ReturnType<typeof setTimeout> | undefined;
-  private restoreFrame = 0;
-  private restoreGeneration = 0;
-  private lastScrollNavigation = 0;
 
   constructor() {
     effect(() => {
@@ -84,7 +81,6 @@ export class DictionaryNavigationStateService {
     });
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((event) => {
       if (event instanceof NavigationStart) {
-        this.cancelPositionRestore();
         if (event.url === '/account/dictionary') {
           const journey = this.journey();
           if (journey) this.journey.set({ ...journey, sourceEntryId: null });
@@ -103,14 +99,9 @@ export class DictionaryNavigationStateService {
           (!source || event.url !== `/account/answers/${encodeURIComponent(source)}`)
         )
           this.clear();
-      } else if (event instanceof Scroll) {
-        this.lastScrollNavigation = event.routerEvent.id;
       }
     });
-    this.destroyRef.onDestroy(() => {
-      this.clear();
-      this.cancelPositionRestore();
-    });
+    this.destroyRef.onDestroy(() => this.clear());
   }
 
   private ownedJourney(): Journey | null {
@@ -229,43 +220,5 @@ export class DictionaryNavigationStateService {
     this.journey.set(null);
     if (this.expiry !== undefined) clearTimeout(this.expiry);
     this.expiry = undefined;
-  }
-
-  cancelPositionRestore(): void {
-    this.restoreGeneration += 1;
-    cancelAnimationFrame(this.restoreFrame);
-  }
-
-  /** Called after rendering; wait for the router's top scroll before restoring a return position. */
-  restorePosition(
-    host: HTMLElement,
-    scrollY: number,
-    findTarget: () => HTMLElement | null,
-    current: () => boolean,
-  ): void {
-    this.cancelPositionRestore();
-    const generation = this.restoreGeneration;
-    const navigationId =
-      this.router.currentNavigation()?.id ?? this.router.lastSuccessfulNavigation()?.id ?? 0;
-    const focusedBefore = host.ownerDocument.activeElement;
-    let frames = 0;
-    const restore = (): void => {
-      if (generation !== this.restoreGeneration || !current() || !host.isConnected) return;
-      // Scroll is emitted on the next task. The frame limit also supports configurations without it.
-      if (this.lastScrollNavigation < navigationId && frames++ < 8) {
-        this.restoreFrame = requestAnimationFrame(restore);
-        return;
-      }
-      if (
-        host.ownerDocument.activeElement !== focusedBefore &&
-        host.ownerDocument.activeElement !== host.ownerDocument.body
-      )
-        return;
-      window.scrollTo({ top: scrollY, behavior: 'instant' });
-      const target = findTarget();
-      if (target) target.focus({ preventScroll: true });
-      else host.querySelector<HTMLElement>('h1')?.focus();
-    };
-    this.restoreFrame = requestAnimationFrame(restore);
   }
 }
