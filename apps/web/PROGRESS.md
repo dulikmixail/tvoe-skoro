@@ -1,5 +1,12 @@
 # Frontend: точка продолжения
 
+## F10, часть 2: проверки словарика и истории — 31 октября
+
+- DictionaryStateService покрыт **14 unit**, HistoryStateService — **22 unit**. Общий fixture создаёт настоящие AccountService и DictionaryNavigationStateService через публичные Angular application/DI API с реальным effect scheduler; управляются только HTTP Subjects, параметры маршрута, browser events/rAF и время. Правила access/generation/TTL не дублируются заглушками.
+- Проверены подтверждение доступа и ошибки сверки, debounce 300мс/фильтры, исторические/invalid IDs, смена маршрутов, поздние success/error, cursor retry/404, дедупликация, несовместимые version/wording/scale истории, warm snapshot и реальный TTL/replay, частичный retry, source navigation/restore callbacks, same-owner refresh, новый владелец, logout и destroy. Все **36/36 PASS** на исходном рабочем коде; новых дефектов в этих сценариях не выявлено, сервисы/компоненты не менялись.
+- Финальный `npm run check` PASS, unit **287/287**; целевые dictionary/history E2E **5/5 PASS** в `soon_test`, Mailpit локальный без relay, снимки/traces/video отключены, API остановлен runner. Полный E2E после 39/39 части 1 не повторялся: менялись только тесты/документы. Integration/ops/реальные устройства/HTTPS не повторялись; API/SQL/формат хранения/зависимости прежние.
+- Часть 2 завершена, согласованный F10 закрыт. Журналы, аудит и архитектура актуализированы; по просьбе пользователя этап включён в коммит `Test dictionary and history state transitions` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. Следующие этапы — F11/F12 и небольшой F05; optional helpers отдельно.
+
 ## F10, часть 1: проверки состояния комнаты — 31 октября
 
 - Добавлены 26 unit настоящего RoomSessionService: один активный запрос, 5→10→30с и сброс backoff, Retry-After seconds/date, hidden/visible/online, results retry/stop, expiry/недоступность, очистка listeners/таймеров, поздние state/results/submit, смена identity, redaction, потерянная отправка/reconciliation и отложенные storage hints. Используются публичные createApplication/createEnvironmentInjector и настоящий effect scheduler; API/browser/time подменяются на границах, без приватных Angular API/новых зависимостей.

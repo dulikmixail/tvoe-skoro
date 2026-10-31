@@ -52,7 +52,15 @@
 
 После исправления unit **26/26**, focused recovery E2E **5/5 PASS**. Финальный `npm run check` PASS, unit **251/251**; полный isolated E2E **39/39** (1,8 мин) PASS только в `soon_test`, Mailpit локальный без relay. Снимки/traces/video отключены, API остановлены runner. Integration/ops/реальные устройства/HTTPS не повторялись; по просьбе пользователя этап включён в коммит `Test room session transitions and fix refresh triggers` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались.
 
-**Весь F10 остаётся открытым:** следующая часть — детерминированные проверки DictionaryStateService/HistoryStateService с сохранением существующих E2E. Затем F11–F12 и небольшой F05; необязательные helpers отдельно.
+После части 1 оставались детерминированные проверки DictionaryStateService/HistoryStateService с сохранением существующих E2E; итог части 2 указан ниже.
+
+## Статус F10, часть 2 — 31 октября
+
+**Согласованный F10 завершён.** Добавлены 14 unit настоящего DictionaryStateService и 22 unit HistoryStateService. Общий fixture использует настоящие AccountService/DictionaryNavigationStateService, публичные Angular application/DI/effect scheduler, управляемые HTTP/route/browser/time. Он проверяет реальные правила доступа и памяти, не копируя их в заглушки.
+
+Все **36/36 PASS** на исходном рабочем коде: debounce/фильтры/маршруты, pagination/dedup/cursor retry, несовместимые версии/формулировки/шкалы, warm cache и TTL/replay, частичный retry, source return/restore guards, freshness/новый владелец/logout/destroy. Новых дефектов в проверенных сценариях не выявлено; рабочие сервисы, компоненты, API, SQL, форматы хранения и зависимости не менялись.
+
+Финальный `npm run check` PASS, unit **287/287**; целевые isolated dictionary/history E2E **5/5 PASS** в `soon_test` с локальным Mailpit без relay, без снимков/traces/video. Полный E2E после 39/39 части 1 не повторялся: менялись только тесты и документы. Integration/ops/реальные устройства/HTTPS не повторялись. По просьбе пользователя этап включён в коммит `Test dictionary and history state transitions` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались; следующие этапы — F11, F12 и небольшой F05. Необязательные helpers отдельно.
 
 ## Что фактически проверено при аудите 29 октября
 
@@ -201,15 +209,15 @@
 
 Источники: [room-draft.test.ts](../tests/unit/room-draft.test.ts#L15), [ACCEPTANCE.md](ACCEPTANCE.md#L65), unit-файлы и E2E словарика/истории.
 
-На момент аудита не было unit-тестов реальных DictionaryStateService, HistoryStateService и RoomSessionService. RoomDraft unit подставляет RoomSession. Первая часть F10 31 октября добавила [26 проверок настоящего RoomSessionService](../tests/unit/room-session.test.ts) через публичные Angular application/DI API и управляемое время. Real effect scheduler сохранён; подменяются только API, browser events/rAF и таймеры. Unit на DictionaryStateService/HistoryStateService остаются следующей частью; их важные гонки уже проверяются E2E.
+На момент аудита не было unit-тестов реальных DictionaryStateService, HistoryStateService и RoomSessionService. RoomDraft unit подставляет RoomSession. F10 31 октября добавил [26 проверок настоящего RoomSessionService](../tests/unit/room-session.test.ts), [14 проверок DictionaryStateService](../tests/unit/dictionary-state.test.ts) и [22 проверки HistoryStateService](../tests/unit/history-state.test.ts). Публичные Angular application/DI API и реальный effect scheduler сохранены; подменяются HTTP/route/browser/time. Для словарика/истории общий fixture использует настоящие сервисы аккаунта и памяти навигации; существенные browser-гонки продолжают проверяться E2E.
 
 При baseline 24/26 прошли, две регрессии упали: online запускал запрос скрытой вкладки; storage hint во время submit не откладывался, и после 429 сверка не начиналась. Последний случай подтверждён [browser-регрессией](../tests/e2e/recovery.spec.ts) с настоящим сохранением, native storage event и виртуальным Retry-After (0 GET вместо 1). Исправление — проверка видимости в onOnline и учёт busy вместе с refreshing при отложенной сверке; таймеры, OnDestroy, формы, контракты и зависимости не перестраивались.
 
-Добавить детерминированные проверки с управляемым временем/ответами:
+Согласованные детерминированные проверки с управляемым временем/ответами выполнены:
 
 1. F01–F03: поздние mutation success/error/finally, смена аккаунта, 429+focus — проверены предыдущими этапами; дублировать эти сценарии ради количества не требуется.
 2. RoomSession: 26 unit охватывают один активный запрос, 5→10→30 секунд, Retry-After seconds/date, hidden/visible/online, destroy, поздние state/results/submit и смену identity, expiry/недоступность, reconciliation и отложенные межвкладочные события. Итоговые проверки части 1 указаны в статусе реализации выше.
-3. Dictionary/History: перезапуск фильтров/маршрута, replay нужного числа страниц после TTL, retry текущего cursor, отсутствие восстановления старого snapshot после смены владельца.
+3. Dictionary/History: перезапуск фильтров/маршрута, replay нужного числа страниц после TTL, retry текущего cursor, отсутствие восстановления старого snapshot после смены владельца — 36 unit PASS; подробности и итоговые проверки в статусе части 2 выше.
 
 Сохранять node:test и Playwright. Цель — проверка нужного результата и ошибок; не вводить процент coverage или тест на каждую строку как замену смысловой приёмке.
 
@@ -265,7 +273,7 @@ E2E удерживает все запросы-конкуренты до кон�
 2. **Понятные границы — завершено:** F06, UUID/мёртвый код, DTO и SQL-проекции из F09. Итоги проверок указаны в статусе второго этапа.
 3. **Состояние и навигация — завершено:** согласованные F07–F08; результаты и ограничение общего E2E указаны в статусе F08. Локальные helpers account/dictionary/history остаются возможным дополнением; общий базовый store не требуется.
 4. **Межвкладочный bootstrap — завершено:** F13, подтверждённая гонка fallback исправлена; полный E2E зелёный.
-5. **Предотвращение регрессий:** часть 1 F10 (RoomSession) завершена; далее DictionaryStateService/HistoryStateService, затем F11–F12. Test helpers/таймер — отдельные небольшие изменения. F05 — небольшой backend fix с настоящим save-path integration.
+5. **Предотвращение регрессий:** F10 завершён (RoomSession/Dictionary/History); следующие этапы — F11–F12. Test helpers/таймер — отдельные небольшие изменения. F05 — небольшой backend fix с настоящим save-path integration.
 
 Для каждой правки рабочего кода: npm run check. Изменения хранения/API — integration в soon_test; затронутые пользовательские сценарии — соответствующие isolated E2E последовательно. Для audit-документа достаточно проверки ссылок и diff. Сам аудит не менял рабочий код; статус последующих исправлений указан в начале документа.
 
