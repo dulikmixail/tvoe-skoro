@@ -1,6 +1,14 @@
 # Краткая точка продолжения
 
-Обновлено 30 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+Обновлено 31 октября 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+
+## F10, часть 1 — завершена 31 октября
+
+- Согласованный этап: детерминированные проверки настоящего RoomSessionService — один запрос, backoff 5→10→30с, Retry-After, visibility, destroy, поздние ответы при изменении доступа. Словарик/история остаются следующей частью F10; F05/F11/F12 не входят в этот этап. Перед началом рабочее дерево чистое, HEAD `fa610e1`.
+- Новый `room-session.test.ts` использует публичные createApplication/createEnvironmentInjector и реальный effect scheduler, node:test MockTimers (Date/setTimeout), управляемые API Promise и browser events/rAF. На прежнем сервисе **24 PASS/2 FAIL**: storage-уведомление во время pending submit теряется, после 429 сверка не запускается; online возобновляет запрос в скрытой вкладке. Остальные polling/results/access/destroy/submit переходы PASS. Новых зависимостей/внутренних Angular API нет.
+- Browser-регрессия с настоящим сохранением в `soon_test`, native storage event и удержанным 429 дважды упала на прежнем коде в ожидаемой точке: после Retry-After нет GET статуса (0 вместо 1). Уточнённое повторение закрывает sibling после одного уведомления; часы устанавливаются до приложения и останавливаются до выдачи 429.
+- Исправлены две проверки: onOnline учитывает visibility; pending storage hint учитывает refreshing или busy. После исправления unit **26/26**, focused recovery E2E **5/5 PASS**, финальный `npm run check` PASS, unit **251/251**. Затем полный isolated E2E **39/39** (1,8 мин) PASS. Остальной сервис/таймеры/OnDestroy сохранены; новых зависимостей и изменений API/SQL/формата хранения нет.
+- Все browser/DB-прогоны только `soon_test` с локальным Mailpit без relay; снимки/traces/video отключены, API остановлены runner. Integration/ops/реальные устройства/HTTPS отдельно не повторялись. Аудит/архитектура/приёмка и локальные журналы актуализированы, по просьбе пользователя этап включён в коммит `Test room session transitions and fix refresh triggers` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. Часть 1 завершена, препятствий нет; полный F10 остаётся открытым для DictionaryStateService/HistoryStateService. Затем F11–F12 и небольшой F05.
 
 ## F13 — завершён 30 октября
 

@@ -1,5 +1,12 @@
 # Frontend: точка продолжения
 
+## F10, часть 1: проверки состояния комнаты — 31 октября
+
+- Добавлены 26 unit настоящего RoomSessionService: один активный запрос, 5→10→30с и сброс backoff, Retry-After seconds/date, hidden/visible/online, results retry/stop, expiry/недоступность, очистка listeners/таймеров, поздние state/results/submit, смена identity, redaction, потерянная отправка/reconciliation и отложенные storage hints. Используются публичные createApplication/createEnvironmentInjector и настоящий effect scheduler; API/browser/time подменяются на границах, без приватных Angular API/новых зависимостей.
+- Baseline **24 PASS/2 FAIL** выявил два дефекта: online начинал запрос в скрытой вкладке, storage hint терялся во время busy submit. Последний подтверждён настоящим server save + native storage event + удержанным 429 в E2E: после Retry-After ожидался GET, получено 0. Исправлены только проверка visibility и учёт busy вместе с refreshing; readonly состояние, таймеры, OnDestroy, формы и API сохранены.
+- После исправления unit **26/26**, focused recovery E2E **5/5**, финальный check unit **251/251** и полный isolated E2E **39/39** (1,8 мин) PASS. Только `soon_test`, Mailpit локальный без relay; снимки/traces/video отключены. Integration/ops/реальные устройства/HTTPS не повторялись, сервер/SQL/формат хранения не менялись.
+- Часть 1 F10 завершена, по просьбе пользователя этап включён в коммит `Test room session transitions and fix refresh triggers` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. Следующая часть F10 — DictionaryStateService/HistoryStateService; весь F10 закрытым не отмечать. Журналы, аудит, архитектура и приёмка актуализированы.
+
 ## F13: гостевой bootstrap между вкладками — 30 октября
 
 - Подтверждена гонка fallback: при одновременном старте обе вкладки видели только свой localStorage ticket=1 и начинали HTTP. Ранний переход второй вкладки объясняет прежние падения busy. Уточнённый E2E с удержанием всех запросов сначала упал с 2 вместо 1; временная диагностика удалена без сохранения cookie/приглашений.

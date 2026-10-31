@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { QUESTIONS } from '@soon/shared';
 
 const answers = [
   [10, 20],
@@ -184,4 +185,115 @@ test('blocked local storage explains the limitation while allowing completion on
     page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
   ).toBeVisible();
   await expect(page.locator('.own-answers .answer-summary')).toHaveCount(5);
+});
+
+test('a sibling submission received during a rate-limited submit is checked after Retry-After', async ({
+  page,
+  context,
+}) => {
+  await page.clock.install();
+  const { roomUrl, sessionId } = await createRoom(page);
+  await reviewAnswers(page);
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.name));
+  const statusPath = `/api/sessions/${sessionId}`;
+  let statusRequests = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'GET' && new URL(request.url()).pathname === statusPath)
+      statusRequests += 1;
+  });
+  let releaseSubmit = (): void => {};
+  let markStarted = (): void => {};
+  const submitGate = new Promise<void>((resolve) => {
+    releaseSubmit = resolve;
+  });
+  const submitStarted = new Promise<void>((resolve) => {
+    markStarted = resolve;
+  });
+  let submissions = 0;
+  await page.route(`**${statusPath}/submit`, async (route) => {
+    submissions += 1;
+    markStarted();
+    await submitGate;
+    await route.fulfill({
+      status: 429,
+      headers: { 'Retry-After': '60' },
+      json: {
+        code: 'RATE_LIMITED',
+        message: 'Подожди перед повторной попыткой.',
+      },
+    });
+  });
+  let sibling: Page | undefined;
+  try {
+    await page.evaluate((id) => {
+      const state = window as unknown as { __peerSubmitted: boolean };
+      state.__peerSubmitted = false;
+      window.addEventListener('storage', (event) => {
+        if (event.key !== 'soon:rooms:v1' || !event.newValue) return;
+        const rooms = JSON.parse(event.newValue) as Array<{ sessionId: string; status: string }>;
+        if (rooms.some((room) => room.sessionId === id && room.status === 'waiting'))
+          state.__peerSubmitted = true;
+      });
+    }, sessionId);
+    await page.getByRole('button', { name: 'Отправить ответы', exact: true }).click();
+    await submitStarted;
+    // Commit the same browser's answers while the first tab is still waiting for its response.
+    const committed = await context.request.post(`${statusPath}/submit`, {
+      headers: { Origin: new URL(roomUrl).origin },
+      data: {
+        questionSetVersion: 'time-ru-v1',
+        answers: QUESTIONS.map((question, index) => ({
+          questionId: question.id,
+          minMinutes: answers[index]![0],
+          maxMinutes: answers[index]![1],
+        })),
+      },
+    });
+    expect(committed.status()).toBe(200);
+    sibling = await context.newPage();
+    sibling.on('pageerror', (error) => errors.push(error.name));
+    await page.bringToFront();
+    expect(await page.evaluate(() => document.visibilityState)).toBe('visible');
+    await sibling.goto(roomUrl);
+    await expect(
+      sibling.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+    ).toBeVisible();
+    await expect
+      .poll(() =>
+        page.evaluate(() => (window as unknown as { __peerSubmitted: boolean }).__peerSubmitted),
+      )
+      .toBe(true);
+    await sibling.close();
+    sibling = undefined;
+    expect(statusRequests).toBe(0);
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 100));
+    const rateLimited = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === `${statusPath}/submit` && response.status() === 429,
+    );
+    releaseSubmit();
+    await (await rateLimited).finished();
+    await page.clock.runFor(32);
+    await expect(page.getByText('Слишком много запросов.', { exact: false })).toBeVisible();
+    await page.clock.runFor(59000);
+    expect(statusRequests).toBe(0);
+    await page.clock.runFor(1001);
+    await expect.poll(() => statusRequests).toBe(1);
+    await page.clock.resume();
+    await expect(
+      page.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Ответы отправлены из другой вкладки.', { exact: false }),
+    ).toBeVisible();
+    await expect(page.getByLabel('От', { exact: true })).toHaveCount(0);
+    expect(submissions).toBe(1);
+    expect(errors).toEqual([]);
+  } finally {
+    releaseSubmit();
+    await page.clock.resume();
+    await page.unrouteAll({ behavior: 'wait' });
+    await sibling?.close();
+  }
 });

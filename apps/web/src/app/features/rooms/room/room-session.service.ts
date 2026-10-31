@@ -67,6 +67,7 @@ export class RoomSessionService implements OnDestroy {
   };
   private readonly onOnline = (): void => {
     this._offline.set(false);
+    if (document.visibilityState !== 'visible') return;
     if (this.uncertain()) void this.reconcile();
     else void this.refresh(false);
   };
@@ -90,7 +91,7 @@ export class RoomSessionService implements OnDestroy {
         )
       ) {
         // Storage only signals that a check is needed; final answers always come from the server.
-        this.externalCheckPending = this.refreshing;
+        this.externalCheckPending = this.refreshing || this.busy();
         void this.refresh(false);
       }
     } catch {
