@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  integrationDatabaseUrl,
   isolatedDatabaseUrl,
   isolatedTestEnvironment,
   localMailpitUrl,
@@ -55,6 +56,58 @@ describe('isolated test environment', () => {
           TEST_DATABASE_URL: `postgresql://test:test@${host}:55433/soon_test?sslmode=disable`,
         }).pathname,
         '/soon_test',
+      );
+    }
+  });
+
+  it('requires explicit matching database URLs at direct integration entry points', () => {
+    const url = 'postgresql://test:secret@localhost:55432/soon_test';
+    for (const source of [
+      {},
+      { DATABASE_URL: url },
+      { TEST_DATABASE_URL: url },
+      { TEST_DATABASE_URL: '', DATABASE_URL: url },
+      { TEST_DATABASE_URL: url, DATABASE_URL: url.replace('55432', '55433') },
+    ]) {
+      assert.throws(
+        () => integrationDatabaseUrl(source),
+        (error) => {
+          assert.ok(error instanceof Error);
+          assert.match(error.message, /soon_test/);
+          assert.equal(error.message.includes('secret'), false);
+          return true;
+        },
+      );
+    }
+  });
+
+  it('compares normalized integration URLs without changing the caller environment', () => {
+    const url = 'postgresql://test:secret@localhost/soon_test';
+    const source = {
+      TEST_DATABASE_URL: url,
+      DATABASE_URL: url.replace('localhost', 'localhost:55432'),
+    };
+    assert.equal(integrationDatabaseUrl(source).href, source.DATABASE_URL);
+    assert.equal(source.TEST_DATABASE_URL, url);
+  });
+
+  it('also rejects unsafe API URLs when the integration pool URL is safe', () => {
+    const url = 'postgresql://test:secret@localhost:55432/soon_test';
+    for (const apiUrl of [
+      url.replace('localhost', 'example.com'),
+      url.replace('55432', '5432'),
+      url.replace('/soon_test', '/soon'),
+      `${url}?host=example.com`,
+      'malformed-secret',
+    ]) {
+      assert.throws(
+        () => integrationDatabaseUrl({ TEST_DATABASE_URL: url, DATABASE_URL: apiUrl }),
+        (error) => {
+          assert.ok(error instanceof Error);
+          assert.match(error.message, /soon_test/);
+          assert.equal(error.message.includes('secret'), false);
+          return true;
+        },
       );
     }
   });

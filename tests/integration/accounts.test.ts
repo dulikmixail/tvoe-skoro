@@ -5,6 +5,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
+import { integrationDatabaseUrl } from '../../scripts/lib/test-environment.mjs';
 import {
   QUESTIONS,
   QUESTION_SET_VERSION,
@@ -26,7 +27,7 @@ import type { EndpointBody, Reply } from '../support/http-reply';
 
 const apiUrl = process.env.TEST_API_URL!;
 const origin = process.env.TEST_ORIGIN ?? 'http://localhost:4200';
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = integrationDatabaseUrl().href;
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 5 });
 const api = new TestApiProcess();
 const smtp = new SmtpCapture();
@@ -279,12 +280,6 @@ async function historySnapshot(
 }
 
 before(async () => {
-  assert.ok(databaseUrl, 'Account integration tests require explicit TEST_DATABASE_URL.');
-  const url = new URL(databaseUrl);
-  assert.equal(url.pathname, '/soon_test', 'Account tests may mutate only soon_test.');
-  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(url.hostname));
-  assert.ok(['postgres:', 'postgresql:'].includes(url.protocol));
-  assert.equal(url.searchParams.has('host'), false);
   await smtp.start();
   Object.assign(process.env, {
     SMTP_HOST: '127.0.0.1',
@@ -1160,7 +1155,7 @@ describe(
         [expiredGuestHash],
       );
       const config = loadConfig({
-        databaseUrl: databaseUrl!,
+        databaseUrl,
         development: true,
         appOrigin: origin,
         cleanupEnabled: false,

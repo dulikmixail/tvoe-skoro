@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import pg from 'pg';
+import { integrationDatabaseUrl } from '../../scripts/lib/test-environment.mjs';
 import {
   QUESTION_SET_VERSION,
   QUESTIONS,
@@ -22,7 +23,7 @@ import type { SubmissionInput } from '../support/submission-input';
 
 const apiUrl = process.env.TEST_API_URL ?? 'http://localhost:3000';
 const origin = process.env.TEST_ORIGIN ?? 'http://localhost:4200';
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = integrationDatabaseUrl().href;
 const pool = new pg.Pool({ connectionString: databaseUrl, max: 3 });
 const createdRooms: string[] = [];
 const guestHashes = new Set<string>();
@@ -160,15 +161,6 @@ function containsAnswer(value: unknown, answer: Answer): boolean {
 }
 
 before(async () => {
-  assert.ok(
-    databaseUrl,
-    'Set TEST_DATABASE_URL explicitly to a dedicated test database also used by the test API. Cleanup tests must not use the application database.',
-  );
-  assert.equal(
-    new URL(databaseUrl).pathname,
-    '/soon_test',
-    'Use only the dedicated soon_test database.',
-  );
   const database = await pool.query('SELECT version() AS version');
   assert.match(database.rows[0].version, /PostgreSQL/);
   await api.start();
@@ -641,7 +633,7 @@ describe(
         "UPDATE guests SET expires_at = NOW() - INTERVAL '1 second' WHERE token_hash = $1",
         [expired.owner.tokenHash()],
       );
-      const config = loadConfig({ databaseUrl: databaseUrl!, cleanupEnabled: false });
+      const config = loadConfig({ databaseUrl, cleanupEnabled: false });
       const database = new Database(config);
       try {
         await new CleanupService(database, config).run();
@@ -678,7 +670,7 @@ describe('bounded database work', { concurrency: false, timeout: 10_000 }, () =>
     const selected = await room();
     const database = new Database(
       loadConfig({
-        databaseUrl: databaseUrl!,
+        databaseUrl,
         development: true,
         cleanupEnabled: false,
         databaseStatementTimeoutMs: 200,

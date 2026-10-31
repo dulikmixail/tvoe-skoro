@@ -40,6 +40,21 @@ export function isolatedDatabaseUrl(source = process.env) {
   return url;
 }
 
+/**
+ * Direct integration entry points require explicit, matching database URLs.
+ * Return the normalized URL so pg and the child API also use the guarded port.
+ * @param {Record<string, string | undefined>} [source]
+ * @returns {URL}
+ */
+export function integrationDatabaseUrl(source = process.env) {
+  const database = isolatedDatabaseUrl({ TEST_DATABASE_URL: source.TEST_DATABASE_URL ?? '' });
+  const apiDatabase = isolatedDatabaseUrl({ TEST_DATABASE_URL: source.DATABASE_URL ?? '' });
+  if (database.href !== apiDatabase.href) {
+    throw new Error('Integration tests and their API must use the same local soon_test URL.');
+  }
+  return database;
+}
+
 /** @param {string | number | undefined} value @param {number} fallback @param {string} name */
 export function testPort(value, fallback, name) {
   const raw = value ?? String(fallback);

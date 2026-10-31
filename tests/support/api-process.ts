@@ -1,6 +1,7 @@
 import { spawn, type ChildProcess } from 'node:child_process';
 import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
+import { integrationDatabaseUrl } from '../../scripts/lib/test-environment.mjs';
 
 /** Owns only the isolated API process created for this test run. */
 export class TestApiProcess {
@@ -9,13 +10,8 @@ export class TestApiProcess {
 
   async start(): Promise<void> {
     if (this.child) throw new Error('Test API is already running.');
+    const databaseUrl = integrationDatabaseUrl().href;
     const url = new URL(process.env.TEST_API_URL!);
-    if (
-      process.env.DATABASE_URL !== process.env.TEST_DATABASE_URL ||
-      new URL(process.env.TEST_DATABASE_URL!).pathname !== '/soon_test'
-    ) {
-      throw new Error('The managed API must use the dedicated soon_test database.');
-    }
     // Fail without touching an existing service when the requested port is occupied.
     const probe = createServer();
     await new Promise<void>((resolve, reject) => {
@@ -26,7 +22,14 @@ export class TestApiProcess {
     });
     let output = '';
     const child = spawn(process.execPath, ['dist/apps/api/src/main.js'], {
-      env: { ...process.env, PORT: url.port },
+      env: {
+        ...process.env,
+        DATABASE_URL: databaseUrl,
+        TEST_DATABASE_URL: databaseUrl,
+        DOTENV_OVERRIDE: 'false',
+        DOTENV_CONFIG_OVERRIDE: 'false',
+        PORT: url.port,
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
     this.child = child;

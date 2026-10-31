@@ -62,6 +62,16 @@
 
 Финальный `npm run check` PASS, unit **287/287**; целевые isolated dictionary/history E2E **5/5 PASS** в `soon_test` с локальным Mailpit без relay, без снимков/traces/video. Полный E2E после 39/39 части 1 не повторялся: менялись только тесты и документы. Integration/ops/реальные устройства/HTTPS не повторялись. По просьбе пользователя этап включён в коммит `Test dictionary and history state transitions` 31 октября. При фиксации проверены состав изменений и diff; тесты повторно не запускались; следующие этапы — F11, F12 и небольшой F05. Необязательные helpers отдельно.
 
+## Статус F11 — 31 октября
+
+**F11 завершён.** Direct integration entry points и TestApiProcess используют integrationDatabaseUrl поверх существующего isolatedDatabaseUrl до создания Pool/проверки порта/запуска API. Обязательны явные TEST_DATABASE_URL и DATABASE_URL, совпадающие после нормализации и указывающие на локальный soon_test. Частичные проверки удалены; Playwright сохраняет прежнюю строгую проверку БД в config.
+
+Исправлен дополнительный случай прямого запуска: URL без порта теперь передаётся Pool и дочернему API уже с 55432, поэтому потребители не возвращаются к PostgreSQL default 5432. Оба dotenv override дочернего API отключены, включая приоритетный в установленной версии DOTENV_OVERRIDE.
+
+Новые subprocess-пробы настоящих entry points с подменой Pool/socket/listener/spawn/fetch до импорта: baseline **0 PASS/6 FAIL**, итог **6/6 PASS** (36 отдельных запусков). Проверяются отказ до I/O для отсутствующих/небезопасных/разных настроек, безопасные loopback/CI/IPv6 и нормализация; исходные строки/credentials в отчёт не выводятся. Дополнительная проба dotenv aliases до исправления **2 PASS/1 FAIL**, после PASS. Вместе с тремя новыми unit окружения целевые **14/14 PASS**.
+
+Финальный `npm run check` PASS, unit **296/296**; после последней правки TestApiProcess повторный integration **43/43 PASS**. Целевой isolated account E2E **1/1 PASS** только в soon_test с локальным Mailpit без relay, без снимков/traces/video. Полный E2E не повторялся: runner/config прежние, TestApiProcess используется только integration. Ops/реальные устройства/HTTPS не повторялись. Рабочие приложения/SQL/зависимости/архитектура сохранены; журналы и README обновлены. По просьбе пользователя этап включён в коммит `Enforce database isolation at test entry points` 31 октября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Далее F12 и небольшой F05; необязательные helpers отдельно.
+
 ## Что фактически проверено при аудите 29 октября
 
 - Повторно прочитаны исходные пять пунктов и дополнительные пункты 6–10 из предыдущего аудита, текущие инструкции, требования, архитектура и журналы прогресса.
@@ -223,11 +233,11 @@
 
 ### F11. Одинаковая защита БД при любом входе в тесты
 
-Источники: [api-process.ts](../tests/support/api-process.ts#L12), [api.test.ts](../tests/integration/api.test.ts#L162), [accounts.test.ts](../tests/integration/accounts.test.ts#L281), [test-environment.mjs](../scripts/lib/test-environment.mjs).
+Источники: [api-process.ts](../tests/support/api-process.ts#L12), [api.test.ts](../tests/integration/api.test.ts#L26), [accounts.test.ts](../tests/integration/accounts.test.ts#L30), [test-environment.mjs](../scripts/lib/test-environment.mjs).
 
-Стандартный npm runner применяет строгий isolatedDatabaseUrl. Прямые тестовые entry points повторяют более слабые проверки имени/части URL и допускают, в частности, чужой порт 5432 с именем soon_test. Это не дефект обычного `npm run test:integration`.
+На момент аудита стандартный npm runner уже применял строгий isolatedDatabaseUrl. Прямые тестовые entry points повторяли более слабые проверки имени/части URL и допускали, в частности, чужой порт 5432 с именем soon_test. Это не было дефектом обычного `npm run test:integration`.
 
-Переиспользовать существующий валидатор перед созданием тестового Pool и запуском API; убрать частичные дубли. Приёмка: неправильные host/port/URL overrides отклоняются до сетевого подключения, разрешены только допустимые локальные soon_test; ошибки не раскрывают credentials.
+**Закрыт 31 октября:** существующий валидатор переиспользуется до создания тестового Pool и запуска API, частичные дубли убраны. Приёмка подтверждена: неправильные host/port/URL overrides БД отклоняются до сетевого подключения, разрешены только допустимые локальные soon_test; ошибки валидации не раскрывают credentials. Нормализованный URL передаётся потребителям, dotenv не может перезаписать его у дочернего API. Результаты проверок приведены в статусе F11 выше.
 
 ### F12. Закрепить несколько проверяемых практик
 

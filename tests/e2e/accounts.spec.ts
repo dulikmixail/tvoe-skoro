@@ -337,12 +337,6 @@ test('guest result → optional email account → explicit own archive → secon
   const inbox = new URL(mailpitUrl!);
   expect(['http:', 'https:'].includes(inbox.protocol)).toBe(true);
   expect(['localhost', '127.0.0.1', '[::1]'].includes(inbox.hostname)).toBe(true);
-  const databaseUrl = process.env.TEST_DATABASE_URL;
-  if (!databaseUrl || new URL(databaseUrl).pathname !== '/soon_test') {
-    throw new Error(
-      'Account E2E requires TEST_DATABASE_URL explicitly set to the isolated soon_test database.',
-    );
-  }
   const email = `e2e-${randomUUID()}@integration.invalid`;
   if (screenshotDirectory) await mkdir(screenshotDirectory, { recursive: true });
   if (dictionaryScreenshotDirectory)
