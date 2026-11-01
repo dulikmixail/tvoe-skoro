@@ -939,6 +939,78 @@ describe(
       );
     });
 
+    it('preserves microseconds from either participant on save and orders real snapshots by completion time', async () => {
+      const signed = await login();
+      const rounds: { sessionId: string; ownerMicros: number; partnerMicros: number }[] = [];
+      // Latest partner, latest owner, then an exact tie, all within the same millisecond.
+      for (const [ownerMicros, partnerMicros] of [
+        [137, 937],
+        [613, 211],
+        [281, 281],
+      ]) {
+        const selected = await room(signed.client);
+        const partner = await guest();
+        assert.equal(
+          (await partner.request('POST', `/api/invitations/${selected.token}/join`)).status,
+          200,
+        );
+        rounds.push({ sessionId: selected.sessionId, ownerMicros, partnerMicros });
+      }
+      const base = (
+        await pool.query<{ instant: string }>(
+          "SELECT (date_trunc('milliseconds', now()) + interval '1 millisecond')::text AS instant",
+        )
+      ).rows[0].instant;
+      const entries: string[] = [];
+      for (const selected of rounds) {
+        // Set exact source times on the initial submission, keeping the immutability
+        // trigger enabled. The personal snapshot is created only through HTTP save.
+        const submitted = await pool.query(
+          `UPDATE participants SET
+            submitted_at = $2::timestamptz +
+              (CASE slot WHEN 1 THEN $3::integer ELSE $4::integer END) * interval '1 microsecond',
+            answers = CASE slot WHEN 1 THEN $5::jsonb ELSE $6::jsonb END
+          WHERE session_id = $1`,
+          [
+            selected.sessionId,
+            base,
+            selected.ownerMicros,
+            selected.partnerMicros,
+            JSON.stringify(ownerAnswers),
+            JSON.stringify(partnerAnswers),
+          ],
+        );
+        assert.equal(submitted.rowCount, 2);
+        const reply = await signed.client.save(selected.sessionId);
+        assert.equal(reply.status, 200, reply.raw);
+        assert.equal(reply.body.status, 'saved');
+        const entryId = reply.body.entryId;
+        assert.ok(entryId);
+        entries.push(entryId);
+        const stored = await pool.query<{ actual: string; expected: string }>(
+          `SELECT a.completed_at::text AS actual, max(p.submitted_at)::text AS expected
+          FROM personal_answers a JOIN participants p ON p.session_id = a.source_session_id
+          WHERE a.id = $1 AND a.account_id = $2
+          GROUP BY a.completed_at`,
+          [entryId, signed.accountId],
+        );
+        assert.equal(stored.rowCount, 1);
+        assert.equal(stored.rows[0].actual, stored.rows[0].expected);
+      }
+      const history = await signed.client.request(
+        'GET',
+        `/api/account/answers/${entries[1]}/history/call_soon`,
+      );
+      assert.equal(history.status, 200, history.raw);
+      assert.deepEqual(
+        history.body.entries.map((entry) => entry.entryId),
+        entries,
+      );
+      assert.equal(history.body.nextCursor, null);
+      // Public timestamps retain the existing millisecond format; SQL orders by the full value.
+      assert.equal(new Set(history.body.entries.map((entry) => entry.completedAt)).size, 1);
+    });
+
     it('rejects two accounts for one guest participation and one account claiming both room slots', async () => {
       const first = await login();
       const completed = await completeRoom(first.client);

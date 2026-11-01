@@ -434,15 +434,18 @@ export class AccountsService {
           'Сначала оба участника должны отправить ответы.',
         );
       const entryId = randomUUID();
-      const completedAt = new Date(
-        Math.max(...participants.map((value) => value.submitted_at!.getTime())),
-      );
       await client.query('UPDATE participants SET account_id = $2 WHERE id = $1', [
         self.id,
         session.account_id,
       ]);
       await client.query(
-        'INSERT INTO personal_answers (id, account_id, source_session_id, source_participant_id, question_set_version, questions, answers, completed_at, room_expires_at) VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8, $9)',
+        `INSERT INTO personal_answers (
+          id, account_id, source_session_id, source_participant_id,
+          question_set_version, questions, answers, completed_at, room_expires_at
+        ) VALUES (
+          $1, $2, $3, $4, $5, $6::jsonb, $7::jsonb,
+          (SELECT max(submitted_at) FROM participants WHERE session_id = $3), $8
+        )`,
         [
           entryId,
           session.account_id,
@@ -451,7 +454,6 @@ export class AccountsService {
           room.question_set_version,
           JSON.stringify(questionsFor(room.question_set_version)),
           JSON.stringify(self.answers),
-          completedAt,
           room.expires_at,
         ],
       );

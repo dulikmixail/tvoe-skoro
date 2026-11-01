@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## F05: реальный save с точными микросекундами — 1 ноября
+
+- Новый integration в accounts.test.ts создаёт комнату/второго участника через HTTP, задаёт исходные финальные ответы и точные timestamps первым UPDATE при включённом immutable trigger; personal_answers создаёт только HTTP save. Три раунда имеют одну ms и разные us: позже партнёр, позже владелец, равные времена. Сохранённый completed_at сравнивается с PostgreSQL max как text без Date; history отдаёт реальный точный порядок, публичные timestamps сохраняют прежний формат.
+- На старом backend полный baseline **43 PASS/1 FAIL**: actual .036000, expected .036937. После исправления финальный `npm run check` PASS: lint 0 warnings, Prettier, strict TS, API/production web build, unit **322/322**; затем integration **44/44** и полный isolated E2E **39/39 PASS** (1,8 мин). Все DB-прогоны последовательные и только в soon_test.
+- Docker Desktop и существующие проектные db/mail запущены без пересоздания/удаления; Mailpit локальный без relay, снимки/traces/video отключены. Временные API остановлены runners, порты 3001/3002 свободны. F05 завершён, основные пункты аудита закрыты. По просьбе пользователя этап включён в коммит `Preserve microseconds in saved round completion times` 1 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Опциональные helpers/таймер/типы/ArchiveReadService, ops/реальные устройства/HTTPS не входят в этап.
+
 ## F12: ESLint policies и shared-валидация — 31 октября
 
 - Новый lint-policies.test.ts использует настоящий ESLint.lintText и реальные file paths для TypeScript projects; исходники приложения не заменяются и примеры не исполняются. Baseline **13 PASS/8 FAIL**: отсутствующие API Promise/import и shared self-import/DOM guards. Итог **21/21 PASS**, включая положительные примеры, точный rule ID без parser errors, существующие web/core/shared/private-signal правила, private/read-only пары, явный void, локальные параметры и DOM в web.

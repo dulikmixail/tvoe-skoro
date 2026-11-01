@@ -1,5 +1,10 @@
 # Backend: точка продолжения
 
+## F05: микросекунды completedAt — 1 ноября
+
+- AccountsService.save вычисляет max(submitted_at) средствами PostgreSQL прямо в INSERT снимка; вычисление через Date и лишний параметр удалены. Дополнительного запроса/миграции нет; прежние account/room locks, consent, ownership, idempotency/tombstone guards и публичный формат дат сохранены.
+- Новая HTTP save-регрессия на старом коде дала **43 PASS/1 FAIL** (сохранено .036000 вместо .036937). После исправления полный `npm run check` PASS, unit **322/322**; затем integration **44/44** и полный isolated E2E **39/39 PASS** в soon_test: позднее партнёр/владелец/равные timestamps и история трёх реальных снимков одной ms. Временные API остановлены runners. F05 завершён, основные пункты аудита закрыты. По просьбе пользователя этап включён в коммит `Preserve microseconds in saved round completion times` 1 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Необязательная чистка отдельно.
+
 ## F12: Promise lint и shared-валидация — 31 октября
 
 - Для API включены type-aware no-floating-promises/no-misused-promises и запрет статических импортов web; текущий backend прошёл правила без правок. validateSubmission в shared сужает unknown чистым range-предикатом, отдельно учитывает seen IDs и хранит только проверенные Answer; as number удалены, точные поля/сообщения/порядок ошибок сохранены.
