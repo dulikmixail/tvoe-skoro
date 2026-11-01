@@ -1,5 +1,10 @@
 # Frontend: точка продолжения
 
+## F12: проверяемые правила качества — 31 октября
+
+- Новые unit настоящего ESLint проверяют Promise-правила web/API, import boundaries и существующее требование private writable service signals: публичный/protected сигнал отклоняется, private/read-only API разрешён. Shared запрещает собственный публичный index и DOM globals, включая globalThis; браузерные API в web и локальные параметры разрешены. Компоненты/сервисы Angular не менялись; node:test/Reactive Forms/зависимости сохранены.
+- Регламент уточняет актуальность await/catch/finally, обработку rejection у void и выбор поведения по типам/кодам ошибок. Полный `npm run check` PASS, unit **322/322**; последовательно integration **43/43** и полный isolated E2E **39/39 PASS** в `soon_test`, Mailpit локальный без relay, снимки/traces/video отключены. API остановлены runners. Shared-валидация сохранена по результатам 19 330 сравнений, включая точную диагностику и порядок ответов. F12 завершён; по просьбе пользователя этап включён в коммит `Strengthen lint policies and simplify submission validation` 1 ноября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. Далее F05.
+
 ## F10, часть 2: проверки словарика и истории — 31 октября
 
 - DictionaryStateService покрыт **14 unit**, HistoryStateService — **22 unit**. Общий fixture создаёт настоящие AccountService и DictionaryNavigationStateService через публичные Angular application/DI API с реальным effect scheduler; управляются только HTTP Subjects, параметры маршрута, browser events/rAF и время. Правила access/generation/TTL не дублируются заглушками.

@@ -2,7 +2,9 @@
 
 ## Автоматические правила качества
 
-`npm run check` выполняет ESLint, Prettier, строгую типизацию тестов, сборки API/web и unit. ESLint запускается с `--max-warnings 0`; для Angular web включены type-aware `no-floating-promises`, `no-misused-promises`, проверки вызова signals и signal inputs/outputs. Встроенные import patterns ограничивают статические imports/reexports: web не импортирует реализацию API, `core`/`shared` — features, а `packages/shared` — приложения и Angular/NestJS. Dynamic imports и новые aliases требуют отдельной проверки и при необходимости расширения правил.
+`npm run check` выполняет ESLint, Prettier, строгую типизацию тестов, сборки API/web и unit. ESLint запускается с `--max-warnings 0`; для API и web включены type-aware `no-floating-promises`/`no-misused-promises`, для Angular — проверки вызова signals и signal inputs/outputs. Встроенные import patterns ограничивают статические imports/reexports: API и web не импортируют реализацию друг друга, `core`/`shared` UI — features, а `packages/shared` — приложения, Angular/NestJS и собственный публичный index. Dynamic imports и новые aliases требуют отдельной проверки и при необходимости расширения правил.
+
+В shared `no-restricted-globals` запрещает window/document/navigator, localStorage/sessionStorage и animation-frame API, включая доступ через `globalThis`. Локальные параметры с такими именами и браузерные API в web разрешены. Конфигурацию проверяет [lint-policies.test.ts](unit/lint-policies.test.ts) через настоящий `ESLint.lintText`: разрешённый код проходит без diagnostics, нарушение даёт ожидаемый rule ID без parser errors. Виртуальные примеры не исполняются и не заменяют файлы приложения.
 
 `no-floating-promises` сохраняет стандартное `ignoreVoid: true`: явный `void` допускается линтером, но сам не обрабатывает отказ. При ревью проверяйте обработку ошибки внутри операции или через `catch`; не используйте `void` для сокрытия замечаний линтера.
 

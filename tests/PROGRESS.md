@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## F12: ESLint policies и shared-валидация — 31 октября
+
+- Новый lint-policies.test.ts использует настоящий ESLint.lintText и реальные file paths для TypeScript projects; исходники приложения не заменяются и примеры не исполняются. Baseline **13 PASS/8 FAIL**: отсутствующие API Promise/import и shared self-import/DOM guards. Итог **21/21 PASS**, включая положительные примеры, точный rule ID без parser errors, существующие web/core/shared/private-signal правила, private/read-only пары, явный void, локальные параметры и DOM в web.
+- Пять новых shared unit сохраняют точные error fields/сообщения/порядок при нескольких ошибках, дубликат после нечислового значения, отсутствие ложного missing у невалидных полей, invalid/reversed range и frozen input/независимые canonical ответы. Shared **81/81 PASS** до и после изменения. Целевые unit вместе **102/102 PASS**. Differential-сравнение прежнего/нового валидатора на **19 330** синтетических входах обеих тем — без отличий; временная копия/скрипт удалены, пользовательские данные не использовались.
+- Финальный `npm run check` PASS: lint 0 warnings, Prettier, strict TS, API/production web build, unit **322/322**. Последовательно integration **43/43** и полный isolated E2E **39/39 PASS** (1,8 мин) только в `soon_test`. Docker Desktop и существующие проектные db/mail запущены без пересоздания/удаления; Mailpit локальный без relay, снимки/traces/video отключены. Временные API остановлены runners, порты 3001/3002 свободны. F12 завершён; по просьбе пользователя этап включён в коммит `Strengthen lint policies and simplify submission validation` 1 ноября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. F05 остаётся отдельным этапом. Ops/реальные устройства/HTTPS не повторялись.
+
 ## F11: единая защита тестовой БД — 31 октября
 
 - Direct integration entry points и TestApiProcess используют integrationDatabaseUrl поверх существующего isolatedDatabaseUrl до создания Pool/проверки порта/запуска API. Требуются явные TEST_DATABASE_URL и DATABASE_URL с одним нормализованным локальным soon_test; потребители получают URL с явным безопасным портом. Убраны частичные проверки; E2E опирается на прежнюю строгую проверку Playwright config. Child API запрещает оба dotenv override, включая приоритетный в установленной версии DOTENV_OVERRIDE.

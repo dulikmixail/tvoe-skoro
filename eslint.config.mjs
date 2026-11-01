@@ -33,6 +33,30 @@ export default defineConfig([
     },
   },
   {
+    files: ['apps/api/src/**/*.ts'],
+    languageOptions: {
+      parserOptions: {
+        project: './apps/api/tsconfig.json',
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      '@typescript-eslint/no-misused-promises': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '(^|/)(apps/web|web/src)(/|$)',
+              message: 'API code must use shared contracts instead of web implementation.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['apps/web/src/**/*.ts'],
     extends: [angular.configs.tsRecommended],
     processor: angular.processInlineTemplates,
@@ -107,7 +131,34 @@ export default defineConfig([
               message:
                 'Shared contracts and domain logic must be independent of apps and frameworks.',
             },
+            {
+              regex:
+                '^@soon/shared(?:/|$)|^(?:\\.{1,2}/)+(?:index(?:\\.[jt]s)?|\\.{1,2})?$|^\\.{1,2}$',
+              message: 'Inside shared, use relative domain imports instead of the public index.',
+            },
+            {
+              regex: '(^|/)packages/shared/src(?:/index(?:\\.[jt]s)?)?/?$',
+              message: 'Inside shared, use relative domain imports instead of the public index.',
+            },
           ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        {
+          globals: [
+            'window',
+            'document',
+            'navigator',
+            'localStorage',
+            'sessionStorage',
+            'requestAnimationFrame',
+            'cancelAnimationFrame',
+          ].map((name) => ({
+            name,
+            message: 'Shared domain code must remain independent of browser APIs.',
+          })),
+          checkGlobalObject: true,
         },
       ],
     },

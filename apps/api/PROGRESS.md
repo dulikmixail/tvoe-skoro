@@ -1,5 +1,10 @@
 # Backend: точка продолжения
 
+## F12: Promise lint и shared-валидация — 31 октября
+
+- Для API включены type-aware no-floating-promises/no-misused-promises и запрет статических импортов web; текущий backend прошёл правила без правок. validateSubmission в shared сужает unknown чистым range-предикатом, отдельно учитывает seen IDs и хранит только проверенные Answer; as number удалены, точные поля/сообщения/порядок ошибок сохранены.
+- Финальный `npm run check` PASS, unit **322/322**; сравнение старой и новой валидации на **19 330** входах — без отличий. Последовательно integration **43/43** и полный isolated E2E **39/39 PASS** только в `soon_test`. API остановлены runners; backend-исходники/SQL/сохранение completedAt не менялись. F12 завершён; по просьбе пользователя этап включён в коммит `Strengthen lint policies and simplify submission validation` 1 ноября. При фиксации проверены состав изменений и diff; тесты повторно не запускались. F05 остаётся отдельным этапом.
+
 ## F11: защита интеграционных entry points — 31 октября
 
 - Тестовые Pool и managed API используют единый строгий валидатор локального soon_test до I/O; TEST_DATABASE_URL/DATABASE_URL обязательны и совпадают после нормализации. Дочерний API получает нормализованный URL и отключённые dotenv override. Рабочие backend-код/SQL/миграции не менялись; save-path F05 остаётся отдельным этапом.

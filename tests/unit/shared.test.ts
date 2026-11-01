@@ -226,6 +226,94 @@ describe('fixed question set and complete submission validation', () => {
   });
 });
 
+describe('submission validation diagnostics', () => {
+  function expectErrors(body: unknown, expected: Record<string, string>): void {
+    assert.throws(
+      () => validateSubmission(body),
+      (error: unknown) => {
+        assert.ok(error instanceof ValidationError);
+        assert.equal(error.code, 'VALIDATION_ERROR');
+        assert.equal(error.message, 'Проверьте ответы на все пять вопросов.');
+        assert.deepEqual(Object.entries(error.fieldErrors), Object.entries(expected));
+        return true;
+      },
+    );
+  }
+
+  it('keeps duplicate diagnostics when the first occurrence has an invalid number type', () => {
+    const body = validBody();
+    body.answers[0].minMinutes = '10';
+    body.answers[1] = { questionId: 'call_soon', minMinutes: 5, maxMinutes: 8 };
+    expectErrors(body, {
+      'call_soon.minMinutes': 'Введите целое число от 0 до 180 с шагом 1.',
+      'answers.1.questionId': 'Вопрос повторяется.',
+      late_a_little: 'Ответьте на этот вопрос.',
+    });
+  });
+
+  it('does not report a present answer as missing when both endpoints have invalid types', () => {
+    const body = validBody();
+    body.answers[0].minMinutes = null;
+    body.answers[0].maxMinutes = '20';
+    expectErrors(body, {
+      'call_soon.minMinutes': 'Введите целое число от 0 до 180 с шагом 1.',
+      'call_soon.maxMinutes': 'Введите целое число от 0 до 180 с шагом 1.',
+    });
+  });
+
+  it('preserves all error paths and their order when several fields are invalid', () => {
+    expectErrors(
+      {
+        unexpected: true,
+        questionSetVersion: 'wrong-version',
+        answers: [
+          null,
+          { questionId: 'unknown', minMinutes: 5, maxMinutes: 10, unexpected: true },
+          { questionId: 'short_visit', minMinutes: 31, maxMinutes: 20 },
+          ...validBody().answers.slice(3),
+        ],
+      },
+      {
+        body: 'Неизвестные поля запроса.',
+        questionSetVersion: 'Версия вопросов не совпадает с комнатой.',
+        'answers.0': 'Ожидается ответ.',
+        'answers.1': 'Неизвестные поля ответа.',
+        'answers.1.questionId': 'Неизвестный вопрос.',
+        'short_visit.minMinutes': 'Введите целое число от 0 до 240 с шагом 5.',
+        short_visit: 'Значение «От» не может быть больше «До».',
+        call_soon: 'Ответьте на этот вопрос.',
+        late_a_little: 'Ответьте на этот вопрос.',
+      },
+    );
+  });
+
+  it('keeps reversed-range diagnostics alongside invalid numeric endpoints', () => {
+    const body = validBody();
+    body.answers[0].minMinutes = Number.POSITIVE_INFINITY;
+    body.answers[0].maxMinutes = -1;
+    expectErrors(body, {
+      'call_soon.minMinutes': 'Введите целое число от 0 до 180 с шагом 1.',
+      'call_soon.maxMinutes': 'Введите целое число от 0 до 180 с шагом 1.',
+      call_soon: 'Значение «От» не может быть больше «До».',
+    });
+  });
+
+  it('accepts frozen inputs and returns independent answers in canonical order', () => {
+    const body = validBody();
+    body.answers.reverse();
+    for (const answer of body.answers) Object.freeze(answer);
+    Object.freeze(body.answers);
+    Object.freeze(body);
+    const result = validateSubmission(body);
+    assert.deepEqual(result, answers);
+    for (const answer of result)
+      assert.notEqual(
+        answer,
+        body.answers.find((value) => value.questionId === answer.questionId),
+      );
+  });
+});
+
 describe('room theme selection and version registry', () => {
   it('keeps the original question set as the default and registers walking separately', () => {
     assert.equal(DEFAULT_ROOM_THEME_ID, 'everyday');

@@ -66,6 +66,16 @@ export function validateCreateSession(body: unknown): RoomTheme {
   return theme;
 }
 
+function isQuestionMinute(value: unknown, question: Question): value is number {
+  return (
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= question.minMinutes &&
+    value <= question.maxMinutes &&
+    value % question.step === 0
+  );
+}
+
 /** Validate unknown JSON, reject additional keys and canonicalize answer ordering. */
 export function validateSubmission(body: unknown, version = QUESTION_SET_VERSION): Answer[] {
   const errors: Record<string, string> = {};
@@ -78,7 +88,8 @@ export function validateSubmission(body: unknown, version = QUESTION_SET_VERSION
     errors.questionSetVersion = 'Версия вопросов не совпадает с комнатой.';
   if (!Array.isArray(body.answers) || body.answers.length !== questions.length)
     errors.answers = 'Нужны ответы ровно на все пять вопросов.';
-  const found = new Map<string, Answer>();
+  const seen = new Set<string>();
+  const validated = new Map<string, Answer>();
   if (Array.isArray(body.answers)) {
     body.answers.forEach((value: unknown, index: number) => {
       const path = `answers.${index}`;
@@ -95,35 +106,33 @@ export function validateSubmission(body: unknown, version = QUESTION_SET_VERSION
         errors[`${path}.questionId`] = 'Неизвестный вопрос.';
         return;
       }
-      if (found.has(question.id)) errors[`${path}.questionId`] = 'Вопрос повторяется.';
+      if (seen.has(question.id)) errors[`${path}.questionId`] = 'Вопрос повторяется.';
+      seen.add(question.id);
       const min = value.minMinutes;
       const max = value.maxMinutes;
-      for (const [name, number] of [
-        ['minMinutes', min],
-        ['maxMinutes', max],
+      const minValid = isQuestionMinute(min, question);
+      const maxValid = isQuestionMinute(max, question);
+      for (const [name, valid] of [
+        ['minMinutes', minValid],
+        ['maxMinutes', maxValid],
       ] as const) {
-        if (
-          typeof number !== 'number' ||
-          !Number.isInteger(number) ||
-          number < question.minMinutes ||
-          number > question.maxMinutes ||
-          number % question.step !== 0
-        ) {
+        if (!valid) {
           errors[`${question.id}.${name}`] =
             `Введите целое число от ${question.minMinutes} до ${question.maxMinutes} с шагом ${question.step}.`;
         }
       }
       if (typeof min === 'number' && typeof max === 'number' && min > max)
         errors[question.id] = 'Значение «От» не может быть больше «До».';
-      found.set(question.id, {
-        questionId: question.id,
-        minMinutes: min as number,
-        maxMinutes: max as number,
-      });
+      if (minValid && maxValid && min <= max)
+        validated.set(question.id, {
+          questionId: question.id,
+          minMinutes: min,
+          maxMinutes: max,
+        });
     });
   }
   for (const question of questions)
-    if (!found.has(question.id)) errors[question.id] = 'Ответьте на этот вопрос.';
+    if (!seen.has(question.id)) errors[question.id] = 'Ответьте на этот вопрос.';
   if (Object.keys(errors).length) throw new ValidationError(errors);
-  return questions.map((question) => found.get(question.id)!);
+  return questions.map((question) => validated.get(question.id)!);
 }
