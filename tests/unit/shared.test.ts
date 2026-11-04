@@ -13,7 +13,7 @@ import {
   roomThemeForVersion,
   validateCreateSession,
   validateSubmission,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 import type { SubmissionInput } from '../support/submission-input';
 
 describe('shared UUID validation', () => {

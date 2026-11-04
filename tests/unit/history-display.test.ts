@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { Question } from '../../packages/shared/src/index';
+import type { Question } from '../../packages/shared/src';
 import {
   historyScale,
   historyTicks,

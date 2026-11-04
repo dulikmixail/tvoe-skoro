@@ -73,7 +73,7 @@ describe('Promise lint policies', () => {
 
 describe('import boundary lint policies', () => {
   it('allows the API to import shared contracts and its own features', async () => {
-    await check(api, "export type { Answer } from '../../../../../packages/shared/src/index';");
+    await check(api, "export type { Answer } from '../../../../../packages/shared/src';");
     await check(api, "export { GuestService } from '../guest/guest.service';");
   });
 
@@ -125,11 +125,8 @@ describe('import boundary lint policies', () => {
   });
 
   it('rejects long paths back to the public shared barrel', async () => {
-    await check(
-      shared,
-      "export type { Answer } from '../../../packages/shared/src/index';",
-      'no-restricted-imports',
-    );
+    for (const path of ['../../../packages/shared/src', '../../../packages/shared/src/index'])
+      await check(shared, `export type { Answer } from '${path}';`, 'no-restricted-imports');
   });
 
   it('keeps shared independent of applications and frameworks', async () => {

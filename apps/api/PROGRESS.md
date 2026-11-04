@@ -1,5 +1,16 @@
 # Backend: точка продолжения
 
+## Импорты без /index — завершено 4 ноября
+
+- Все 12 shared module specifiers в семи API-файлах используют packages/shared/src без /index, включая ArchiveReadService. TypeScript разрешает их в тот же index.ts; тела реализаций сохранены. Новых зависимостей, SQL/DTO/миграций и изменений DI нет.
+- Node 24.22.2: полный `npm run check` PASS, unit **324/324**; integration **44/44 PASS** в soon_test подтверждает и запуск собранного API с directory imports. Затем полный isolated E2E **39/39 PASS** (1,8 мин) только в soon_test; Mailpit локальный без relay, снимки/traces/video отключены. Временные API остановлены runners, порты 3001/3002 свободны. Регламент и журналы обновлены; этап завершён. Оба этапа включены по просьбе пользователя в коммит `Extract archive reads and simplify shared imports` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Ops/реальные устройства/HTTPS не повторялись.
+
+## ArchiveReadService — завершён 4 ноября
+
+- Чтение списка архива, словарика, личной записи и истории перенесено из AccountsService вместе с SQL, курсорами и маппингом в ArchiveReadService. Provider зарегистрирован в AccountsModule; четыре GET используют его напрямую после прежнего access()/лимита. AccountsService сохраняет state/save/deleteEntry/deleteAccount, account→room locks и savedState; сервисы не зависят друг от друга.
+- На Node 24.22.2 baseline integration **44/44 PASS** в soon_test; AST-сверка с `b22550d` подтвердила идентичность всех 12 методов и типов/констант/маппинга, history по-прежнему один SQL statement. AccountsService 463→221 строк; ArchiveReadService — 255 строк.
+- Финальный `npm run check` PASS, unit **324/324**; затем integration **44/44** и полный isolated E2E **39/39 PASS** (1,8 мин), последовательно только в soon_test. Mailpit локальный без relay, снимки/traces/video отключены; существующие db/mail не перезапускались/пересоздавались. Временные API остановлены runners, порты 3001/3002 свободны. Архитектура/аудит/README/журналы обновлены; этап завершён. Оба этапа включены по просьбе пользователя в коммит `Extract archive reads and simplify shared imports` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. SQL/DTO/миграции/зависимости/Angular и тестовые сценарии не менялись; ops/реальные устройства/HTTPS не повторялись.
+
 ## Завершающий проход, пункт 1 — 1 ноября
 
 - RoomIdentity стал единым аргументом status/submit/results и внутреннего room в RoomsService. Убраны две проверки старой формы GuestRow; все три controller-вызова уже использовали новый контекст. Поиск участия остаётся guest-first/account-second; create/join продолжают принимать GuestRow.

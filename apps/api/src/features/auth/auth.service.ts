@@ -8,15 +8,8 @@ import {
 } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { Inject, Injectable } from '@nestjs/common';
-import type {
-  Account,
-  AccountState,
-  EmailChallenge,
-} from '../../../../../packages/shared/src/index';
-import {
-  validateCodeRequest,
-  validateEmailRequest,
-} from '../../../../../packages/shared/src/index';
+import type { Account, AccountState, EmailChallenge } from '../../../../../packages/shared/src';
+import { validateCodeRequest, validateEmailRequest } from '../../../../../packages/shared/src';
 import type { Config } from '../../infrastructure/config/config';
 import { APP_CONFIG } from '../../infrastructure/config/config.module';
 import { readToken } from '../../common/http/cookie-token';

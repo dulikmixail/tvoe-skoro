@@ -1,4 +1,4 @@
-import type { Answer } from '../../../../../packages/shared/src/index';
+import type { Answer } from '../../../../../packages/shared/src';
 import type { GuestRow } from '../guest/guest.types';
 
 export interface SessionRow {

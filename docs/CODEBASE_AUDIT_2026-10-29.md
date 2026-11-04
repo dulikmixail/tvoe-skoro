@@ -106,6 +106,14 @@ validateSubmission использует чистый range-предикат, о�
 
 На Node **24.22.2** baseline затронутых unit **68/68 PASS**, после helpers также **68/68 PASS**. Финальный `npm run check` PASS, unit **324/324**; затем полный isolated E2E **39/39 PASS** (1,8 мин) только в soon_test с локальным Mailpit без relay и отключёнными снимками/traces/video. Docker Desktop и существующие db/mail запущены без пересоздания/удаления. Временный API остановлен runner, порты 3001/3002 свободны. Рабочий код/SQL/runner/зависимости не менялись; integration/ops/реальные устройства/HTTPS не повторялись. README и журналы актуализированы. По просьбе пользователя этап включён в коммит `Improve test readability with shared fixtures and E2E steps` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Основной аудит и читаемость тестов закрыты; ArchiveReadService и подписи будущих тем остаются необязательными отдельными задачами.
 
+## ArchiveReadService — 4 ноября
+
+**Завершён.** Чтение list/dictionary/detail/history вместе с SQL, курсорами, типами строк и маппингом перенесено в [ArchiveReadService](../apps/api/src/features/accounts/archive-read.service.ts#L89). Четыре GET используют его напрямую через DI AccountsModule после прежнего подтверждения сеанса и общего лимита. [AccountsService](../apps/api/src/features/accounts/accounts.service.ts#L26) сохраняет state/save/deleteEntry/deleteAccount, account→room locks и savedState; сервисы не зависят друг от друга. AccountsService 463→221 строк; новый сервис — 255 строк.
+
+AST-сверка с `b22550d` подтвердила идентичность всех 12 методов, типов/констант/маппинга и тела controller-методов с учётом смены четырёх получателей. SQL истории остался одним statement; точность курсоров, собственные tombstones, фильтры владельца, consent и транзакционные проверки сохранены. Тестовые сценарии не переписывались.
+
+Node **24.22.2**: baseline integration **44/44 PASS**; финальный `npm run check` PASS, unit **324/324**; затем integration **44/44** и полный isolated E2E **39/39 PASS** (1,8 мин), последовательно только в soon_test с локальным Mailpit без relay и отключёнными снимками/traces/video. Существующие db/mail не перезапускались/пересоздавались; временные API остановлены runners, порты 3001/3002 свободны. SQL/DTO/миграции/зависимости/Angular не менялись; ops/реальные устройства/HTTPS не повторялись. Архитектура, README и журналы актуализированы. Оба этапа включены по просьбе пользователя в коммит `Extract archive reads and simplify shared imports` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Из оставшихся предложений — короткие подписи при добавлении будущих тем.
+
 ## Что фактически проверено при аудите 29 октября
 
 - Повторно прочитаны исходные пять пунктов и дополнительные пункты 6–10 из предыдущего аудита, текущие инструкции, требования, архитектура и журналы прогресса.
@@ -239,13 +247,13 @@ validateSubmission использует чистый range-предикат, о�
 
 **DTO/SQL-проекции выполнены 30 октября:** `invitation`, `status`, `submit`, `results` и внутренний `state` имеют shared return types; `join` — явный внутренний тип результата. Readonly-массив вопросов копируется в DTO без type assertions. `state`/проверка предыдущего сохранения выбирают только нужные поля; словарик/detail — явные поля снимка. `PersonalSnapshotRow` отражает живую запись, отфильтрованную по `deleted_at IS NULL` и защищённую CHECK миграции002; `PersonalStateRow` не требует JSON. `HistoryRow` различает наличие и отсутствие результата LEFT JOIN, поэтому прежние `!` удалены. SQL истории, фильтры, блокировки и формат ответов сохранены.
 
-Источник: [rooms.service.ts](../apps/api/src/features/rooms/rooms.service.ts#L88), строки 88, 168, 189, 192, 221; [accounts.service.ts](../apps/api/src/features/accounts/accounts.service.ts#L324), строки 324–339.
+Источник: [rooms.service.ts](../apps/api/src/features/rooms/rooms.service.ts#L88), [accounts.service.ts](../apps/api/src/features/accounts/accounts.service.ts#L74), [archive-read.service.ts](../apps/api/src/features/accounts/archive-read.service.ts#L31).
 
 До исправления RoomsService возвращал inferred объекты вместо shared Invitation/SessionState/SessionResults; строковые статусы расширялись до string. Frontend считал HTTP-ответ соответствующим shared, но compiler не связывал его с результатом backend. Различие readonly Question[]/Question[] требовало явного решения без as SessionState.
 
 До исправления AccountsService.state читал SELECT * из personal_answers/sessions/participants, хотя ему нужны только идентификаторы/привязки/статусы/expiry. Лишние JSON-массивы ответов загружались в память, но утечка в ответ API не обнаружена. Точные проекции и row-типы устраняют это чтение и необходимость questions!/answers!.
 
-Следующий самостоятельный архитектурный шаг — ArchiveReadService для list/dictionary/detail/history с маппингом результатов. Отделять вместе с понятной областью изменений, сохраняя history одним SQL statement и текущие блокировки записей. Generic repository поверх каждого SQL здесь не нужен.
+Дополнительно выполнено 4 ноября: ArchiveReadService для list/dictionary/detail/history с маппингом результатов выделен отдельным согласованным этапом. History остаётся одним SQL statement, блокировки и транзакции сохранены у AccountsService; результаты проверок указаны в статусе ArchiveReadService выше.
 
 Приёмка: опечатка в status/пропуск обязательного DTO поля останавливает build; запрос state не читает массивы ответов; существующие owner/consent/tombstone/cursor проверки сохраняются.
 
@@ -318,7 +326,7 @@ E2E удерживает все запросы-конкуренты до кон�
 2. **Понятные границы — завершено:** F06, UUID/мёртвый код, DTO и SQL-проекции из F09. Итоги проверок указаны в статусе второго этапа.
 3. **Состояние и навигация — завершено:** согласованные F07–F08; результаты и ограничение общего E2E указаны в статусе F08. Локальные helpers account/dictionary/history остаются возможным дополнением; общий базовый store не требуется.
 4. **Межвкладочный bootstrap — завершено:** F13, подтверждённая гонка fallback исправлена; полный E2E зелёный.
-5. **Предотвращение регрессий — завершено:** F10 (RoomSession/Dictionary/History), F11 (изоляция тестовой БД), F12 (проверяемые правила качества). F05 также завершён 1 ноября: точность времени сохраняется в SQL и проверяется настоящим save-path integration. Завершающий пункт 1 (таймер/RoomIdentity) и читаемость тестов/helpers выполнены. Основных открытых пунктов аудита нет; ArchiveReadService и подписи будущих тем остаются отдельными необязательными улучшениями.
+5. **Предотвращение регрессий — завершено:** F10 (RoomSession/Dictionary/History), F11 (изоляция тестовой БД), F12 (проверяемые правила качества). F05 также завершён 1 ноября: точность времени сохраняется в SQL и проверяется настоящим save-path integration. Завершающий пункт 1 (таймер/RoomIdentity), читаемость тестов/helpers и выделение ArchiveReadService выполнены. Основных открытых пунктов аудита нет; короткие подписи будущих тем остаются отдельным необязательным улучшением.
 
 Для каждой правки рабочего кода: npm run check. Изменения хранения/API — integration в soon_test; затронутые пользовательские сценарии — соответствующие isolated E2E последовательно. Для audit-документа достаточно проверки ссылок и diff. Сам аудит не менял рабочий код; статус последующих исправлений указан в начале документа.
 

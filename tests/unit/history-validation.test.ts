@@ -5,7 +5,7 @@ import {
   ValidationError,
   isHistoryQuestionId,
   validatePersonalHistoryQuery,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 
 describe('personal history selectors only locate an owned saved question', () => {
   it('accepts saved and retired question ids without using the current registry as an allowlist', () => {

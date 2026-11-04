@@ -16,7 +16,7 @@ import {
   type PersonalAnswersState,
   type AccountState,
   type Question,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 import { CleanupService } from '../../apps/api/src/infrastructure/database/cleanup.service';
 import { loadConfig } from '../../apps/api/src/infrastructure/config/config';
 import { Database } from '../../apps/api/src/infrastructure/database/database';

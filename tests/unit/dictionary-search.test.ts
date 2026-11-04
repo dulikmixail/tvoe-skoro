@@ -5,7 +5,7 @@ import {
   dictionaryPhrase,
   normalizeDictionarySearch,
   type Question,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 
 function question(
   context = 'Знакомый сказал «Скоро вернёмся», пока ждал автобус.',

@@ -12,7 +12,7 @@ import {
   type Answer,
   type RoomThemeId,
   type SessionState,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 import { CleanupService } from '../../apps/api/src/infrastructure/database/cleanup.service';
 import { loadConfig } from '../../apps/api/src/infrastructure/config/config';
 import { Database } from '../../apps/api/src/infrastructure/database/database';

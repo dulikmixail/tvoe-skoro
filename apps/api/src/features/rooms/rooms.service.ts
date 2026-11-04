@@ -12,13 +12,13 @@ import {
   isUuid,
   validateCreateSession,
   validateSubmission,
-} from '../../../../../packages/shared/src/index';
+} from '../../../../../packages/shared/src';
 import type {
   CreatedSession,
   Invitation,
   SessionResults,
   SessionState,
-} from '../../../../../packages/shared/src/index';
+} from '../../../../../packages/shared/src';
 import type { GuestRow } from '../guest/guest.types';
 import type { ParticipantRow, RoomIdentity, SessionRow } from './rooms.types';
 

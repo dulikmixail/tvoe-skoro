@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { PersonalAnswers } from '../../packages/shared/src/index';
+import type { PersonalAnswers } from '../../packages/shared/src';
 import { dictionaryCards } from '../../apps/web/src/app/features/account/dictionary/dictionary-cards';
 
 function snapshot(): PersonalAnswers {

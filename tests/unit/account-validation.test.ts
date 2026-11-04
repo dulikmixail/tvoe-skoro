@@ -8,7 +8,7 @@ import {
   validateEmailRequest,
   validateSaveConsent,
   validatePersonalAnswersQuery,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 
 describe('account input boundaries', () => {
   it('accepts one archive UUID cursor and rejects filters, repeated values and owner selectors', () => {

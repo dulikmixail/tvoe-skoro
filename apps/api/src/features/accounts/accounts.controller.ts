@@ -13,6 +13,7 @@ import {
 } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { AccountsService } from './accounts.service';
+import { ArchiveReadService } from './archive-read.service';
 import { AuthService } from '../auth/auth.service';
 import { GuestService } from '../guest/guest.service';
 import { RateLimiter } from '../../common/http/rate-limiter';
@@ -24,6 +25,7 @@ export class AccountsController {
   constructor(
     @Inject(AuthService) private readonly auth: AuthService,
     @Inject(AccountsService) private readonly accounts: AccountsService,
+    @Inject(ArchiveReadService) private readonly archive: ArchiveReadService,
     @Inject(GuestService) private readonly guests: GuestService,
     @Inject(RateLimiter) private readonly limiter: RateLimiter,
     @Inject(APP_CONFIG) private readonly config: Config,
@@ -57,7 +59,7 @@ export class AccountsController {
     @Res({ passthrough: true }) response: Response,
     @Query() query: unknown,
   ) {
-    return this.accounts.list(await this.access(request, response), query);
+    return this.archive.list(await this.access(request, response), query);
   }
   @Get('account/dictionary')
   async dictionary(
@@ -65,7 +67,7 @@ export class AccountsController {
     @Res({ passthrough: true }) response: Response,
     @Query() query: unknown,
   ) {
-    return this.accounts.dictionary(await this.access(request, response), query);
+    return this.archive.dictionary(await this.access(request, response), query);
   }
   @Get('account/answers/:id')
   async answer(
@@ -73,7 +75,7 @@ export class AccountsController {
     @Res({ passthrough: true }) response: Response,
     @Param('id') id: string,
   ) {
-    return this.accounts.detail(await this.access(request, response), id);
+    return this.archive.detail(await this.access(request, response), id);
   }
   @Get('account/answers/:entryId/history/:questionId')
   async history(
@@ -83,7 +85,7 @@ export class AccountsController {
     @Param('questionId') questionId: string,
     @Query() query: unknown,
   ) {
-    return this.accounts.history(await this.access(request, response), entryId, questionId, query);
+    return this.archive.history(await this.access(request, response), entryId, questionId, query);
   }
   @Delete('account/answers/:id')
   @HttpCode(204)

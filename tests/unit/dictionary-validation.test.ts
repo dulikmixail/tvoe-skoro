@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
-import { ValidationError, validatePersonalDictionaryQuery } from '../../packages/shared/src/index';
+import { ValidationError, validatePersonalDictionaryQuery } from '../../packages/shared/src';
 
 describe('personal dictionary page boundaries', () => {
   it('starts at the first page only when the cursor is absent', () => {

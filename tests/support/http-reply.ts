@@ -10,7 +10,7 @@ import type {
   PersonalHistoryPage,
   SessionResults,
   SessionState,
-} from '../../packages/shared/src/index';
+} from '../../packages/shared/src';
 
 export type Reply<Body = unknown> = { status: number; body: Body; headers: Headers; raw: string };
 

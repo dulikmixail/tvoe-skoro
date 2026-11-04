@@ -1,5 +1,9 @@
 # Frontend: точка продолжения
 
+## Alias без /index — завершено 4 ноября
+
+- @soon/shared в корневом tsconfig указывает на packages/shared/src вместо явного index.ts. Правило коротких directory imports закреплено в CODE_QUALITY; компоненты/сервисы/шаблоны не менялись. Node 24.22.2: полный `npm run check` PASS, unit **324/324**, production Angular build PASS; integration **44/44 PASS** в soon_test. Полный isolated E2E **39/39 PASS** (1,8 мин) только в soon_test; Mailpit локальный без relay, снимки/traces/video отключены. Временный API остановлен runner. Регламент и журналы обновлены; этап завершён. Оба этапа включены по просьбе пользователя в коммит `Extract archive reads and simplify shared imports` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Реальные устройства/HTTPS не повторялись.
+
 ## Читаемость тестов — 4 ноября
 
 - Общие `deferred<T>()` и фабрика PersonalAnswers перенесены в tests/support; F10 account-page fixture использует общую фабрику без Angular-зависимостей. Длинные dictionary/history/accounts/themes/two-participants E2E разделены на test.step с прежними действиями, утверждениями, управляемыми часами/сетью и cleanup. Рабочие компоненты/сервисы, настройка Angular DI и зависимости не менялись.

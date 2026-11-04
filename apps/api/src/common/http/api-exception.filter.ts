@@ -1,7 +1,7 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Response } from 'express';
-import { ValidationError } from '../../../../../packages/shared/src/index';
+import { ValidationError } from '../../../../../packages/shared/src';
 
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {

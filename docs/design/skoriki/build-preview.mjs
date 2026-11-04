@@ -1,6 +1,8 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { QUESTIONS, compareRanges } from '../../../packages/shared/src/index.ts';
+import shared from '../../../packages/shared/src';
+
+const { QUESTIONS, compareRanges } = shared;
 
 const directory = new URL('./', import.meta.url);
 let fragment = await readFile(new URL('skoriki-concepts.template.html', directory), 'utf8');
