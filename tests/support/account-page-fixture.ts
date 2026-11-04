@@ -36,6 +36,7 @@ import {
   HistoryStateService,
   type HistoryViewEvent,
 } from '../../apps/web/src/app/features/account/history/history-state.service';
+import { personalAnswers } from './personal-answers-fixture';
 
 export const fixtureTime = Date.UTC(2026, 9, 31, 12);
 export const dictionaryUrl = '/api/account/dictionary';
@@ -47,20 +48,13 @@ export function fixtureId(index: number): string {
 }
 
 export function savedEntry(index: number, theme: RoomTheme = EVERYDAY_THEME): PersonalAnswers {
-  return {
+  return personalAnswers(theme, {
     id: fixtureId(index),
     sourceSessionId: fixtureId(index + 1000),
-    questionSetVersion: theme.questionSetVersion,
     savedAt: new Date(fixtureTime - index * 1000).toISOString(),
     completedAt: new Date(fixtureTime - index * 1000).toISOString(),
     roomExpiresAt: new Date(fixtureTime + 72 * 3600000).toISOString(),
-    questions: theme.questions.map((question) => ({ ...question })),
-    answers: theme.questions.map((question) => ({
-      questionId: question.id,
-      minMinutes: question.minMinutes,
-      maxMinutes: question.minMinutes,
-    })),
-  };
+  });
 }
 
 export function historyPage(

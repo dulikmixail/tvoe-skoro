@@ -2,17 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { expect, test, type Page, type Response } from '@playwright/test';
 import { QUESTIONS, QUESTION_SET_VERSION } from '@soon/shared';
 import type { Account, SessionState } from '@soon/shared';
+import { deferred } from '../support/deferred';
 
 // Controlled responses exercise real Angular effects without account codes or guest cookies.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
-
-function gate() {
-  let release = (): void => {};
-  const promise = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { promise, release };
-}
 
 function readyRoom(sessionId: string): SessionState {
   return {
@@ -44,8 +37,8 @@ test('save page checks access before private requests and recovers after a faile
 }) => {
   const roomId = randomUUID();
   const account: Account = { id: randomUUID(), email: 'access-save@integration.invalid' };
-  const accessStarted = gate();
-  const accessResponse = gate();
+  const accessStarted = deferred();
+  const accessResponse = deferred();
   let checks = 0;
   let claims = 0;
   let rooms = 0;
@@ -54,7 +47,7 @@ test('save page checks access before private requests and recovers after a faile
   await page.route('**/api/account', async (route) => {
     checks += 1;
     if (checks === 1) {
-      accessStarted.release();
+      accessStarted.resolve();
       await accessResponse.promise;
       await route.fulfill({ status: 503, json: { code: 'SERVICE_UNAVAILABLE' } });
     } else await route.fulfill({ status: 200, json: { account } });
@@ -73,7 +66,7 @@ test('save page checks access before private requests and recovers after a faile
     await expect(page.locator('.save-answers-page .loading-state')).toBeVisible();
     expect(claims).toBe(0);
     expect(rooms).toBe(0);
-    accessResponse.release();
+    accessResponse.resolve();
     await expect(page.getByRole('alert')).toContainText('Не удалось связаться с сервером');
     await page.getByRole('button', { name: 'Повторить проверку', exact: true }).click();
     await expect(page.getByRole('checkbox')).toBeVisible();
@@ -84,7 +77,7 @@ test('save page checks access before private requests and recovers after a faile
     expect(rooms).toBe(1);
     expect(pageErrors).toEqual([]);
   } finally {
-    accessResponse.release();
+    accessResponse.resolve();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 });
@@ -143,8 +136,8 @@ for (const outcome of ['saved', 'available'] as const) {
 
 test('leaving a save page discards its pending private response', async ({ page }) => {
   const roomId = randomUUID();
-  const started = gate();
-  const response = gate();
+  const started = deferred();
+  const response = deferred();
   let roomRequests = 0;
   const pageErrors: Error[] = [];
   page.on('pageerror', (error) => pageErrors.push(error));
@@ -155,7 +148,7 @@ test('leaving a save page discards its pending private response', async ({ page 
     }),
   );
   await page.route(`**/api/sessions/${roomId}/personal-answers`, async (route) => {
-    started.release();
+    started.resolve();
     await response.promise;
     await route.fulfill({ status: 200, json: { status: 'available' } });
   });
@@ -171,14 +164,14 @@ test('leaving a save page discards its pending private response', async ({ page 
     const replied = page.waitForResponse((reply) =>
       new URL(reply.url()).pathname.endsWith('/personal-answers'),
     );
-    response.release();
+    response.resolve();
     await (await replied).finished();
     await expect(page.locator('.save-answers-page')).toHaveCount(0);
     await expect(page.getByRole('alert')).toHaveCount(0);
     expect(roomRequests).toBe(0);
     expect(pageErrors).toEqual([]);
   } finally {
-    response.release();
+    response.resolve();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
   }
 });
@@ -188,8 +181,8 @@ for (const change of ['same-owner refresh', 'room navigation'] as const) {
     const firstId = randomUUID();
     const currentId = change === 'room navigation' ? randomUUID() : firstId;
     const account: Account = { id: randomUUID(), email: 'fresh-save@integration.invalid' };
-    const started = gate();
-    const response = gate();
+    const started = deferred();
+    const response = deferred();
     let claims = 0;
     const rooms: string[] = [];
     const pageErrors: Error[] = [];
@@ -200,7 +193,7 @@ for (const change of ['same-owner refresh', 'room navigation'] as const) {
     await page.route('**/api/sessions/*/personal-answers', async (route) => {
       claims += 1;
       if (claims === 1) {
-        started.release();
+        started.resolve();
         await response.promise;
         await route.fulfill({ status: 200, json: { status: 'saved', entryId: firstId } });
       } else await route.fulfill({ status: 200, json: { status: 'available' } });
@@ -231,7 +224,7 @@ for (const change of ['same-owner refresh', 'room navigation'] as const) {
       const replied = page.waitForResponse(
         (reply) => new URL(reply.url()).pathname === `/api/sessions/${firstId}/personal-answers`,
       );
-      response.release();
+      response.resolve();
       await rendered(page, replied);
       await expect(page.getByRole('checkbox')).toBeVisible();
       await expect(page.locator('.save-answers-page h1')).toContainText('Оставим своё');
@@ -240,7 +233,7 @@ for (const change of ['same-owner refresh', 'room navigation'] as const) {
       expect(rooms).toEqual([currentId]);
       expect(pageErrors).toEqual([]);
     } finally {
-      response.release();
+      response.resolve();
       await page.clock.resume().catch(() => {});
       await page.unrouteAll({ behavior: 'ignoreErrors' });
     }
@@ -259,10 +252,10 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
     let saved = false;
     let saves = 0;
     let reconcileOld = false;
-    const oldStarted = gate();
-    const oldResponse = gate();
-    const nextStarted = gate();
-    const nextResponse = gate();
+    const oldStarted = deferred();
+    const oldResponse = deferred();
+    const nextStarted = deferred();
+    const nextResponse = deferred();
     let pageErrors = 0;
     page.on('pageerror', () => {
       pageErrors += 1;
@@ -277,7 +270,7 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
       if (route.request().method() === 'GET') {
         if (reconcileOld && account.id === oldAccount.id) {
           reconcileOld = false;
-          oldStarted.release();
+          oldStarted.resolve();
           await oldResponse.promise;
           await route.fulfill({
             status: 400,
@@ -298,7 +291,7 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
           await route.abort('failed');
           return;
         }
-        oldStarted.release();
+        oldStarted.resolve();
         await oldResponse.promise;
         await route.fulfill(
           previous === 'save success'
@@ -313,7 +306,7 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
         );
         return;
       }
-      nextStarted.release();
+      nextStarted.resolve();
       await nextResponse.promise;
       saved = true;
       await route.fulfill({ status: 200, json: { status: 'saved', entryId: roomId } });
@@ -357,7 +350,7 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
           reply.status() === (previous === 'save success' ? 200 : 400) &&
           reply.request().method() === (previous === 'reconcile failure' ? 'GET' : 'POST'),
       );
-      oldResponse.release();
+      oldResponse.resolve();
       await rendered(page, oldReply);
       await expect(page.locator('.account-email-line')).toContainText(nextAccount.email);
       await expect(submit).toHaveText(/Сохраняем/);
@@ -371,14 +364,14 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
       const savedClaim = page.waitForResponse(
         (reply) => new URL(reply.url()).pathname === endpoint && reply.request().method() === 'GET',
       );
-      nextResponse.release();
+      nextResponse.resolve();
       await rendered(page, nextReply);
       await rendered(page, savedClaim);
       await expect(page.locator('.save-answers-page h1')).toContainText('с тобой');
       expect(pageErrors).toBe(0);
     } finally {
-      oldResponse.release();
-      nextResponse.release();
+      oldResponse.resolve();
+      nextResponse.resolve();
       await page.clock.resume().catch(() => {});
       await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
     }
@@ -391,10 +384,10 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
   const roomId = randomUUID();
   const endpoint = `/api/sessions/${roomId}/personal-answers`;
   const account: Account = { id: randomUUID(), email: 'cooldown-save@integration.invalid' };
-  const rateLimitStarted = gate();
-  const rateLimitResponse = gate();
-  const accessStarted = gate();
-  const accessResponse = gate();
+  const rateLimitStarted = deferred();
+  const rateLimitResponse = deferred();
+  const accessStarted = deferred();
+  const accessResponse = deferred();
   let holdAccess = false;
   let claims = 0;
   let pageErrors = 0;
@@ -404,7 +397,7 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
   await page.route('**/api/account', async (route) => {
     if (holdAccess) {
       holdAccess = false;
-      accessStarted.release();
+      accessStarted.resolve();
       await accessResponse.promise;
     }
     await route.fulfill({ status: 200, json: { account } });
@@ -415,7 +408,7 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
   await page.route(`**${endpoint}`, async (route) => {
     claims += 1;
     if (claims === 1) {
-      rateLimitStarted.release();
+      rateLimitStarted.resolve();
       await rateLimitResponse.promise;
       await route.fulfill({
         status: 429,
@@ -432,7 +425,7 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
     const rateLimited = page.waitForResponse(
       (reply) => new URL(reply.url()).pathname === endpoint && reply.status() === 429,
     );
-    rateLimitResponse.release();
+    rateLimitResponse.resolve();
     await rendered(page, rateLimited);
     const retry = page.getByRole('button', { name: 'Повторить проверку', exact: true });
     await expect(retry).toBeDisabled();
@@ -445,7 +438,7 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
     await accessStarted.promise;
     await page.clock.runFor(32);
     await expect(page.locator('.save-answers-page .loading-state')).toBeVisible();
-    accessResponse.release();
+    accessResponse.resolve();
     await rendered(page, refreshed);
     await expect(page.locator('.save-answers-page .loading-state')).toHaveCount(0);
     await expect(retry).toBeVisible();
@@ -468,8 +461,8 @@ test('a focus recheck during Retry-After leaves a visible retry instead of an id
     expect(claims).toBe(2);
     expect(pageErrors).toBe(0);
   } finally {
-    rateLimitResponse.release();
-    accessResponse.release();
+    rateLimitResponse.resolve();
+    accessResponse.resolve();
     await page.clock.resume().catch(() => {});
     await page.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
   }

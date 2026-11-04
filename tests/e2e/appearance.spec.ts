@@ -2,8 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
-import { QUESTIONS, compareRanges } from '@soon/shared';
-import type { PersonalAnswers, SessionResults, SessionState } from '@soon/shared';
+import { EVERYDAY_THEME, QUESTIONS, compareRanges } from '@soon/shared';
+import type { SessionResults, SessionState } from '@soon/shared';
+import { deferred } from '../support/deferred';
+import { personalAnswers } from '../support/personal-answers-fixture';
 
 // Appearance checks use only fictional read-only HTTP fixtures. No rooms or email codes.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -38,8 +40,7 @@ test('appearance loads before Angular under CSP, follows the device and persists
     route.fulfill({ status: 200, json: { account: null } }),
   );
   await page.emulateMedia({ colorScheme: 'dark' });
-  let release = (): void => {};
-  const gate = new Promise<void>((resolve) => (release = resolve));
+  const { promise: gate, resolve: release } = deferred();
   await page.route('**/main-*.js', async (route) => {
     await gate;
     await route.continue();
@@ -177,20 +178,17 @@ test('dark appearance covers home, inputs, results and saved answers without ove
   await page.emulateMedia({ colorScheme: 'dark' });
   const roomId = randomUUID();
   const resultsId = randomUUID();
-  const saved: PersonalAnswers = {
-    id: randomUUID(),
+  const saved = personalAnswers(EVERYDAY_THEME, {
     sourceSessionId: resultsId,
-    questionSetVersion: 'time-ru-v1',
     savedAt: '2026-10-10T12:01:00Z',
     completedAt: '2026-10-10T12:00:00Z',
     roomExpiresAt: '2026-10-13T12:00:00Z',
-    questions: QUESTIONS.map((question) => ({ ...question })),
     answers: QUESTIONS.map((question) => ({
       questionId: question.id,
       minMinutes: 10,
       maxMinutes: 20,
     })),
-  };
+  });
   const state: SessionState = {
     sessionId: roomId,
     questionSetVersion: saved.questionSetVersion,

@@ -1,5 +1,12 @@
 # Проверки: точка продолжения
 
+## Читаемость тестов — завершено 4 ноября
+
+- Общий `deferred<T>()` заменяет четыре копии gate/deferred, 16 ручных void-resolvers и Promise-заготовку RoomSession. Resolve/reject типизированы; прежняя защита RoomSession от двойной выдачи ответа сохранена. PersonalAnswers-фабрика без Angular-зависимостей переиспользуется account-page fixture, dictionary/history/appearance E2E; отдельные ID, даты, исторические формулировки и missing answers остаются явными у потребителей.
+- В dictionary/history/accounts/themes/two-participants добавлено 60 вызовов test.step: восемь длинных сценариев с учётом двух TTL/replay-вариантов. Сценарии не перенесены в универсальный helper; значения возвращаются из этапов через const. AST-сравнение с `79511e1` сохранило порядок вызовов expect/assert, действий браузера/сети и названия тестов после учёта release→resolve; 14 сравнений фабрик обеих тем и истории из 11 раундов совпали. Временные проверки выполнялись без сети/БД и не добавлялись в набор.
+- Node **24.22.2**: baseline затронутых unit **68/68 PASS**, после helpers **68/68 PASS**, strict test typing PASS. Финальный `npm run check` PASS: lint 0 warnings, Prettier, strict TS, API/production web build, unit **324/324**. Полный isolated E2E **39/39 PASS** (1,8 мин), только в soon_test, Mailpit локальный без relay, снимки/traces/video отключены.
+- Docker Desktop и существующие db/mail запущены без пересоздания/удаления. Временный API остановлен runner, порты 3001/3002 свободны. Рабочий код/SQL/runner/зависимости не менялись; integration/ops/реальные устройства/HTTPS не повторялись. README и аудит обновлены; этап завершён. По просьбе пользователя этап включён в коммит `Improve test readability with shared fixtures and E2E steps` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. ArchiveReadService и подписи будущих тем отдельно.
+
 ## Завершающий проход, пункт 1: остановка API и RoomIdentity — 1 ноября
 
 - Новые api-process.test.ts и api-process-stop-probe.mjs используют реальные публичные start/stop и естественный beforeExit отдельного Node-процесса. Spawn/network/fetch подменены до импорта, сервер/БД не запускаются; двойной stop посылает только один SIGTERM. Baseline старого helper **1 FAIL**: stop 0,07 мс, затем idle 5000,89 мс. После отмены таймера через AbortController/finally вся graceful subprocess-проба заняла ~83 мс вместо ~5092 мс, включая Node/tsx.

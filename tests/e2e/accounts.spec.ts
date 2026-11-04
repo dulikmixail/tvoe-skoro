@@ -5,6 +5,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { expect, test, type Page } from '@playwright/test';
 import { WALK_THEME } from '@soon/shared';
 import type { PersonalAnswers, PersonalDictionaryPage } from '@soon/shared';
+import { deferred } from '../support/deferred';
 
 // The optional account scenario sends real SMTP to a local Mailpit, never to a public inbox.
 // Disable artifacts containing one-time codes, cookies or email message bodies.
@@ -121,10 +122,7 @@ async function expectDictionaryPagingRecovery(page: Page, saved: PersonalAnswers
   const lastPage: PersonalDictionaryPage = { entries: entries.slice(10), nextCursor: null };
   const pattern = '**/api/account/dictionary*';
   let pageAttempts = 0;
-  let release = (): void => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise: held, resolve: release } = deferred();
   await page.route(pattern, async (route) => {
     const before = new URL(route.request().url()).searchParams.get('before');
     if (before === null) {
@@ -193,14 +191,8 @@ async function expectStaleDictionaryDenialIgnored(
 ): Promise<void> {
   const pattern = '**/api/account/dictionary';
   let holdFirst = true;
-  let release = (): void => {};
-  let read = (): void => {};
-  const held = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  const firstRead = new Promise<void>((resolve) => {
-    read = resolve;
-  });
+  const { promise: held, resolve: release } = deferred();
+  const { promise: firstRead, resolve: read } = deferred();
   await page.route(pattern, async (route) => {
     if (!holdFirst) {
       await route.continue();
@@ -366,366 +358,424 @@ test('guest result → optional email account → explicit own archive → secon
       context.on('page', (page) => page.on('pageerror', (error) => pageErrors.push(error)));
     for (const page of [owner, partner, otherDevice])
       page.on('pageerror', (error) => pageErrors.push(error));
-    await owner.goto(baseURL!);
-    await owner.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
-    await owner.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
-    await expect(owner).toHaveURL(/\/s\/[^/?#]+$/);
-    const roomUrl = owner.url();
-    const sessionId = new URL(roomUrl).pathname.split('/').pop()!;
-    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
-    const invitation = await owner
-      .getByRole('textbox', { name: 'Ссылка приглашения', exact: true })
-      .inputValue();
-    await completeQuestions(owner, ownerAnswers);
-    await expect(
-      owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
-    ).toBeVisible();
-    await expect(
-      owner.getByRole('link', { name: 'Сохранить мои ответы', exact: true }),
-    ).toHaveCount(0);
-    await partner.goto(invitation);
-    await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
-    await completeQuestions(partner, partnerAnswers);
-    await expect(owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true })).toBeVisible(
-      { timeout: 15_000 },
-    );
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    const originalGuest = (await ownerContext.cookies()).find((cookie) =>
-      /soon_guest/.test(cookie.name),
-    )?.value;
-    expect(originalGuest !== undefined).toBe(true);
+    const { roomUrl, sessionId, originalGuest } =
+      await test.step('Complete a guest round in two independent browsers', async () => {
+        await owner.goto(baseURL!);
+        await owner.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
+        await owner.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
+        await expect(owner).toHaveURL(/\/s\/[^/?#]+$/);
+        const roomUrl = owner.url();
+        const sessionId = new URL(roomUrl).pathname.split('/').pop()!;
+        await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
+        const invitation = await owner
+          .getByRole('textbox', { name: 'Ссылка приглашения', exact: true })
+          .inputValue();
+        await completeQuestions(owner, ownerAnswers);
+        await expect(
+          owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+        ).toBeVisible();
+        await expect(
+          owner.getByRole('link', { name: 'Сохранить мои ответы', exact: true }),
+        ).toHaveCount(0);
+        await partner.goto(invitation);
+        await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
+        await completeQuestions(partner, partnerAnswers);
+        await expect(
+          owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+        ).toBeVisible({ timeout: 15_000 });
+        await expect(owner.locator('.comparison-card')).toHaveCount(5);
+        const originalGuest = (await ownerContext.cookies()).find((cookie) =>
+          /soon_guest/.test(cookie.name),
+        )?.value;
+        expect(originalGuest !== undefined).toBe(true);
+        return { roomUrl, sessionId, originalGuest };
+      });
 
-    // A separate unfinished room must survive registration, logout and account deletion.
-    await owner.goto(baseURL!);
-    await owner.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
-    await expect(owner.getByLabel('От', { exact: true })).toBeVisible();
-    const draftRoomUrl = owner.url();
-    const draftRoomId = new URL(draftRoomUrl).pathname.split('/').pop()!;
-    await owner.getByLabel('От', { exact: true }).fill('3');
-    await owner.getByLabel('До', { exact: true }).fill('7');
-    const draftKey = `soon:draft:${draftRoomId}:time-ru-v1`;
-    const originalDraft = await owner.evaluate((key) => localStorage.getItem(key), draftKey);
-    expect(originalDraft !== null).toBe(true);
+    const { draftRoomUrl, draftKey, originalDraft } =
+      await test.step('Keep a separate unfinished guest draft', async () => {
+        // A separate unfinished room must survive registration, logout and account deletion.
+        await owner.goto(baseURL!);
+        await owner.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
+        await expect(owner.getByLabel('От', { exact: true })).toBeVisible();
+        const draftRoomUrl = owner.url();
+        const draftRoomId = new URL(draftRoomUrl).pathname.split('/').pop()!;
+        await owner.getByLabel('От', { exact: true }).fill('3');
+        await owner.getByLabel('До', { exact: true }).fill('7');
+        const draftKey = `soon:draft:${draftRoomId}:time-ru-v1`;
+        const originalDraft = await owner.evaluate((key) => localStorage.getItem(key), draftKey);
+        expect(originalDraft !== null).toBe(true);
+        return { draftRoomUrl, draftKey, originalDraft };
+      });
 
-    await owner.goto(roomUrl);
-    await owner.getByRole('link', { name: 'Сохранить мои ответы', exact: true }).click();
-    await owner.getByRole('link', { name: 'Продолжить по email', exact: true }).click();
-    const firstChallenge = await requestCode(owner, email);
-    const code = await mailCode(email, seenMessages);
-    await verifyCode(owner, code === '000000' ? '000001' : '000000');
-    await expect(owner.getByRole('alert')).toContainText('Код не подошёл или истёк');
-    await verifyCode(owner, code);
-    await expect(owner).toHaveURL(/\/save\/[^/?#]+$/);
-    const consent = owner.getByRole('checkbox', {
-      name: 'Сохранить только мои пять ответов до удаления мной личной записи или аккаунта.',
-      exact: true,
-    });
-    await expect(consent).not.toBeChecked();
-    await expect(
-      owner.getByRole('button', { name: 'Сохранить мои ответы', exact: true }),
-    ).toBeDisabled();
-    expect((await owner.request.get(`${baseURL}/api/account/answers`)).status()).toBe(200);
-    expect(
-      (await (await owner.request.get(`${baseURL}/api/account/answers`)).json()).entries.length,
-    ).toBe(0);
-    const emptyDictionary = await ownerContext.newPage();
-    await emptyDictionary.goto(`${baseURL}/account/dictionary`);
-    await expect(
-      emptyDictionary.getByRole('heading', { name: 'Мой словарик времени', exact: true }),
-    ).toBeFocused();
-    await expect(
-      emptyDictionary.getByRole('heading', { name: 'В словарике пока нет ответов', exact: true }),
-    ).toBeVisible();
-    await expect(emptyDictionary.locator('.dictionary-card')).toHaveCount(0);
-    const emptyPage: PersonalDictionaryPage = await (
-      await emptyDictionary.request.get(`${baseURL}/api/account/dictionary`)
-    ).json();
-    expect(emptyPage).toEqual({ entries: [], nextCursor: null });
-    await emptyDictionary.close();
-    expect(
-      (await ownerContext.cookies()).find((cookie) => /soon_guest/.test(cookie.name))?.value ===
-        originalGuest,
-    ).toBe(true);
-    expect(
-      (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
-    ).toBe(true);
-    await consent.check();
-    await owner.getByRole('button', { name: 'Сохранить мои ответы', exact: true }).click();
-    await owner.getByRole('link', { name: 'Открыть мои ответы', exact: true }).click();
-    await expect(owner).toHaveURL(/\/account\/answers\/[^/?#]+$/);
-    const entryUrl = owner.url();
-    await expect(owner.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
-    await expect(owner.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
-    await inspectArchiveWidths(owner, '.personal-theme', 'archive-detail-walk');
-    await expect(owner.locator('.comparison-card')).toHaveCount(0);
-    const entryId = new URL(entryUrl).pathname.split('/').pop()!;
-    const saved: PersonalAnswers = await (
-      await owner.request.get(`${baseURL}/api/account/answers/${entryId}`)
-    ).json();
-    expect(saved.questionSetVersion).toBe('walk-ru-v1');
-    expect(
-      saved.answers.map((answer: { minMinutes: number; maxMinutes: number }) => [
-        answer.minMinutes,
-        answer.maxMinutes,
-      ]),
-    ).toEqual(ownerAnswers);
+    const { firstChallenge, consent } =
+      await test.step('Sign in by email without saving answers before consent', async () => {
+        await owner.goto(roomUrl);
+        await owner.getByRole('link', { name: 'Сохранить мои ответы', exact: true }).click();
+        await owner.getByRole('link', { name: 'Продолжить по email', exact: true }).click();
+        const firstChallenge = await requestCode(owner, email);
+        const code = await mailCode(email, seenMessages);
+        await verifyCode(owner, code === '000000' ? '000001' : '000000');
+        await expect(owner.getByRole('alert')).toContainText('Код не подошёл или истёк');
+        await verifyCode(owner, code);
+        await expect(owner).toHaveURL(/\/save\/[^/?#]+$/);
+        const consent = owner.getByRole('checkbox', {
+          name: 'Сохранить только мои пять ответов до удаления мной личной записи или аккаунта.',
+          exact: true,
+        });
+        await expect(consent).not.toBeChecked();
+        await expect(
+          owner.getByRole('button', { name: 'Сохранить мои ответы', exact: true }),
+        ).toBeDisabled();
+        expect((await owner.request.get(`${baseURL}/api/account/answers`)).status()).toBe(200);
+        expect(
+          (await (await owner.request.get(`${baseURL}/api/account/answers`)).json()).entries.length,
+        ).toBe(0);
+        const emptyDictionary = await ownerContext.newPage();
+        await emptyDictionary.goto(`${baseURL}/account/dictionary`);
+        await expect(
+          emptyDictionary.getByRole('heading', { name: 'Мой словарик времени', exact: true }),
+        ).toBeFocused();
+        await expect(
+          emptyDictionary.getByRole('heading', {
+            name: 'В словарике пока нет ответов',
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(emptyDictionary.locator('.dictionary-card')).toHaveCount(0);
+        const emptyPage: PersonalDictionaryPage = await (
+          await emptyDictionary.request.get(`${baseURL}/api/account/dictionary`)
+        ).json();
+        expect(emptyPage).toEqual({ entries: [], nextCursor: null });
+        await emptyDictionary.close();
+        expect(
+          (await ownerContext.cookies()).find((cookie) => /soon_guest/.test(cookie.name))?.value ===
+            originalGuest,
+        ).toBe(true);
+        expect(
+          (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
+        ).toBe(true);
+        return { firstChallenge, consent };
+      });
 
-    await otherDevice.goto(`${baseURL}/account/dictionary`);
-    await expect(
-      otherDevice.getByRole('heading', { name: 'Войди, чтобы открыть свой словарик', exact: true }),
-    ).toBeVisible();
-    await otherDevice.getByRole('link', { name: 'Войти по email', exact: true }).click();
-    const cooldown = Math.max(0, Date.parse(firstChallenge.resendAt) - Date.now() + 100);
-    if (cooldown) await delay(cooldown);
-    await requestCode(otherDevice, email);
-    await verifyCode(otherDevice, await mailCode(email, seenMessages));
-    await expect
-      .poll(() => new URL(otherDevice.url()).pathname === '/account/dictionary')
-      .toBe(true);
-    await expectWalkingDictionary(otherDevice, saved);
-    await inspectDictionaryWidths(otherDevice);
-    const search = otherDevice.getByRole('searchbox', { name: 'Поиск по фразе', exact: true });
-    await search.fill('«НА  МИНУТКУ»');
-    const filteredReply = otherDevice.waitForResponse((reply) => {
-      const url = new URL(reply.url());
-      return (
-        url.pathname === '/api/account/dictionary' &&
-        url.searchParams.get('q') === 'на минутку' &&
-        url.searchParams.get('themeId') === 'walk'
-      );
-    });
-    await otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
-    const filteredResponse = await filteredReply;
-    expect(filteredResponse.status()).toBe(200);
-    const filteredSnapshot: PersonalDictionaryPage = await filteredResponse.json();
-    expect(filteredSnapshot).toEqual({ entries: [saved], nextCursor: null });
-    await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
-    await expect(otherDevice.locator('.dictionary-phrase')).toHaveText('«На минутку»');
-    await expect(otherDevice.locator('.dictionary-context')).toHaveText(saved.questions[3].context);
-    await expect(otherDevice.locator('.dictionary-question')).toHaveText(saved.questions[3].text);
-    await expect(otherDevice.locator('.dictionary-range')).toHaveText('5–15 мин');
-    await expect(otherDevice.locator('.dictionary-date')).toHaveAttribute(
-      'datetime',
-      saved.completedAt,
-    );
-    await expect(otherDevice.locator('.dictionary-count')).toContainText('карточек: 1');
-    const historyAction = otherDevice.locator(
-      `[data-history-entry="${saved.id}"][data-history-question="walk_coffee_stop"]`,
-    );
-    await expect(historyAction).toHaveAccessibleName('История этой ситуации');
-    await historyAction.focus();
-    await historyAction.press('Enter');
-    await expect(otherDevice.locator('.history-page h1')).toBeFocused();
-    await expect(otherDevice.locator('.history-record')).toHaveCount(1);
-    await expect(otherDevice.locator('.history-context')).toContainText(saved.questions[3].context);
-    await expect(otherDevice.locator('.history-context')).toContainText(saved.questions[3].text);
-    await expect(otherDevice.locator('.history-theme')).toHaveText(WALK_THEME.title);
-    await expect(otherDevice.locator('.history-range')).toHaveText('5–15 мин');
-    await expect(otherDevice.locator('.history-date')).toHaveAttribute(
-      'datetime',
-      saved.completedAt,
-    );
-    await expect(otherDevice.locator('.history-date')).toContainText('Раунд завершён');
-    await expect(otherDevice.locator('.comparison-card')).toHaveCount(0);
-    const historySource = otherDevice.getByRole('link', {
-      name: 'Открыть личную запись',
-      exact: true,
-    });
-    expect(new URL((await historySource.getAttribute('href'))!, otherDevice.url()).pathname).toBe(
-      `/account/answers/${saved.id}`,
-    );
-    await historySource.click();
-    await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
-    await otherDevice.getByRole('link', { name: '← К истории ситуации', exact: true }).click();
-    await expect(otherDevice.locator('.history-record')).toHaveCount(1);
-    await expect(historySource).toBeFocused();
-    await otherDevice.getByRole('link', { name: '← К словарику', exact: true }).click();
-    await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
-    await expect(search).toHaveValue('«НА  МИНУТКУ»');
-    await expect(
-      otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }),
-    ).toBeChecked();
-    await expect(historyAction).toBeFocused();
-    await otherDevice.getByRole('radio', { name: 'Повседневное «скоро»', exact: true }).check();
-    await expect(
-      otherDevice.getByRole('heading', { name: 'Ничего не найдено', exact: true }),
-    ).toBeVisible();
-    await otherDevice.getByRole('button', { name: 'Показать все фразы', exact: true }).click();
-    await expectWalkingDictionary(otherDevice, saved);
-    await expect(search).toHaveValue('');
-    await expect(search).toBeFocused();
-    await otherDevice.getByRole('link', { name: '← Все мои ответы', exact: true }).click();
-    await expect(otherDevice).toHaveURL(/\/account$/);
-    await expect(otherDevice.locator('.archive-card')).toHaveCount(1);
-    await expect(otherDevice.locator('.archive-card h2')).toHaveText(WALK_THEME.title);
-    await inspectArchiveWidths(otherDevice, '.archive-list', 'archive-list-walk');
-    expect((await otherContext.cookies()).some((cookie) => /soon_guest/.test(cookie.name))).toBe(
-      false,
-    );
-    await expectDictionaryPagingRecovery(otherDevice, saved);
-    await expectStaleDictionaryDenialIgnored(otherDevice, saved);
-    await otherDevice.getByRole('link', { name: 'Открыть личную запись', exact: true }).click();
-    await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
-    await expect(otherDevice.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
-    await otherDevice.getByRole('link', { name: '← Все мои ответы', exact: true }).click();
-    await otherDevice.locator('.archive-card').click();
-    await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
-    await expect(otherDevice.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
-    await otherDevice.getByRole('link', { name: 'Открыть общее сравнение', exact: true }).click();
-    await expect(
-      otherDevice.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-    ).toBeVisible();
-    const liveAccountOnlyTab = await otherContext.newPage();
-    await liveAccountOnlyTab.goto(roomUrl);
-    await expect(
-      liveAccountOnlyTab.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-    ).toBeVisible();
-    const liveDictionaryTab = await otherContext.newPage();
-    await liveDictionaryTab.goto(`${baseURL}/account/dictionary`);
-    await expectWalkingDictionary(liveDictionaryTab, saved);
-    const liveHistoryTab = await otherContext.newPage();
-    await liveHistoryTab.goto(`${baseURL}/account/dictionary/history/${saved.id}/walk_coffee_stop`);
-    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(1);
+    const { entryUrl, saved } =
+      await test.step('Save only the owner answers after explicit consent', async () => {
+        await consent.check();
+        await owner.getByRole('button', { name: 'Сохранить мои ответы', exact: true }).click();
+        await owner.getByRole('link', { name: 'Открыть мои ответы', exact: true }).click();
+        await expect(owner).toHaveURL(/\/account\/answers\/[^/?#]+$/);
+        const entryUrl = owner.url();
+        await expect(owner.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
+        await expect(owner.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
+        await inspectArchiveWidths(owner, '.personal-theme', 'archive-detail-walk');
+        await expect(owner.locator('.comparison-card')).toHaveCount(0);
+        const entryId = new URL(entryUrl).pathname.split('/').pop()!;
+        const saved: PersonalAnswers = await (
+          await owner.request.get(`${baseURL}/api/account/answers/${entryId}`)
+        ).json();
+        expect(saved.questionSetVersion).toBe('walk-ru-v1');
+        expect(
+          saved.answers.map((answer: { minMinutes: number; maxMinutes: number }) => [
+            answer.minMinutes,
+            answer.maxMinutes,
+          ]),
+        ).toEqual(ownerAnswers);
+        return { entryUrl, saved };
+      });
 
-    // A successful server read captured before logout must never restore private cards later.
-    const staleDictionaryTab = await ownerContext.newPage();
-    let holdFirstDictionary = true;
-    let releaseDictionary = (): void => {};
-    let readDictionary = (): void => {};
-    const heldDictionary = new Promise<void>((resolve) => {
-      releaseDictionary = resolve;
-    });
-    const dictionaryRead = new Promise<void>((resolve) => {
-      readDictionary = resolve;
-    });
-    await staleDictionaryTab.route('**/api/account/dictionary', async (route) => {
-      if (!holdFirstDictionary) {
-        await route.continue();
-        return;
-      }
-      holdFirstDictionary = false;
-      const authorized = await route.fetch();
-      expect(authorized.status()).toBe(200);
-      readDictionary();
-      await heldDictionary;
-      await route.fulfill({ response: authorized });
-    });
-    try {
-      await staleDictionaryTab.goto(`${baseURL}/account/dictionary`);
-      await dictionaryRead;
-      await owner.goto(`${baseURL}/account`);
-      await owner.getByRole('button', { name: 'Выйти', exact: true }).click();
+    await test.step('Sign in on a second device and open the saved dictionary', async () => {
+      await otherDevice.goto(`${baseURL}/account/dictionary`);
       await expect(
-        staleDictionaryTab.getByRole('heading', {
+        otherDevice.getByRole('heading', {
           name: 'Войди, чтобы открыть свой словарик',
           exact: true,
         }),
       ).toBeVisible();
-      const staleReply = staleDictionaryTab.waitForResponse(
-        (reply) =>
-          new URL(reply.url()).pathname === '/api/account/dictionary' && reply.status() === 200,
-      );
-      releaseDictionary();
-      await (await staleReply).finished();
-      await staleDictionaryTab.evaluate(
-        () =>
-          new Promise<void>((resolve) =>
-            requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
-          ),
-      );
-      await expect(staleDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
-      await expect(
-        staleDictionaryTab.getByRole('heading', {
-          name: 'Войди, чтобы открыть свой словарик',
-          exact: true,
-        }),
-      ).toBeVisible();
-    } finally {
-      releaseDictionary();
-      await staleDictionaryTab.close();
-    }
-    await expect(owner).toHaveURL(`${baseURL}/`);
-    expect(
-      (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
-    ).toBe(true);
-    expect(
-      (await ownerContext.cookies()).find((cookie) => /soon_guest/.test(cookie.name))?.value ===
-        originalGuest,
-    ).toBe(true);
-    await owner.goto(roomUrl);
-    await expect(
-      owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-    ).toBeVisible();
+      await otherDevice.getByRole('link', { name: 'Войти по email', exact: true }).click();
+      const cooldown = Math.max(0, Date.parse(firstChallenge.resendAt) - Date.now() + 100);
+      if (cooldown) await delay(cooldown);
+      await requestCode(otherDevice, email);
+      await verifyCode(otherDevice, await mailCode(email, seenMessages));
+      await expect
+        .poll(() => new URL(otherDevice.url()).pathname === '/account/dictionary')
+        .toBe(true);
+      await expectWalkingDictionary(otherDevice, saved);
+      await inspectDictionaryWidths(otherDevice);
+    });
 
-    await otherDevice.goto(entryUrl);
-    await otherDevice
-      .getByRole('button', { name: 'Удалить эту личную запись', exact: true })
-      .click();
-    await otherDevice.getByRole('button', { name: 'Да, удалить запись', exact: true }).click();
-    await expect(otherDevice).toHaveURL(/\/account$/);
-    await expect(otherDevice.locator('.archive-card')).toHaveCount(0);
-    await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
-    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
-    await expect(liveHistoryTab.locator('.history-context')).toHaveCount(0);
-    await expect(
-      liveHistoryTab.getByRole('heading', { name: 'Эта история недоступна', exact: true }),
-    ).toBeVisible();
-    expect(
-      (
-        await otherDevice.request.get(
-          `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
-        )
-      ).status(),
-    ).toBe(404);
-    await expect(
-      liveDictionaryTab.getByRole('heading', { name: 'В словарике пока нет ответов', exact: true }),
-    ).toBeVisible();
-    const removedDictionary: PersonalDictionaryPage = await (
-      await otherDevice.request.get(`${baseURL}/api/account/dictionary`)
-    ).json();
-    expect(removedDictionary).toEqual({ entries: [], nextCursor: null });
-    await otherDevice
-      .getByRole('button', { name: 'Удалить аккаунт и мои личные ответы', exact: true })
-      .click();
-    await otherDevice.getByRole('button', { name: 'Да, удалить аккаунт', exact: true }).click();
-    await expect(otherDevice).toHaveURL(`${baseURL}/`);
-    expect((await (await otherDevice.request.get(`${baseURL}/api/account`)).json()).account).toBe(
-      null,
-    );
-    await expect(
-      liveAccountOnlyTab.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-    ).toHaveCount(0);
-    await expect(liveAccountOnlyTab.locator('.comparison-card')).toHaveCount(0);
-    await expect(
-      liveDictionaryTab.getByRole('heading', {
-        name: 'Войди, чтобы открыть свой словарик',
+    const search = await test.step('Filter saved cards by phrase and theme', async () => {
+      const search = otherDevice.getByRole('searchbox', { name: 'Поиск по фразе', exact: true });
+      await search.fill('«НА  МИНУТКУ»');
+      const filteredReply = otherDevice.waitForResponse((reply) => {
+        const url = new URL(reply.url());
+        return (
+          url.pathname === '/api/account/dictionary' &&
+          url.searchParams.get('q') === 'на минутку' &&
+          url.searchParams.get('themeId') === 'walk'
+        );
+      });
+      await otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }).check();
+      const filteredResponse = await filteredReply;
+      expect(filteredResponse.status()).toBe(200);
+      const filteredSnapshot: PersonalDictionaryPage = await filteredResponse.json();
+      expect(filteredSnapshot).toEqual({ entries: [saved], nextCursor: null });
+      await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
+      await expect(otherDevice.locator('.dictionary-phrase')).toHaveText('«На минутку»');
+      await expect(otherDevice.locator('.dictionary-context')).toHaveText(
+        saved.questions[3].context,
+      );
+      await expect(otherDevice.locator('.dictionary-question')).toHaveText(saved.questions[3].text);
+      await expect(otherDevice.locator('.dictionary-range')).toHaveText('5–15 мин');
+      await expect(otherDevice.locator('.dictionary-date')).toHaveAttribute(
+        'datetime',
+        saved.completedAt,
+      );
+      await expect(otherDevice.locator('.dictionary-count')).toContainText('карточек: 1');
+      return search;
+    });
+
+    await test.step('Navigate between dictionary, history and source while restoring focus', async () => {
+      const historyAction = otherDevice.locator(
+        `[data-history-entry="${saved.id}"][data-history-question="walk_coffee_stop"]`,
+      );
+      await expect(historyAction).toHaveAccessibleName('История этой ситуации');
+      await historyAction.focus();
+      await historyAction.press('Enter');
+      await expect(otherDevice.locator('.history-page h1')).toBeFocused();
+      await expect(otherDevice.locator('.history-record')).toHaveCount(1);
+      await expect(otherDevice.locator('.history-context')).toContainText(
+        saved.questions[3].context,
+      );
+      await expect(otherDevice.locator('.history-context')).toContainText(saved.questions[3].text);
+      await expect(otherDevice.locator('.history-theme')).toHaveText(WALK_THEME.title);
+      await expect(otherDevice.locator('.history-range')).toHaveText('5–15 мин');
+      await expect(otherDevice.locator('.history-date')).toHaveAttribute(
+        'datetime',
+        saved.completedAt,
+      );
+      await expect(otherDevice.locator('.history-date')).toContainText('Раунд завершён');
+      await expect(otherDevice.locator('.comparison-card')).toHaveCount(0);
+      const historySource = otherDevice.getByRole('link', {
+        name: 'Открыть личную запись',
         exact: true,
-      }),
-    ).toBeVisible();
-    await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
-    expect((await otherDevice.request.get(`${baseURL}/api/account/dictionary`)).status()).toBe(401);
-    await expect(
-      liveHistoryTab.getByRole('heading', { name: 'Войди, чтобы открыть историю', exact: true }),
-    ).toBeVisible();
-    await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
-    expect(
-      (
-        await otherDevice.request.get(
-          `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
-        )
-      ).status(),
-    ).toBe(401);
-    await owner.goto(draftRoomUrl);
-    await owner.getByRole('button', { name: '← Назад', exact: true }).click();
-    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('3');
-    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('7');
-    expect(
-      (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
-    ).toBe(true);
-    expect((await owner.request.get(`${baseURL}/api/sessions/${sessionId}/results`)).status()).toBe(
-      200,
-    );
-    expect(pageErrors.length).toBe(0);
+      });
+      expect(new URL((await historySource.getAttribute('href'))!, otherDevice.url()).pathname).toBe(
+        `/account/answers/${saved.id}`,
+      );
+      await historySource.click();
+      await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(5);
+      await otherDevice.getByRole('link', { name: '← К истории ситуации', exact: true }).click();
+      await expect(otherDevice.locator('.history-record')).toHaveCount(1);
+      await expect(historySource).toBeFocused();
+      await otherDevice.getByRole('link', { name: '← К словарику', exact: true }).click();
+      await expect(otherDevice.locator('.dictionary-card')).toHaveCount(1);
+      await expect(search).toHaveValue('«НА  МИНУТКУ»');
+      await expect(
+        otherDevice.getByRole('radio', { name: WALK_THEME.title, exact: true }),
+      ).toBeChecked();
+      await expect(historyAction).toBeFocused();
+      await otherDevice.getByRole('radio', { name: 'Повседневное «скоро»', exact: true }).check();
+      await expect(
+        otherDevice.getByRole('heading', { name: 'Ничего не найдено', exact: true }),
+      ).toBeVisible();
+      await otherDevice.getByRole('button', { name: 'Показать все фразы', exact: true }).click();
+      await expectWalkingDictionary(otherDevice, saved);
+      await expect(search).toHaveValue('');
+      await expect(search).toBeFocused();
+    });
+
+    const { liveAccountOnlyTab, liveDictionaryTab, liveHistoryTab } =
+      await test.step('Recover pagination and open live archive views on another device', async () => {
+        await otherDevice.getByRole('link', { name: '← Все мои ответы', exact: true }).click();
+        await expect(otherDevice).toHaveURL(/\/account$/);
+        await expect(otherDevice.locator('.archive-card')).toHaveCount(1);
+        await expect(otherDevice.locator('.archive-card h2')).toHaveText(WALK_THEME.title);
+        await inspectArchiveWidths(otherDevice, '.archive-list', 'archive-list-walk');
+        expect(
+          (await otherContext.cookies()).some((cookie) => /soon_guest/.test(cookie.name)),
+        ).toBe(false);
+        await expectDictionaryPagingRecovery(otherDevice, saved);
+        await expectStaleDictionaryDenialIgnored(otherDevice, saved);
+        await otherDevice.getByRole('link', { name: 'Открыть личную запись', exact: true }).click();
+        await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(
+          5,
+        );
+        await expect(otherDevice.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
+        await otherDevice.getByRole('link', { name: '← Все мои ответы', exact: true }).click();
+        await otherDevice.locator('.archive-card').click();
+        await expect(otherDevice.locator('.detail-answer-list .personal-answer-row')).toHaveCount(
+          5,
+        );
+        await expect(otherDevice.locator('.personal-theme strong')).toHaveText(WALK_THEME.title);
+        await otherDevice
+          .getByRole('link', { name: 'Открыть общее сравнение', exact: true })
+          .click();
+        await expect(
+          otherDevice.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+        ).toBeVisible();
+        const liveAccountOnlyTab = await otherContext.newPage();
+        await liveAccountOnlyTab.goto(roomUrl);
+        await expect(
+          liveAccountOnlyTab.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+        ).toBeVisible();
+        const liveDictionaryTab = await otherContext.newPage();
+        await liveDictionaryTab.goto(`${baseURL}/account/dictionary`);
+        await expectWalkingDictionary(liveDictionaryTab, saved);
+        const liveHistoryTab = await otherContext.newPage();
+        await liveHistoryTab.goto(
+          `${baseURL}/account/dictionary/history/${saved.id}/walk_coffee_stop`,
+        );
+        await expect(liveHistoryTab.locator('.history-record')).toHaveCount(1);
+        return { liveAccountOnlyTab, liveDictionaryTab, liveHistoryTab };
+      });
+
+    await test.step('Log out without accepting a late private reply or changing the guest draft', async () => {
+      // A successful server read captured before logout must never restore private cards later.
+      const staleDictionaryTab = await ownerContext.newPage();
+      let holdFirstDictionary = true;
+      const { promise: heldDictionary, resolve: releaseDictionary } = deferred();
+      const { promise: dictionaryRead, resolve: readDictionary } = deferred();
+      await staleDictionaryTab.route('**/api/account/dictionary', async (route) => {
+        if (!holdFirstDictionary) {
+          await route.continue();
+          return;
+        }
+        holdFirstDictionary = false;
+        const authorized = await route.fetch();
+        expect(authorized.status()).toBe(200);
+        readDictionary();
+        await heldDictionary;
+        await route.fulfill({ response: authorized });
+      });
+      try {
+        await staleDictionaryTab.goto(`${baseURL}/account/dictionary`);
+        await dictionaryRead;
+        await owner.goto(`${baseURL}/account`);
+        await owner.getByRole('button', { name: 'Выйти', exact: true }).click();
+        await expect(
+          staleDictionaryTab.getByRole('heading', {
+            name: 'Войди, чтобы открыть свой словарик',
+            exact: true,
+          }),
+        ).toBeVisible();
+        const staleReply = staleDictionaryTab.waitForResponse(
+          (reply) =>
+            new URL(reply.url()).pathname === '/api/account/dictionary' && reply.status() === 200,
+        );
+        releaseDictionary();
+        await (await staleReply).finished();
+        await staleDictionaryTab.evaluate(
+          () =>
+            new Promise<void>((resolve) =>
+              requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+            ),
+        );
+        await expect(staleDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
+        await expect(
+          staleDictionaryTab.getByRole('heading', {
+            name: 'Войди, чтобы открыть свой словарик',
+            exact: true,
+          }),
+        ).toBeVisible();
+      } finally {
+        releaseDictionary();
+        await staleDictionaryTab.close();
+      }
+      await expect(owner).toHaveURL(`${baseURL}/`);
+      expect(
+        (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
+      ).toBe(true);
+      expect(
+        (await ownerContext.cookies()).find((cookie) => /soon_guest/.test(cookie.name))?.value ===
+          originalGuest,
+      ).toBe(true);
+      await owner.goto(roomUrl);
+      await expect(
+        owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+      ).toBeVisible();
+    });
+
+    await test.step('Delete a saved answer and update all open archive views', async () => {
+      await otherDevice.goto(entryUrl);
+      await otherDevice
+        .getByRole('button', { name: 'Удалить эту личную запись', exact: true })
+        .click();
+      await otherDevice.getByRole('button', { name: 'Да, удалить запись', exact: true }).click();
+      await expect(otherDevice).toHaveURL(/\/account$/);
+      await expect(otherDevice.locator('.archive-card')).toHaveCount(0);
+      await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
+      await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
+      await expect(liveHistoryTab.locator('.history-context')).toHaveCount(0);
+      await expect(
+        liveHistoryTab.getByRole('heading', { name: 'Эта история недоступна', exact: true }),
+      ).toBeVisible();
+      expect(
+        (
+          await otherDevice.request.get(
+            `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
+          )
+        ).status(),
+      ).toBe(404);
+      await expect(
+        liveDictionaryTab.getByRole('heading', {
+          name: 'В словарике пока нет ответов',
+          exact: true,
+        }),
+      ).toBeVisible();
+      const removedDictionary: PersonalDictionaryPage = await (
+        await otherDevice.request.get(`${baseURL}/api/account/dictionary`)
+      ).json();
+      expect(removedDictionary).toEqual({ entries: [], nextCursor: null });
+    });
+
+    await test.step('Delete the account and revoke access in all open tabs', async () => {
+      await otherDevice
+        .getByRole('button', { name: 'Удалить аккаунт и мои личные ответы', exact: true })
+        .click();
+      await otherDevice.getByRole('button', { name: 'Да, удалить аккаунт', exact: true }).click();
+      await expect(otherDevice).toHaveURL(`${baseURL}/`);
+      expect((await (await otherDevice.request.get(`${baseURL}/api/account`)).json()).account).toBe(
+        null,
+      );
+      await expect(
+        liveAccountOnlyTab.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+      ).toHaveCount(0);
+      await expect(liveAccountOnlyTab.locator('.comparison-card')).toHaveCount(0);
+      await expect(
+        liveDictionaryTab.getByRole('heading', {
+          name: 'Войди, чтобы открыть свой словарик',
+          exact: true,
+        }),
+      ).toBeVisible();
+      await expect(liveDictionaryTab.locator('.dictionary-card')).toHaveCount(0);
+      expect((await otherDevice.request.get(`${baseURL}/api/account/dictionary`)).status()).toBe(
+        401,
+      );
+      await expect(
+        liveHistoryTab.getByRole('heading', { name: 'Войди, чтобы открыть историю', exact: true }),
+      ).toBeVisible();
+      await expect(liveHistoryTab.locator('.history-record')).toHaveCount(0);
+      expect(
+        (
+          await otherDevice.request.get(
+            `${baseURL}/api/account/answers/${saved.id}/history/walk_coffee_stop`,
+          )
+        ).status(),
+      ).toBe(401);
+    });
+
+    await test.step('Retain guest drafts and room access after account deletion', async () => {
+      await owner.goto(draftRoomUrl);
+      await owner.getByRole('button', { name: '← Назад', exact: true }).click();
+      await expect(owner.getByLabel('От', { exact: true })).toHaveValue('3');
+      await expect(owner.getByLabel('До', { exact: true })).toHaveValue('7');
+      expect(
+        (await owner.evaluate((key) => localStorage.getItem(key), draftKey)) === originalDraft,
+      ).toBe(true);
+      expect(
+        (await owner.request.get(`${baseURL}/api/sessions/${sessionId}/results`)).status(),
+      ).toBe(200);
+      expect(pageErrors.length).toBe(0);
+    });
   } finally {
     // Remove only this test's disposable account and captured messages; never wipe an inbox.
     for (const context of [ownerContext, otherContext]) {

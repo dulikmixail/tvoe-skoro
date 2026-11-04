@@ -9,6 +9,7 @@ import type {
   SessionState,
 } from '@soon/shared';
 import { EVERYDAY_THEME, WALK_THEME } from '@soon/shared';
+import { deferred } from '../support/deferred';
 
 // Invitation links and guest cookies must not appear in failure artifacts.
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
@@ -102,10 +103,7 @@ async function createByDoubleClick(
 ): Promise<CreatedSession> {
   const element = await button.elementHandle();
   if (!element) throw new Error('Кнопка создания комнаты не найдена.');
-  let release = () => {};
-  const gate = new Promise<void>((resolve) => {
-    release = resolve;
-  });
+  const { promise: gate, resolve: release } = deferred();
   let requests = 0;
   const matcher = '**/api/sessions';
   await page.route(matcher, async (route) => {
@@ -286,353 +284,401 @@ test('theme choices create walking rooms and preserve drafts, results and separa
       if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/sessions')
         creations++;
     });
-    await navigate(owner, origin);
-    const homePicker = owner.getByRole('group', { name: 'О чём поговорим?', exact: true });
-    const everydayRadio = homePicker.getByRole('radio', {
-      name: EVERYDAY_THEME.title,
-      exact: true,
+    await test.step('Choose the walking theme with keyboard and responsive controls', async () => {
+      await navigate(owner, origin);
+      const homePicker = owner.getByRole('group', { name: 'О чём поговорим?', exact: true });
+      const everydayRadio = homePicker.getByRole('radio', {
+        name: EVERYDAY_THEME.title,
+        exact: true,
+      });
+      const walkRadio = homePicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
+      await expect(homePicker.getByRole('radio')).toHaveCount(2);
+      await expect(everydayRadio).toBeChecked();
+      await expect(walkRadio).not.toBeChecked();
+      await everydayRadio.focus();
+      await everydayRadio.press('ArrowRight');
+      await expect(walkRadio).toBeChecked();
+      await expect(walkRadio).toBeFocused();
+      await walkRadio.press('ArrowLeft');
+      await expect(everydayRadio).toBeChecked();
+      await everydayRadio.press('ArrowRight');
+      await expect(walkRadio).toBeChecked();
+      expect(creations).toBe(0);
+      await everydayRadio.check();
+      await expectThemePickerWidths(
+        owner,
+        homePicker,
+        'home-everyday',
+        owner.locator('.home-grid'),
+      );
+      await walkRadio.check();
+      await expectThemePickerWidths(owner, homePicker, 'home-walk', owner.locator('.home-grid'));
     });
-    const walkRadio = homePicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
-    await expect(homePicker.getByRole('radio')).toHaveCount(2);
-    await expect(everydayRadio).toBeChecked();
-    await expect(walkRadio).not.toBeChecked();
-    await everydayRadio.focus();
-    await everydayRadio.press('ArrowRight');
-    await expect(walkRadio).toBeChecked();
-    await expect(walkRadio).toBeFocused();
-    await walkRadio.press('ArrowLeft');
-    await expect(everydayRadio).toBeChecked();
-    await everydayRadio.press('ArrowRight');
-    await expect(walkRadio).toBeChecked();
-    expect(creations).toBe(0);
-    await everydayRadio.check();
-    await expectThemePickerWidths(owner, homePicker, 'home-everyday', owner.locator('.home-grid'));
-    await walkRadio.check();
-    await expectThemePickerWidths(owner, homePicker, 'home-walk', owner.locator('.home-grid'));
-    const created = await createByDoubleClick(
-      owner,
-      owner.getByRole('button', { name: 'Пригласить друга', exact: true }),
-      'walk',
-    );
-    expect(creations).toBe(1);
-    expect(created.questionSetVersion).toBe('walk-ru-v1');
-    expect(new URL(created.inviteUrl).pathname.startsWith('/join/')).toBe(true);
-    const roomUrl = `${origin}/s/${created.sessionId}`;
-    const initial = await state(owner, origin, created.sessionId);
-    expect(initial.questionSetVersion).toBe('walk-ru-v1');
-    expect(
-      initial.questions.map(({ id, minMinutes, maxMinutes, step }) => ({
-        id,
-        minMinutes,
-        maxMinutes,
-        step,
-      })),
-    ).toEqual(
-      walkQuestions.map(({ id, maxMinutes, step }) => ({ id, minMinutes: 0, maxMinutes, step })),
-    );
-    expect(initial.self).toEqual({ slot: 1, status: 'answering', answers: null });
-    expect(initial.partnerStatus).toBe('not_joined');
-    await navigate(owner, roomUrl);
-    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
-    await expectQuestion(owner, 0, initial.questions);
-    await expectEmptyAnswer(owner);
 
-    // A zero-valued draft survives reload under the walking version, without filling question 2.
-    await fillAnswer(owner, ownerAnswers[0]);
-    await owner.getByRole('button', { name: 'Далее', exact: true }).click();
-    await expectQuestion(owner, 1, initial.questions);
-    await expectEmptyAnswer(owner);
-    await owner.reload();
-    await expectQuestion(owner, 1, initial.questions);
-    await expectEmptyAnswer(owner);
-    await owner.getByRole('button', { name: '← Назад', exact: true }).click();
-    await expectQuestion(owner, 0, initial.questions);
-    await expect(owner.getByLabel('От', { exact: true })).toHaveValue('0');
-    await expect(owner.getByLabel('До', { exact: true })).toHaveValue('0');
-    await expect(owner.locator('.answer-preview .preview-value')).toHaveText('0 мин');
-    const draftKey = `soon:draft:${created.sessionId}:walk-ru-v1`;
-    expect(await owner.evaluate((key) => localStorage.getItem(key) !== null, draftKey)).toBe(true);
+    const { created, roomUrl, initial } =
+      await test.step('Create only one room with the pinned walking questions', async () => {
+        const created = await createByDoubleClick(
+          owner,
+          owner.getByRole('button', { name: 'Пригласить друга', exact: true }),
+          'walk',
+        );
+        expect(creations).toBe(1);
+        expect(created.questionSetVersion).toBe('walk-ru-v1');
+        expect(new URL(created.inviteUrl).pathname.startsWith('/join/')).toBe(true);
+        const roomUrl = `${origin}/s/${created.sessionId}`;
+        const initial = await state(owner, origin, created.sessionId);
+        expect(initial.questionSetVersion).toBe('walk-ru-v1');
+        expect(
+          initial.questions.map(({ id, minMinutes, maxMinutes, step }) => ({
+            id,
+            minMinutes,
+            maxMinutes,
+            step,
+          })),
+        ).toEqual(
+          walkQuestions.map(({ id, maxMinutes, step }) => ({
+            id,
+            minMinutes: 0,
+            maxMinutes,
+            step,
+          })),
+        );
+        expect(initial.self).toEqual({ slot: 1, status: 'answering', answers: null });
+        expect(initial.partnerStatus).toBe('not_joined');
+        await navigate(owner, roomUrl);
+        await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
+        await expectQuestion(owner, 0, initial.questions);
+        await expectEmptyAnswer(owner);
+        return { created, roomUrl, initial };
+      });
 
-    // Finishing before the invite is opened keeps the other person's answers unavailable.
-    await completeWalk(owner, ownerAnswers, initial.questions, true, true);
-    await expect(
-      owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
-    ).toBeVisible();
-    const waiting = await state(owner, origin, created.sessionId);
-    expect(waiting.status).toBe('waiting_for_partner');
-    expect(waiting.partnerStatus).toBe('not_joined');
-    expect(waiting.self.answers).toEqual(
-      walkQuestions.map(({ id }, index) => ({
-        questionId: id,
-        minMinutes: ownerAnswers[index][0],
-        maxMinutes: ownerAnswers[index][1],
-      })),
-    );
-    const early = await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`);
-    expect(early.status()).toBe(409);
-    const earlyBody = await early.json();
-    expect(earlyBody.code).toBe('RESULTS_NOT_READY');
-    expect('comparisons' in earlyBody).toBe(false);
+    await test.step('Restore an exact-zero draft without filling the next question', async () => {
+      // A zero-valued draft survives reload under the walking version, without filling question 2.
+      await fillAnswer(owner, ownerAnswers[0]);
+      await owner.getByRole('button', { name: 'Далее', exact: true }).click();
+      await expectQuestion(owner, 1, initial.questions);
+      await expectEmptyAnswer(owner);
+      await owner.reload();
+      await expectQuestion(owner, 1, initial.questions);
+      await expectEmptyAnswer(owner);
+      await owner.getByRole('button', { name: '← Назад', exact: true }).click();
+      await expectQuestion(owner, 0, initial.questions);
+      await expect(owner.getByLabel('От', { exact: true })).toHaveValue('0');
+      await expect(owner.getByLabel('До', { exact: true })).toHaveValue('0');
+      await expect(owner.locator('.answer-preview .preview-value')).toHaveText('0 мин');
+      const draftKey = `soon:draft:${created.sessionId}:walk-ru-v1`;
+      expect(await owner.evaluate((key) => localStorage.getItem(key) !== null, draftKey)).toBe(
+        true,
+      );
+    });
 
-    await ensureGuest(partner, origin);
-    const ownerGuest = (await ownerContext.cookies()).find((cookie) =>
-      /soon_guest/.test(cookie.name),
-    );
-    const partnerGuest = (await partnerContext.cookies()).find((cookie) =>
-      /soon_guest/.test(cookie.name),
-    );
-    expect(
-      ownerGuest !== undefined &&
-        partnerGuest !== undefined &&
-        ownerGuest.value !== partnerGuest.value,
-    ).toBe(true);
-    await navigate(partner, created.inviteUrl);
-    await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
-    await expect(
-      partner.getByRole('button', { name: 'Присоединиться', exact: true }),
-    ).toBeVisible();
-    for (const width of [320, 360, 800, 1280]) {
-      await partner.setViewportSize({ width, height: 900 });
-      await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
-      await expect
-        .poll(() =>
-          partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-        )
-        .toBe(true);
-      if (screenshotDirectory)
-        await partner.locator('.invitation-page').screenshot({
-          path: join(screenshotDirectory, `invitation-walk-${width}.png`),
-          animations: 'disabled',
-        });
-    }
-    await partner.setViewportSize({ width: 390, height: 844 });
-    expect((await state(owner, origin, created.sessionId)).partnerStatus).toBe('not_joined');
-    await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
-    await expect.poll(() => partner.url() === roomUrl).toBe(true);
-    const joined = await state(partner, origin, created.sessionId);
-    await expect(partner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
-    expect(joined.questions).toEqual(initial.questions);
-    expect(joined.questionSetVersion).toBe('walk-ru-v1');
-    expect(joined.self).toEqual({ slot: 2, status: 'answering', answers: null });
-    await expectQuestion(partner, 0, initial.questions);
-    await expectEmptyAnswer(partner);
-    const partnerEarly = await partner.request.get(
-      `${origin}/api/sessions/${created.sessionId}/results`,
-    );
-    expect(partnerEarly.status()).toBe(409);
-    expect((await partnerEarly.json()).code).toBe('RESULTS_NOT_READY');
-    await completeWalk(partner, partnerAnswers, initial.questions);
-
-    for (const page of [owner, partner]) {
+    await test.step('Keep comparisons private after the owner submits first', async () => {
+      // Finishing before the invite is opened keeps the other person's answers unavailable.
+      await completeWalk(owner, ownerAnswers, initial.questions, true, true);
       await expect(
-        page.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-      ).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator('.comparison-card')).toHaveCount(5);
-      await expect(page.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
-      const response = await page.request.get(
+        owner.getByRole('heading', { name: 'Ваше время сохранено', exact: true }),
+      ).toBeVisible();
+      const waiting = await state(owner, origin, created.sessionId);
+      expect(waiting.status).toBe('waiting_for_partner');
+      expect(waiting.partnerStatus).toBe('not_joined');
+      expect(waiting.self.answers).toEqual(
+        walkQuestions.map(({ id }, index) => ({
+          questionId: id,
+          minMinutes: ownerAnswers[index][0],
+          maxMinutes: ownerAnswers[index][1],
+        })),
+      );
+      const early = await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`);
+      expect(early.status()).toBe(409);
+      const earlyBody = await early.json();
+      expect(earlyBody.code).toBe('RESULTS_NOT_READY');
+      expect('comparisons' in earlyBody).toBe(false);
+    });
+
+    await test.step('Join as a separate guest and submit the partner answers', async () => {
+      await ensureGuest(partner, origin);
+      const ownerGuest = (await ownerContext.cookies()).find((cookie) =>
+        /soon_guest/.test(cookie.name),
+      );
+      const partnerGuest = (await partnerContext.cookies()).find((cookie) =>
+        /soon_guest/.test(cookie.name),
+      );
+      expect(
+        ownerGuest !== undefined &&
+          partnerGuest !== undefined &&
+          ownerGuest.value !== partnerGuest.value,
+      ).toBe(true);
+      await navigate(partner, created.inviteUrl);
+      await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
+      await expect(
+        partner.getByRole('button', { name: 'Присоединиться', exact: true }),
+      ).toBeVisible();
+      for (const width of [320, 360, 800, 1280]) {
+        await partner.setViewportSize({ width, height: 900 });
+        await expect(partner.locator('.theme-badge')).toHaveText(WALK_THEME.title);
+        await expect
+          .poll(() =>
+            partner.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+          )
+          .toBe(true);
+        if (screenshotDirectory)
+          await partner.locator('.invitation-page').screenshot({
+            path: join(screenshotDirectory, `invitation-walk-${width}.png`),
+            animations: 'disabled',
+          });
+      }
+      await partner.setViewportSize({ width: 390, height: 844 });
+      expect((await state(owner, origin, created.sessionId)).partnerStatus).toBe('not_joined');
+      await partner.getByRole('button', { name: 'Присоединиться', exact: true }).click();
+      await expect.poll(() => partner.url() === roomUrl).toBe(true);
+      const joined = await state(partner, origin, created.sessionId);
+      await expect(partner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
+      expect(joined.questions).toEqual(initial.questions);
+      expect(joined.questionSetVersion).toBe('walk-ru-v1');
+      expect(joined.self).toEqual({ slot: 2, status: 'answering', answers: null });
+      await expectQuestion(partner, 0, initial.questions);
+      await expectEmptyAnswer(partner);
+      const partnerEarly = await partner.request.get(
         `${origin}/api/sessions/${created.sessionId}/results`,
       );
-      expect(response.status()).toBe(200);
-      const result: SessionResults = await response.json();
-      expect(result.questionSetVersion).toBe('walk-ru-v1');
-      expect(result.questions).toEqual(initial.questions);
-      expect(result.comparisons.map(({ questionId }) => questionId)).toEqual(
-        walkQuestions.map(({ id }) => id),
-      );
-      expect(result.comparisons.map(({ relation }) => relation)).toEqual([
-        'identical',
-        'overlap',
-        'disjoint',
-        'overlap',
-        'disjoint',
-      ]);
-      expect(result.comparisons[1].intersection).toEqual({ minMinutes: 3, maxMinutes: 3 });
-      for (let index = 0; index < walkQuestions.length; index++) {
-        await expect(page.locator('.comparison-card').nth(index).locator('h2')).toHaveText(
-          walkQuestions[index].phrase,
+      expect(partnerEarly.status()).toBe(409);
+      expect((await partnerEarly.json()).code).toBe('RESULTS_NOT_READY');
+      await completeWalk(partner, partnerAnswers, initial.questions);
+    });
+
+    await test.step('Show pinned questions and comparisons to both participants', async () => {
+      for (const page of [owner, partner]) {
+        await expect(
+          page.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+        ).toBeVisible({ timeout: 15_000 });
+        await expect(page.locator('.comparison-card')).toHaveCount(5);
+        await expect(page.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
+        const response = await page.request.get(
+          `${origin}/api/sessions/${created.sessionId}/results`,
         );
-        const yours = page === owner ? ownerAnswers[index] : partnerAnswers[index];
-        const theirs = page === owner ? partnerAnswers[index] : ownerAnswers[index];
-        expect(result.comparisons[index].yourRange).toEqual({
-          minMinutes: yours[0],
-          maxMinutes: yours[1],
-        });
-        expect(result.comparisons[index].partnerRange).toEqual({
-          minMinutes: theirs[0],
-          maxMinutes: theirs[1],
-        });
-      }
-      await expect(page.locator('.result-opening .opening-phrase')).toHaveText('«Давай ненадолго»');
-      await expect(page.locator('.result-opening .conversation-prompt')).toHaveText(walkPrompt);
-      if (page === owner) {
-        for (const width of [320, 360, 800, 1280]) {
-          await page.setViewportSize({ width, height: 900 });
-          await expect(page.locator('.result-opening .conversation-prompt')).toBeVisible();
-          await expect
-            .poll(() =>
-              page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-            )
-            .toBe(true);
-          if (screenshotDirectory)
-            await page.locator('.results-page').screenshot({
-              path: join(screenshotDirectory, `results-${width}.png`),
-              animations: 'disabled',
-            });
+        expect(response.status()).toBe(200);
+        const result: SessionResults = await response.json();
+        expect(result.questionSetVersion).toBe('walk-ru-v1');
+        expect(result.questions).toEqual(initial.questions);
+        expect(result.comparisons.map(({ questionId }) => questionId)).toEqual(
+          walkQuestions.map(({ id }) => id),
+        );
+        expect(result.comparisons.map(({ relation }) => relation)).toEqual([
+          'identical',
+          'overlap',
+          'disjoint',
+          'overlap',
+          'disjoint',
+        ]);
+        expect(result.comparisons[1].intersection).toEqual({ minMinutes: 3, maxMinutes: 3 });
+        for (let index = 0; index < walkQuestions.length; index++) {
+          await expect(page.locator('.comparison-card').nth(index).locator('h2')).toHaveText(
+            walkQuestions[index].phrase,
+          );
+          const yours = page === owner ? ownerAnswers[index] : partnerAnswers[index];
+          const theirs = page === owner ? partnerAnswers[index] : ownerAnswers[index];
+          expect(result.comparisons[index].yourRange).toEqual({
+            minMinutes: yours[0],
+            maxMinutes: yours[1],
+          });
+          expect(result.comparisons[index].partnerRange).toEqual({
+            minMinutes: theirs[0],
+            maxMinutes: theirs[1],
+          });
         }
-        await page.setViewportSize({ width: 360, height: 780 });
+        await expect(page.locator('.result-opening .opening-phrase')).toHaveText(
+          '«Давай ненадолго»',
+        );
+        await expect(page.locator('.result-opening .conversation-prompt')).toHaveText(walkPrompt);
+        if (page === owner) {
+          for (const width of [320, 360, 800, 1280]) {
+            await page.setViewportSize({ width, height: 900 });
+            await expect(page.locator('.result-opening .conversation-prompt')).toBeVisible();
+            await expect
+              .poll(() =>
+                page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+              )
+              .toBe(true);
+            if (screenshotDirectory)
+              await page.locator('.results-page').screenshot({
+                path: join(screenshotDirectory, `results-${width}.png`),
+                animations: 'disabled',
+              });
+          }
+          await page.setViewportSize({ width: 360, height: 780 });
+        }
       }
-    }
+    });
 
-    // Repeating uses the pinned theme and creates a separate empty room.
-    const repeatedResponse = owner.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/api/sessions' &&
-        response.request().method() === 'POST',
-    );
-    await owner
-      .getByRole('button', { name: 'Попробовать с другим человеком', exact: true })
-      .click();
-    const repeatResponse = await repeatedResponse;
-    expect(repeatResponse.status()).toBe(201);
-    expect(repeatResponse.request().postDataJSON()).toEqual({ themeId: 'walk' });
-    const repeated: CreatedSession = await repeatResponse.json();
-    expect(repeated.questionSetVersion).toBe('walk-ru-v1');
-    expect(repeated.sessionId !== created.sessionId).toBe(true);
-    expect(creations).toBe(2);
-    await expect
-      .poll(() => new URL(owner.url()).pathname === `/s/${repeated.sessionId}`)
-      .toBe(true);
-    await expectQuestion(owner, 0, initial.questions);
-    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
-    await expectEmptyAnswer(owner);
-    await expect(owner.locator('.result-opening, .comparison-card')).toHaveCount(0);
-    const repeatState = await state(owner, origin, repeated.sessionId);
-    expect(repeatState.questionSetVersion).toBe('walk-ru-v1');
-    expect(repeatState.questions).toEqual(initial.questions);
-    expect(repeatState.status).toBe('waiting_for_partner');
-    expect(repeatState.self).toEqual({ slot: 1, status: 'answering', answers: null });
-    expect(repeatState.partnerStatus).toBe('not_joined');
-    await owner.goBack();
-    await expect.poll(() => owner.url() === roomUrl).toBe(true);
-    await expect(
-      owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
-    ).toBeVisible();
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    await expect(owner.locator('.result-opening .conversation-prompt')).toHaveText(walkPrompt);
+    const repeated = await test.step('Repeat the pinned theme in a new empty room', async () => {
+      // Repeating uses the pinned theme and creates a separate empty room.
+      const repeatedResponse = owner.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/sessions' &&
+          response.request().method() === 'POST',
+      );
+      await owner
+        .getByRole('button', { name: 'Попробовать с другим человеком', exact: true })
+        .click();
+      const repeatResponse = await repeatedResponse;
+      expect(repeatResponse.status()).toBe(201);
+      expect(repeatResponse.request().postDataJSON()).toEqual({ themeId: 'walk' });
+      const repeated: CreatedSession = await repeatResponse.json();
+      expect(repeated.questionSetVersion).toBe('walk-ru-v1');
+      expect(repeated.sessionId !== created.sessionId).toBe(true);
+      expect(creations).toBe(2);
+      await expect
+        .poll(() => new URL(owner.url()).pathname === `/s/${repeated.sessionId}`)
+        .toBe(true);
+      await expectQuestion(owner, 0, initial.questions);
+      await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(WALK_THEME.title);
+      await expectEmptyAnswer(owner);
+      await expect(owner.locator('.result-opening, .comparison-card')).toHaveCount(0);
+      const repeatState = await state(owner, origin, repeated.sessionId);
+      expect(repeatState.questionSetVersion).toBe('walk-ru-v1');
+      expect(repeatState.questions).toEqual(initial.questions);
+      expect(repeatState.status).toBe('waiting_for_partner');
+      expect(repeatState.self).toEqual({ slot: 1, status: 'answering', answers: null });
+      expect(repeatState.partnerStatus).toBe('not_joined');
+      await owner.goBack();
+      await expect.poll(() => owner.url() === roomUrl).toBe(true);
+      await expect(
+        owner.getByRole('heading', { name: 'Теперь понятнее.', exact: true }),
+      ).toBeVisible();
+      await expect(owner.locator('.comparison-card')).toHaveCount(5);
+      await expect(owner.locator('.result-opening .conversation-prompt')).toHaveText(walkPrompt);
+      return repeated;
+    });
 
-    // Choosing a different theme keeps the completed result intact until explicit creation.
-    const previousResult: SessionResults = await (
-      await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
-    ).json();
-    const otherTheme = owner.getByRole('button', { name: 'Попробовать другую тему', exact: true });
-    await otherTheme.click();
-    const nextPicker = owner.getByRole('group', { name: 'Выбери следующую тему', exact: true });
-    const nextEveryday = nextPicker.getByRole('radio', { name: EVERYDAY_THEME.title, exact: true });
-    const nextWalk = nextPicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
-    await expect(nextEveryday).toBeChecked();
-    await nextEveryday.focus();
-    await nextEveryday.press('ArrowRight');
-    await expect(nextWalk).toBeChecked();
-    await nextWalk.press('ArrowLeft');
-    await expect(nextEveryday).toBeChecked();
-    expect(creations).toBe(2);
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    await owner.getByRole('button', { name: 'Остаться с результатом', exact: true }).click();
-    await expect(nextPicker).toHaveCount(0);
-    await expect(otherTheme).toBeFocused();
-    expect(creations).toBe(2);
-    await otherTheme.click();
-    await expect(nextEveryday).toBeChecked();
-    await expectThemePickerWidths(
-      owner,
-      nextPicker,
-      'result-themes',
-      owner.locator('.next-theme-panel'),
-    );
+    const { previousResult, nextEveryday } =
+      await test.step('Select another theme while retaining the completed result', async () => {
+        // Choosing a different theme keeps the completed result intact until explicit creation.
+        const previousResult: SessionResults = await (
+          await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
+        ).json();
+        const otherTheme = owner.getByRole('button', {
+          name: 'Попробовать другую тему',
+          exact: true,
+        });
+        await otherTheme.click();
+        const nextPicker = owner.getByRole('group', { name: 'Выбери следующую тему', exact: true });
+        const nextEveryday = nextPicker.getByRole('radio', {
+          name: EVERYDAY_THEME.title,
+          exact: true,
+        });
+        const nextWalk = nextPicker.getByRole('radio', { name: WALK_THEME.title, exact: true });
+        await expect(nextEveryday).toBeChecked();
+        await nextEveryday.focus();
+        await nextEveryday.press('ArrowRight');
+        await expect(nextWalk).toBeChecked();
+        await nextWalk.press('ArrowLeft');
+        await expect(nextEveryday).toBeChecked();
+        expect(creations).toBe(2);
+        await expect(owner.locator('.comparison-card')).toHaveCount(5);
+        await owner.getByRole('button', { name: 'Остаться с результатом', exact: true }).click();
+        await expect(nextPicker).toHaveCount(0);
+        await expect(otherTheme).toBeFocused();
+        expect(creations).toBe(2);
+        await otherTheme.click();
+        await expect(nextEveryday).toBeChecked();
+        await expectThemePickerWidths(
+          owner,
+          nextPicker,
+          'result-themes',
+          owner.locator('.next-theme-panel'),
+        );
+        return { previousResult, nextEveryday };
+      });
 
-    // A rate limit keeps the selection and result, then permits one explicit retry.
-    await owner.route('**/api/sessions', (route) =>
-      route.fulfill({
-        status: 429,
-        headers: { 'Content-Type': 'application/json', 'Retry-After': '1' },
-        body: JSON.stringify({ code: 'RATE_LIMITED', message: 'Попробуй снова через секунду.' }),
-      }),
-    );
-    const rateLimited = owner.waitForResponse(
-      (response) =>
-        new URL(response.url()).pathname === '/api/sessions' && response.status() === 429,
-    );
-    await owner.getByRole('button', { name: 'Начать новый раунд', exact: true }).click();
-    await rateLimited;
-    await expect(owner.getByRole('alert')).toContainText('Слишком много запросов.');
-    await expect(
-      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
-    ).toBeDisabled();
-    await expect(nextEveryday).toBeChecked();
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    expect(creations).toBe(3);
-    await owner.unroute('**/api/sessions');
-    await expect(
-      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
-    ).toBeEnabled();
-    expect(creations).toBe(3);
-    const changed = await createByDoubleClick(
-      owner,
-      owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
-      'everyday',
-    );
-    expect(creations).toBe(4);
-    expect(changed.questionSetVersion).toBe('time-ru-v1');
-    expect(
-      changed.sessionId !== created.sessionId && changed.sessionId !== repeated.sessionId,
-    ).toBe(true);
-    await expect.poll(() => new URL(owner.url()).pathname === `/s/${changed.sessionId}`).toBe(true);
-    await expectEmptyAnswer(owner);
-    await expect(owner.locator('.question-sheet h1')).toHaveText('«Скоро перезвоню»');
-    await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(EVERYDAY_THEME.title);
-    const changedState = await state(owner, origin, changed.sessionId);
-    expect(changedState.questionSetVersion).toBe('time-ru-v1');
-    expect(changedState.questions.map((question) => question.id)).toEqual([
-      'call_soon',
-      'late_a_little',
-      'short_visit',
-      'get_ready_quickly',
-      'free_in_a_bit',
-    ]);
-    expect(changedState.self.answers).toBeNull();
-    expect(changedState.partnerStatus).toBe('not_joined');
-    await owner.goBack();
-    await expect.poll(() => owner.url() === roomUrl).toBe(true);
-    await expect(owner.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    const preserved: SessionResults = await (
-      await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
-    ).json();
-    expect(preserved).toEqual(previousResult);
+    await test.step('Retry creation after a rate limit and preserve the old result', async () => {
+      // A rate limit keeps the selection and result, then permits one explicit retry.
+      await owner.route('**/api/sessions', (route) =>
+        route.fulfill({
+          status: 429,
+          headers: { 'Content-Type': 'application/json', 'Retry-After': '1' },
+          body: JSON.stringify({ code: 'RATE_LIMITED', message: 'Попробуй снова через секунду.' }),
+        }),
+      );
+      const rateLimited = owner.waitForResponse(
+        (response) =>
+          new URL(response.url()).pathname === '/api/sessions' && response.status() === 429,
+      );
+      await owner.getByRole('button', { name: 'Начать новый раунд', exact: true }).click();
+      await rateLimited;
+      await expect(owner.getByRole('alert')).toContainText('Слишком много запросов.');
+      await expect(
+        owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+      ).toBeDisabled();
+      await expect(nextEveryday).toBeChecked();
+      await expect(owner.locator('.comparison-card')).toHaveCount(5);
+      expect(creations).toBe(3);
+      await owner.unroute('**/api/sessions');
+      await expect(
+        owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+      ).toBeEnabled();
+      expect(creations).toBe(3);
+      const changed = await createByDoubleClick(
+        owner,
+        owner.getByRole('button', { name: 'Начать новый раунд', exact: true }),
+        'everyday',
+      );
+      expect(creations).toBe(4);
+      expect(changed.questionSetVersion).toBe('time-ru-v1');
+      expect(
+        changed.sessionId !== created.sessionId && changed.sessionId !== repeated.sessionId,
+      ).toBe(true);
+      await expect
+        .poll(() => new URL(owner.url()).pathname === `/s/${changed.sessionId}`)
+        .toBe(true);
+      await expectEmptyAnswer(owner);
+      await expect(owner.locator('.question-sheet h1')).toHaveText('«Скоро перезвоню»');
+      await expect(owner.locator('.room-sidebar .theme-badge')).toHaveText(EVERYDAY_THEME.title);
+      const changedState = await state(owner, origin, changed.sessionId);
+      expect(changedState.questionSetVersion).toBe('time-ru-v1');
+      expect(changedState.questions.map((question) => question.id)).toEqual([
+        'call_soon',
+        'late_a_little',
+        'short_visit',
+        'get_ready_quickly',
+        'free_in_a_bit',
+      ]);
+      expect(changedState.self.answers).toBeNull();
+      expect(changedState.partnerStatus).toBe('not_joined');
+      await owner.goBack();
+      await expect.poll(() => owner.url() === roomUrl).toBe(true);
+      await expect(owner.locator('.results-page .theme-badge')).toHaveText(WALK_THEME.title);
+      await expect(owner.locator('.comparison-card')).toHaveCount(5);
+      const preserved: SessionResults = await (
+        await owner.request.get(`${origin}/api/sessions/${created.sessionId}/results`)
+      ).json();
+      expect(preserved).toEqual(previousResult);
+    });
 
-    // The existing empty POST contract still creates the original five-question room.
-    const base = await ownerContext.newPage();
-    const basic = await createSession(base, origin, {});
-    expect(basic.questionSetVersion).toBe('time-ru-v1');
-    const basicState = await state(base, origin, basic.sessionId);
-    expect(basicState.questionSetVersion).toBe('time-ru-v1');
-    expect(basicState.questions.map(({ id }) => id)).toEqual([
-      'call_soon',
-      'late_a_little',
-      'short_visit',
-      'get_ready_quickly',
-      'free_in_a_bit',
-    ]);
-    expect(basicState.questions.map(({ maxMinutes }) => maxMinutes)).toEqual([
-      180, 60, 240, 60, 60,
-    ]);
-    await navigate(base, `${origin}/s/${basic.sessionId}`);
-    await expect(base.locator('.question-sheet h1')).toHaveText('«Скоро перезвоню»');
-    await expectEmptyAnswer(base);
-    await expect(base.getByLabel('До', { exact: true })).toHaveAttribute('max', '180');
-    await expect(owner.locator('.comparison-card')).toHaveCount(5);
-    expect((await state(owner, origin, created.sessionId)).questionSetVersion).toBe('walk-ru-v1');
-    expect(pageErrors.length === 0).toBe(true);
+    await test.step('Retain the default theme for the existing empty POST contract', async () => {
+      // The existing empty POST contract still creates the original five-question room.
+      const base = await ownerContext.newPage();
+      const basic = await createSession(base, origin, {});
+      expect(basic.questionSetVersion).toBe('time-ru-v1');
+      const basicState = await state(base, origin, basic.sessionId);
+      expect(basicState.questionSetVersion).toBe('time-ru-v1');
+      expect(basicState.questions.map(({ id }) => id)).toEqual([
+        'call_soon',
+        'late_a_little',
+        'short_visit',
+        'get_ready_quickly',
+        'free_in_a_bit',
+      ]);
+      expect(basicState.questions.map(({ maxMinutes }) => maxMinutes)).toEqual([
+        180, 60, 240, 60, 60,
+      ]);
+      await navigate(base, `${origin}/s/${basic.sessionId}`);
+      await expect(base.locator('.question-sheet h1')).toHaveText('«Скоро перезвоню»');
+      await expectEmptyAnswer(base);
+      await expect(base.getByLabel('До', { exact: true })).toHaveAttribute('max', '180');
+      await expect(owner.locator('.comparison-card')).toHaveCount(5);
+      expect((await state(owner, origin, created.sessionId)).questionSetVersion).toBe('walk-ru-v1');
+      expect(pageErrors.length === 0).toBe(true);
+    });
   } finally {
     await ownerContext.close();
     await partnerContext.close();

@@ -11,6 +11,7 @@ import { AccountService } from '../../apps/web/src/app/core/account/account.serv
 import { BrowserStorageService } from '../../apps/web/src/app/core/browser-storage/browser-storage.service';
 import { RoomApiService } from '../../apps/web/src/app/features/rooms/data-access/room-api.service';
 import { RoomSessionService } from '../../apps/web/src/app/features/rooms/room/room-session.service';
+import { deferred } from '../support/deferred';
 
 const now = Date.UTC(2026, 9, 31, 12);
 const roomId = 'fixture-room';
@@ -75,28 +76,23 @@ class BrowserEvents extends EventTarget {
 }
 
 function request<T>(id: string, finished: () => void) {
-  let resolve = (_value: T): void => {};
-  let reject = (_error: unknown): void => {};
+  const response = deferred<T>();
   let settled = false;
-  const promise = new Promise<T>((onSuccess, onFailure) => {
-    resolve = onSuccess;
-    reject = onFailure;
-  });
   return {
     id,
     at: Date.now(),
-    promise,
+    promise: response.promise,
     resolve(value: T) {
       assert.equal(settled, false, 'A test response can be delivered only once.');
       settled = true;
       finished();
-      resolve(value);
+      response.resolve(value);
     },
     reject(error: unknown) {
       assert.equal(settled, false, 'A test response can be delivered only once.');
       settled = true;
       finished();
-      reject(error);
+      response.reject(error);
     },
   };
 }

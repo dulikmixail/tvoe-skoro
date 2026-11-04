@@ -1,5 +1,10 @@
 # Frontend: точка продолжения
 
+## Читаемость тестов — 4 ноября
+
+- Общие `deferred<T>()` и фабрика PersonalAnswers перенесены в tests/support; F10 account-page fixture использует общую фабрику без Angular-зависимостей. Длинные dictionary/history/accounts/themes/two-participants E2E разделены на test.step с прежними действиями, утверждениями, управляемыми часами/сетью и cleanup. Рабочие компоненты/сервисы, настройка Angular DI и зависимости не менялись.
+- Node 24.22.2: затронутые unit **68/68 PASS** до и после helpers; полный `npm run check` PASS, unit **324/324**, затем полный isolated E2E **39/39 PASS** только в soon_test. AST-сверка действий/утверждений и 14 сравнений данных фабрик совпали. README/аудит/журналы обновлены; этап завершён. По просьбе пользователя этап включён в коммит `Improve test readability with shared fixtures and E2E steps` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Integration/ops/реальные устройства/HTTPS не повторялись.
+
 ## F12: проверяемые правила качества — 31 октября
 
 - Новые unit настоящего ESLint проверяют Promise-правила web/API, import boundaries и существующее требование private writable service signals: публичный/protected сигнал отклоняется, private/read-only API разрешён. Shared запрещает собственный публичный index и DOM globals, включая globalThis; браузерные API в web и локальные параметры разрешены. Компоненты/сервисы Angular не менялись; node:test/Reactive Forms/зависимости сохранены.

@@ -1,14 +1,7 @@
 import assert from 'node:assert/strict';
 import { it } from 'node:test';
 import { serializeGuestBootstrap } from '../../apps/web/src/app/core/browser-storage/guest-bootstrap-lock';
-
-function deferred() {
-  let release = (): void => {};
-  const promise = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { promise, release };
-}
+import { deferred } from '../support/deferred';
 
 function denied(): Error {
   const error = new Error('synthetic storage policy denial');
@@ -34,7 +27,7 @@ it('uses a shared exclusive Web Lock until bootstrap and cookie response finish'
   const first = serializeGuestBootstrap(
     async () => {
       calls.push(1);
-      entered.release();
+      entered.resolve();
       await gate.promise;
     },
     { locks },
@@ -47,7 +40,7 @@ it('uses a shared exclusive Web Lock until bootstrap and cookie response finish'
   );
   await entered.promise;
   assert.deepEqual(calls, [1]);
-  gate.release();
+  gate.resolve();
   await Promise.all([first, second]);
   assert.deepEqual(calls, [1, 2]);
   assert.deepEqual(names, ['soon-guest-bootstrap', 'soon-guest-bootstrap']);
@@ -68,7 +61,7 @@ it('keeps the per-tab queue usable after failure when all shared storage is bloc
     const failure = new Error('synthetic bootstrap failure');
     const first = serializeGuestBootstrap(async () => {
       calls.push(1);
-      entered.release();
+      entered.resolve();
       await gate.promise;
       throw failure;
     }, {});
@@ -79,12 +72,12 @@ it('keeps the per-tab queue usable after failure when all shared storage is bloc
     }, {});
     await entered.promise;
     assert.deepEqual(calls, [1]);
-    gate.release();
+    gate.resolve();
     await rejection;
     assert.equal(await second, 'accepted');
     assert.deepEqual(calls, [1, 2]);
   } finally {
-    gate.release();
+    gate.resolve();
     if (original) Object.defineProperty(globalThis, 'indexedDB', original);
     else Reflect.deleteProperty(globalThis, 'indexedDB');
   }

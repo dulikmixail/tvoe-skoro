@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { QUESTIONS } from '@soon/shared';
 import type { AccountState, PersonalAnswersSummary } from '@soon/shared';
+import { deferred } from '../support/deferred';
 
 test.use({ trace: 'off', screenshot: 'off', video: 'off' });
 
@@ -54,14 +55,6 @@ test('enforced CSP permits Angular lazy styles and native range geometry without
     ),
   ).toEqual([]);
 });
-
-function deferred() {
-  let release = (): void => {};
-  const promise = new Promise<void>((resolve) => {
-    release = resolve;
-  });
-  return { promise, release };
-}
 
 function bootstrapQueue(page: Page) {
   return page.evaluate(
@@ -116,7 +109,7 @@ test('archive paginates, retries the current cursor and redacts during a failed 
   await page.route('**/api/account', async (route) => {
     if (slowAccess) {
       slowAccess = false;
-      accessStarted.release();
+      accessStarted.resolve();
       await accessGate.promise;
       await route.abort('failed');
     } else await route.fulfill({ status: 200, json: { account } });
@@ -150,13 +143,13 @@ test('archive paginates, retries the current cursor and redacts during a failed 
     await page.evaluate(() => window.dispatchEvent(new Event('focus')));
     await accessStarted.promise;
     await expect(page.locator('.archive-card')).toHaveCount(0);
-    accessGate.release();
+    accessGate.resolve();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(page.locator('.archive-card')).toHaveCount(0);
     await page.getByRole('button', { name: 'Повторить проверку', exact: true }).click();
     await expect(page.locator('.archive-card')).toHaveCount(10);
   } finally {
-    accessGate.release();
+    accessGate.resolve();
   }
 });
 
@@ -183,7 +176,7 @@ test('leaving a pending account switch and logging out rejects the late verifica
     }),
   );
   await page.route('**/api/auth/verify-code', async (route) => {
-    verificationStarted.release();
+    verificationStarted.resolve();
     await verificationGate.promise;
     await route.fulfill({ status: 200, json: { account: newAccount } });
   });
@@ -204,7 +197,7 @@ test('leaving a pending account switch and logging out rejects the late verifica
     const completedVerification = page.waitForResponse((response) =>
       response.url().endsWith('/api/auth/verify-code'),
     );
-    verificationGate.release();
+    verificationGate.resolve();
     await completedVerification;
     await page.evaluate(
       () =>
@@ -219,7 +212,7 @@ test('leaving a pending account switch and logging out rejects the late verifica
     ).toBeVisible();
     await expect(page.locator('.account-email')).toHaveCount(0);
   } finally {
-    verificationGate.release();
+    verificationGate.resolve();
   }
 });
 
@@ -261,7 +254,7 @@ for (const bootstrapMode of [
     let bootstraps = 0;
     await context.route('**/api/guest', async (route) => {
       bootstraps += 1;
-      bootstrapStarted.release();
+      bootstrapStarted.resolve();
       // Hold every contender so an overlapping bootstrap cannot navigate away and hide the race.
       await firstBootstrap.promise;
       await route.continue();
@@ -288,7 +281,7 @@ for (const bootstrapMode of [
         expect(queue.every((ticket) => Number.isSafeInteger(ticket.key))).toBe(true);
         expect(queue[0]!.key).toBeLessThan(queue[1]!.key);
       }
-      firstBootstrap.release();
+      firstBootstrap.resolve();
       await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
       await expect(second).toHaveURL(/\/s\/[^/?#]+$/);
       expect(page.url()).not.toBe(second.url());
@@ -299,7 +292,7 @@ for (const bootstrapMode of [
       if (bootstrapMode !== 'Web Locks') expect(await bootstrapQueue(page)).toEqual([]);
       expect(errors).toEqual([]);
     } finally {
-      firstBootstrap.release();
+      firstBootstrap.resolve();
       await context.unrouteAll({ behavior: 'wait' });
       await second.close();
     }
@@ -370,7 +363,7 @@ test('IndexedDB fallback renews its ticket while waiting for the cookie response
   });
   await page.clock.install();
   await page.route('**/api/guest', async (route) => {
-    started.release();
+    started.resolve();
     await gate.promise;
     await route.continue();
   });
@@ -384,12 +377,12 @@ test('IndexedDB fallback renews its ticket while waiting for the cookie response
     await expect
       .poll(async () => (await bootstrapQueue(page))[0]?.expiresAt ?? 0)
       .toBeGreaterThan(original[0]!.expiresAt);
-    gate.release();
+    gate.resolve();
     await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
     expect(await bootstrapQueue(page)).toEqual([]);
     expect(errors).toEqual([]);
   } finally {
-    gate.release();
+    gate.resolve();
     await page.unrouteAll({ behavior: 'wait' });
   }
 });
@@ -466,7 +459,7 @@ test('IndexedDB cleanup denial preserves an accepted cookie without repeating bo
   let bootstraps = 0;
   await page.route('**/api/guest', async (route) => {
     bootstraps += 1;
-    started.release();
+    started.resolve();
     await gate.promise;
     await route.continue();
   });
@@ -482,7 +475,7 @@ test('IndexedDB cleanup denial preserves an accepted cookie without repeating bo
         return original.apply(this, args);
       };
     });
-    gate.release();
+    gate.resolve();
     await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
     await expect(page.getByLabel('От', { exact: true })).toBeVisible();
     expect(bootstraps).toBe(1);
@@ -492,7 +485,7 @@ test('IndexedDB cleanup denial preserves an accepted cookie without repeating bo
     expect(Number.isFinite(remaining[0]!.expiresAt)).toBe(true);
     expect(errors).toEqual([]);
   } finally {
-    gate.release();
+    gate.resolve();
     await page.unrouteAll({ behavior: 'wait' });
   }
 });

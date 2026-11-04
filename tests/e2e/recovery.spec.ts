@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { QUESTIONS } from '@soon/shared';
+import { deferred } from '../support/deferred';
 
 const answers = [
   [10, 20],
@@ -100,10 +101,7 @@ test('a lost submit response preserves the draft until the server confirms the s
   expect(await page.evaluate((key) => localStorage.getItem(key), draftKey)).toBe(draftBefore);
 
   await page.unroute(stateUrl);
-  let releaseState = () => {};
-  const stateGate = new Promise<void>((resolve) => {
-    releaseState = resolve;
-  });
+  const { promise: stateGate, resolve: releaseState } = deferred();
   await page.route(stateUrl, async (route) => {
     await stateGate;
     await route.continue();
@@ -202,14 +200,8 @@ test('a sibling submission received during a rate-limited submit is checked afte
     if (request.method() === 'GET' && new URL(request.url()).pathname === statusPath)
       statusRequests += 1;
   });
-  let releaseSubmit = (): void => {};
-  let markStarted = (): void => {};
-  const submitGate = new Promise<void>((resolve) => {
-    releaseSubmit = resolve;
-  });
-  const submitStarted = new Promise<void>((resolve) => {
-    markStarted = resolve;
-  });
+  const { promise: submitGate, resolve: releaseSubmit } = deferred();
+  const { promise: submitStarted, resolve: markStarted } = deferred();
   let submissions = 0;
   await page.route(`**${statusPath}/submit`, async (route) => {
     submissions += 1;
