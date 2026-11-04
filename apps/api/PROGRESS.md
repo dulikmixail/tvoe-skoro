@@ -1,5 +1,10 @@
 # Backend: точка продолжения
 
+## Завершающий проход, пункт 1 — 1 ноября
+
+- RoomIdentity стал единым аргументом status/submit/results и внутреннего room в RoomsService. Убраны две проверки старой формы GuestRow; все три controller-вызова уже использовали новый контекст. Поиск участия остаётся guest-first/account-second; create/join продолжают принимать GuestRow.
+- TestApiProcess отменяет проигравший timeout после Promise.race, сохраняя 5-секундный deadline до SIGKILL. Две subprocess unit проверяют естественный выход Node и force-kill через управляемые часы. На проектном Node **24.22.2** финальный `npm run check` PASS, unit **324/324**; затем integration **44/44** и полный isolated E2E **39/39 PASS** в soon_test. API остановлены runners. Пункт 1 завершён. По просьбе пользователя этап включён в коммит `Simplify room identity and cancel API shutdown timers` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Helpers/ArchiveReadService отдельно.
+
 ## F05: микросекунды completedAt — 1 ноября
 
 - AccountsService.save вычисляет max(submitted_at) средствами PostgreSQL прямо в INSERT снимка; вычисление через Date и лишний параметр удалены. Дополнительного запроса/миграции нет; прежние account/room locks, consent, ownership, idempotency/tombstone guards и публичный формат дат сохранены.

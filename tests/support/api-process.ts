@@ -65,10 +65,12 @@ export class TestApiProcess {
     if (!child) return;
     if (child.exitCode === null && child.signalCode === null) {
       child.kill('SIGTERM');
+      // A fast exit must cancel the timeout so it cannot keep the test process alive.
+      const stopTimeout = new AbortController();
       const exited = await Promise.race([
         this.exited!.then(() => true),
-        delay(5000).then(() => false),
-      ]);
+        delay(5000, undefined, { signal: stopTimeout.signal }).then(() => false),
+      ]).finally(() => stopTimeout.abort());
       if (!exited) {
         child.kill('SIGKILL');
         await this.exited;

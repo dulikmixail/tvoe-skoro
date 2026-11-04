@@ -1,5 +1,11 @@
 # Проверки: точка продолжения
 
+## Завершающий проход, пункт 1: остановка API и RoomIdentity — 1 ноября
+
+- Новые api-process.test.ts и api-process-stop-probe.mjs используют реальные публичные start/stop и естественный beforeExit отдельного Node-процесса. Spawn/network/fetch подменены до импорта, сервер/БД не запускаются; двойной stop посылает только один SIGTERM. Baseline старого helper **1 FAIL**: stop 0,07 мс, затем idle 5000,89 мс. После отмены таймера через AbortController/finally вся graceful subprocess-проба заняла ~83 мс вместо ~5092 мс, включая Node/tsx.
+- Force-проба на управляемых setTimeout: при 4999 мс после обработки Promise SIGKILL отсутствует, при 5000 мс приходит после SIGTERM; затем процесс завершается. Старый force-путь прошёл до изменения, финальные две shutdown-проверки **2/2 PASS**, вместе с entry-point guards **8/8 PASS**. После уточнения async deadline boundary повторный полный check также PASS.
+- В терминале был Node 26 при `.nvmrc=24`; через существующий nvm установлен **24.22.2**, все проверки этапа выполнены через nvm use 24. Финальный `npm run check` PASS: lint 0 warnings, Prettier, strict TS, API/production web build, unit **324/324**; затем integration **44/44** и полный isolated E2E **39/39 PASS** (1,8 мин) в soon_test. Mailpit локальный без relay, снимки/traces/video отключены. API остановлены runners, порты 3001/3002 свободны. Пункт 1 завершён. По просьбе пользователя этап включён в коммит `Simplify room identity and cancel API shutdown timers` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Test helpers/ArchiveReadService остаются отдельными этапами. Ops/реальные устройства/HTTPS не повторялись.
+
 ## F05: реальный save с точными микросекундами — 1 ноября
 
 - Новый integration в accounts.test.ts создаёт комнату/второго участника через HTTP, задаёт исходные финальные ответы и точные timestamps первым UPDATE при включённом immutable trigger; personal_answers создаёт только HTTP save. Три раунда имеют одну ms и разные us: позже партнёр, позже владелец, равные времена. Сохранённый completed_at сравнивается с PostgreSQL max как text без Date; history отдаёт реальный точный порядок, публичные timestamps сохраняют прежний формат.

@@ -149,7 +149,7 @@ export class RoomsService {
   }
   private async room(
     id: string,
-    identity: GuestRow | RoomIdentity,
+    identity: RoomIdentity,
     connection: Connection,
     lock = false,
   ): Promise<Room> {
@@ -167,8 +167,7 @@ export class RoomsService {
         [id],
       )
     ).rows;
-    const guest = 'guest' in identity ? identity.guest : identity;
-    const accountId = 'guest' in identity ? identity.accountId : null;
+    const { guest, accountId } = identity;
     const self =
       participants.find((participant) => participant.guest_id === guest?.id) ??
       participants.find(
@@ -199,14 +198,10 @@ export class RoomsService {
       ...(self.slot === 1 ? { inviteUrl: this.inviteUrl(session) } : {}),
     };
   }
-  async status(id: string, identity: GuestRow | RoomIdentity): Promise<SessionState> {
+  async status(id: string, identity: RoomIdentity): Promise<SessionState> {
     return this.state(await this.room(id, identity, this.database.pool));
   }
-  async submit(
-    id: string,
-    identity: GuestRow | RoomIdentity,
-    body: unknown,
-  ): Promise<SessionState> {
+  async submit(id: string, identity: RoomIdentity, body: unknown): Promise<SessionState> {
     return this.database.transaction(async (client) => {
       // All writes take the same room lock, including submissions by different participants.
       const room = await this.room(id, identity, client, true);
@@ -235,7 +230,7 @@ export class RoomsService {
       return this.state(room);
     });
   }
-  async results(id: string, identity: GuestRow | RoomIdentity): Promise<SessionResults> {
+  async results(id: string, identity: RoomIdentity): Promise<SessionResults> {
     const room = await this.room(id, identity, this.database.pool);
     const partner = room.participants.find((participant) => participant.id !== room.self.id);
     if (!room.self.submitted_at || !partner?.submitted_at)
