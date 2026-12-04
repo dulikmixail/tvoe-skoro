@@ -19,6 +19,14 @@
 3. `TRUST_PROXY=northflank` использует `X-Envoy-External-Address` для лимитов IP. Этот режим рассчитан на публичный ingress Northflank и изолированный проект с доверенными внутренними workloads. [Сеть Northflank](https://northflank.com/docs/v1/application/network/networking-on-northflank).
 4. Проверить главную страницу и `GET /api/ready` по HTTPS. Интеграционные проверки гостевой cookie и раунда в двух браузерных профилях запускать только на `soon_test`. Для входа по email понадобятся данные SMTP-отправителя и проверка доставки. [Настройка SMTP](registration/EMAIL.md).
 
+## Тестовые письма через Mailtrap
+
+1. В Mailtrap откройте **Email Testing → Sandboxes → ваш sandbox → Integration → SMTP**. Скопируйте **Username** для `SMTP_USER` и **Password** для `SMTP_PASS`. [Инструкция Mailtrap](https://docs.mailtrap.io/email-sandbox/setup/sandbox-smtp-integration).
+2. В тестовом проекте `tvoe-skoro` откройте **app → Configure → Environment → Runtime variables**. Добавьте к существующим переменным настройки из [mailtrap-sandbox.env.example](../deploy/northflank/mailtrap-sandbox.env.example). Подставьте имя пользователя и пароль в редакторе Northflank и сохраните настройки с перезапуском сервиса. [Runtime variables в Northflank](https://northflank.com/docs/v1/application/run/inject-runtime-variables).
+3. После запуска откройте на сайте «Войти по email» и запросите код на `tester@example.com`. Письмо появится во входящих выбранного sandbox. Введите код на сайте, чтобы проверить вход.
+
+Для боевой среды используйте значения `SMTP_*` почтового провайдера, который доставляет письма пользователям.
+
 ## Автодеплой
 
 Создать workflow `deploy-from-github` из [deploy-from-github.json](../deploy/northflank/deploy-from-github.json). В `Settings` настроить Git push-триггер с reference `push`, репозиторием `dulikmixail/tvoe-skoro` и правилом ветки `test`. Выбрать `Concurrency policy → Queue`, чтобы несколько push обрабатывались последовательно. [Настройки workflow](https://northflank.com/docs/v1/application/release/configure-workflows).
