@@ -1,0 +1,53 @@
+{
+  "apiVersion": "v1.2",
+  "spec": {
+    "kind": "Workflow",
+    "spec": {
+      "type": "sequential",
+      "steps": [
+        {
+          "kind": "Build",
+          "ref": "build-1",
+          "spec": {
+            "branch": "${refs.push.branch}",
+            "sha": "${refs.push.sha}",
+            "reuseExistingBuilds": true,
+            "id": "build",
+            "type": "service"
+          },
+          "condition": "success"
+        },
+        {
+          "kind": "Release",
+          "spec": {
+            "type": "build",
+            "origin": {
+              "id": "${refs.build-1.nfObjectId}",
+              "branch": "${refs.build-1.branch}",
+              "build": "${refs.build-1.id}"
+            },
+            "target": { "id": "migrate", "type": "job" }
+          }
+        },
+        {
+          "kind": "JobRun",
+          "condition": "success",
+          "spec": { "jobId": "migrate" }
+        },
+        {
+          "kind": "Release",
+          "spec": {
+            "type": "build",
+            "origin": {
+              "id": "${refs.build-1.nfObjectId}",
+              "branch": "${refs.build-1.branch}",
+              "build": "${refs.build-1.id}"
+            },
+            "target": { "id": "app", "type": "service" }
+          },
+          "condition": "running"
+        }
+      ]
+    }
+  }
+}

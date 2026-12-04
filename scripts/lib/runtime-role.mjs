@@ -1,20 +1,24 @@
 import pg from 'pg';
 
-export function runtimeRoleConfiguration(databaseUrl, password) {
+export function runtimeRoleConfiguration(databaseUrl, password, administrator = 'soon') {
+  let url;
   let database;
   let administratorPassword;
   try {
-    const url = new URL(databaseUrl);
+    url = new URL(databaseUrl);
     database = url.pathname.slice(1);
     if (
       !['postgres:', 'postgresql:'].includes(url.protocol) ||
       !['soon', 'soon_test'].includes(database) ||
-      decodeURIComponent(url.username) !== 'soon' ||
-      url.search ||
+      !administrator ||
+      administrator === 'soon_app' ||
+      decodeURIComponent(url.username) !== administrator ||
+      !['', '?sslmode=verify-full', '?sslmode=require'].includes(url.search) ||
       url.hash
     )
       throw new Error();
     administratorPassword = decodeURIComponent(url.password);
+    if (url.search) url.searchParams.set('sslmode', 'verify-full');
   } catch {
     throw new Error('Runtime role setup requires the project migration administrator.');
   }
@@ -24,14 +28,13 @@ export function runtimeRoleConfiguration(databaseUrl, password) {
     );
   if (password === administratorPassword)
     throw new Error('APP_DATABASE_PASSWORD must differ from the migration administrator password.');
-  return { database, password };
+  return { database, password, administrator, databaseUrl: url.href };
 }
 
 /** Runs after migrations as the schema owner; existing data and ownership stay intact. */
-export async function configureRuntimeRole(databaseUrl, password) {
-  const configuration = runtimeRoleConfiguration(databaseUrl, password);
+export async function configureRuntimeRole(configuration) {
   const pool = new pg.Pool({
-    connectionString: databaseUrl,
+    connectionString: configuration.databaseUrl,
     max: 1,
     connectionTimeoutMillis: 5000,
     statement_timeout: 30_000,
@@ -46,11 +49,19 @@ export async function configureRuntimeRole(databaseUrl, password) {
     const identity = (
       await client.query('SELECT current_database() AS database, current_user AS role')
     ).rows[0];
-    if (identity.database !== configuration.database || identity.role !== 'soon')
+    if (
+      identity.database !== configuration.database ||
+      identity.role !== configuration.administrator
+    )
       throw new Error('Unexpected migration database identity.');
-    const role = (await client.query("SELECT oid FROM pg_roles WHERE rolname = 'soon_app'"))
-      .rows[0];
+    const role = (
+      await client.query(
+        `SELECT oid, rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls AS elevated
+         FROM pg_roles WHERE rolname = 'soon_app'`,
+      )
+    ).rows[0];
     if (role) {
+      if (role.elevated) throw new Error('Refusing a runtime role with elevated attributes.');
       const unsafe = await client.query(
         `SELECT EXISTS (SELECT 1 FROM pg_class WHERE relowner = $1)
           OR EXISTS (SELECT 1 FROM pg_namespace WHERE nspowner = $1)
@@ -66,9 +77,9 @@ export async function configureRuntimeRole(databaseUrl, password) {
     const literal = (
       await client.query("SELECT format('%L', $1::text) AS value", [configuration.password])
     ).rows[0].value;
-    await client.query(
-      `ALTER ROLE soon_app WITH LOGIN NOINHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 20 PASSWORD ${literal}`,
-    );
+    // Managed CREATEROLE administrators cannot specify superuser attributes.
+    await client.query('ALTER ROLE soon_app WITH LOGIN NOINHERIT CONNECTION LIMIT 20');
+    await client.query(`ALTER ROLE soon_app PASSWORD ${literal}`);
     await client.query(`REVOKE ALL ON DATABASE ${configuration.database} FROM PUBLIC`);
     await client.query(`REVOKE ALL ON DATABASE ${configuration.database} FROM soon_app`);
     await client.query(`GRANT CONNECT ON DATABASE ${configuration.database} TO soon_app`);

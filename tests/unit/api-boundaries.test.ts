@@ -7,6 +7,7 @@ import type { PoolClient } from 'pg';
 import { ApiExceptionFilter } from '../../apps/api/src/common/http/api-exception.filter';
 import { ApiError } from '../../apps/api/src/common/http/errors';
 import { RateLimiter } from '../../apps/api/src/common/http/rate-limiter';
+import { requestIp } from '../../apps/api/src/common/http/request-ip';
 import { requestRateLimitMiddleware } from '../../apps/api/src/common/http/request-rate-limit.middleware';
 import { loadConfig } from '../../apps/api/src/infrastructure/config/config';
 import { Database } from '../../apps/api/src/infrastructure/database/database';
@@ -40,6 +41,20 @@ function reply() {
 }
 
 describe('API admission before authentication and database work', () => {
+  it('uses a single valid client address only with the Northflank public ingress setting', () => {
+    const request = {
+      ip: '192.0.2.1',
+      headers: { 'x-envoy-external-address': '2001:db8::1', 'x-forwarded-for': '203.0.113.1' },
+    } as unknown as Request;
+    assert.equal(requestIp(request, false), '192.0.2.1');
+    assert.equal(requestIp(request, ['192.0.2.1/32']), '192.0.2.1');
+    assert.equal(requestIp(request, 'northflank'), '2001:db8::1');
+    request.headers['x-envoy-external-address'] = '203.0.113.1, 2001:db8::1';
+    assert.equal(requestIp(request, 'northflank'), '192.0.2.1');
+    delete request.headers['x-envoy-external-address'];
+    assert.equal(requestIp(request, 'northflank'), '192.0.2.1');
+  });
+
   it('limits unknown API calls by IP, skips static pages and returns JSON with Retry-After', () => {
     const settings = config();
     settings.limits.apiPerIpMinute = 1;

@@ -22,7 +22,7 @@ export class AuthController {
     @Body() body: unknown,
   ) {
     this.limiter.consume(
-      `auth-request:ip:${requestIp(request)}`,
+      `auth-request:ip:${requestIp(request, this.config.trustProxy)}`,
       this.config.limits.authRequestPerIpHour,
       3_600_000,
       response,
@@ -38,7 +38,7 @@ export class AuthController {
     @Body() body: unknown,
   ) {
     this.limiter.consume(
-      `auth-verify:ip:${requestIp(request)}`,
+      `auth-verify:ip:${requestIp(request, this.config.trustProxy)}`,
       this.config.limits.authVerifyPerIpMinute,
       60_000,
       response,

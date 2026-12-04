@@ -21,7 +21,7 @@ export class GuestController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<void> {
     this.limiter.consume(
-      `guest:ip:${requestIp(request)}`,
+      `guest:ip:${requestIp(request, this.config.trustProxy)}`,
       this.config.limits.guestPerIpMinute,
       60_000,
       response,

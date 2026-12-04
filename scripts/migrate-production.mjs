@@ -3,9 +3,13 @@ import { configureRuntimeRole, runtimeRoleConfiguration } from './lib/runtime-ro
 
 try {
   // Validate before opening a connection or changing schema.
-  runtimeRoleConfiguration(process.env.DATABASE_URL, process.env.APP_DATABASE_PASSWORD);
-  await migrate();
-  await configureRuntimeRole(process.env.DATABASE_URL, process.env.APP_DATABASE_PASSWORD);
+  const configuration = runtimeRoleConfiguration(
+    process.env.DATABASE_URL,
+    process.env.APP_DATABASE_PASSWORD,
+    process.env.MIGRATION_DATABASE_USER,
+  );
+  await migrate(configuration.databaseUrl);
+  await configureRuntimeRole(configuration);
   process.stdout.write('Migrations and restricted application database role are ready.\n');
 } catch {
   // Driver errors can include connection strings, SQL and secrets.

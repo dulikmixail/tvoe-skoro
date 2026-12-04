@@ -14,7 +14,7 @@ import { RateLimiter } from './rate-limiter';
 import { requestRateLimitMiddleware } from './request-rate-limit.middleware';
 
 export function configureHttp(app: NestExpressApplication, config: Config): void {
-  app.set('trust proxy', config.trustProxy);
+  app.set('trust proxy', config.trustProxy === 'northflank' ? false : config.trustProxy);
   app.set('case sensitive routing', true);
   app.disable('x-powered-by');
   // Origin checks must precede body parsing, including malformed/oversized requests.

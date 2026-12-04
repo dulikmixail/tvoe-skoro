@@ -23,7 +23,7 @@ export interface Config {
   databaseStatementTimeoutMs: number;
   databaseLockTimeoutMs: number;
   databaseIdleTransactionTimeoutMs: number;
-  trustProxy: false | string[];
+  trustProxy: false | string[] | 'northflank';
   staticDirectory: string;
   limits: {
     apiPerIpMinute: number;
@@ -48,6 +48,11 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const development = process.env.NODE_ENV === 'development';
   const appOrigin = process.env.APP_ORIGIN ?? 'http://localhost:4200';
   const databaseUrl = process.env.DATABASE_URL ?? '';
+  const trustProxy = process.env.TRUST_PROXY?.trim();
+  const trustedProxyAddresses = trustProxy
+    ?.split(',')
+    .map((value) => value.trim())
+    .filter(Boolean);
   const config: Config = {
     databaseUrl,
     appOrigin,
@@ -78,11 +83,7 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     databaseStatementTimeoutMs: positive('DB_STATEMENT_TIMEOUT_MS', 10_000),
     databaseLockTimeoutMs: positive('DB_LOCK_TIMEOUT_MS', 3_000),
     databaseIdleTransactionTimeoutMs: positive('DB_IDLE_TRANSACTION_TIMEOUT_MS', 15_000),
-    trustProxy: process.env.TRUST_PROXY
-      ? process.env.TRUST_PROXY.split(',')
-          .map((value) => value.trim())
-          .filter(Boolean)
-      : false,
+    trustProxy: trustProxy === 'northflank' ? trustProxy : trustedProxyAddresses || false,
     staticDirectory: process.env.STATIC_DIR ?? 'dist/web/browser',
     limits: {
       apiPerIpMinute: positive('RATE_API_IP_MINUTE', 300),

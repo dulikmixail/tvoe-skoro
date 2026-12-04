@@ -55,10 +55,13 @@ describe('manual E2E isolation', () => {
 describe('production runtime role configuration', () => {
   it('requires separate safe credentials and refuses unrelated databases/administrators without exposing secrets', () => {
     const password = 'a'.repeat(64);
-    assert.deepEqual(
-      runtimeRoleConfiguration('postgresql://soon:administrator@db:5432/soon', password),
-      { database: 'soon', password },
-    );
+    const databaseUrl = 'postgresql://soon:administrator@db:5432/soon';
+    assert.deepEqual(runtimeRoleConfiguration(databaseUrl, password), {
+      database: 'soon',
+      password,
+      administrator: 'soon',
+      databaseUrl,
+    });
     assert.equal(
       runtimeRoleConfiguration('postgresql://soon:administrator@db:5432/soon_test', password)
         .database,
@@ -82,6 +85,33 @@ describe('production runtime role configuration', () => {
     assert.throws(
       () => runtimeRoleConfiguration(`postgresql://soon:${password}@db/soon`, password),
       /must differ/,
+    );
+  });
+
+  it('accepts a configured managed administrator and requires certificate and hostname verification for TLS URLs', () => {
+    const password = 'a'.repeat(64);
+    const databaseUrl = 'postgresql://postgres:administrator@db.example.com:5432/soon';
+    const configuration = runtimeRoleConfiguration(
+      `${databaseUrl}?sslmode=require`,
+      password,
+      'postgres',
+    );
+    assert.equal(configuration.administrator, 'postgres');
+    assert.equal(configuration.databaseUrl, `${databaseUrl}?sslmode=verify-full`);
+    for (const suffix of ['?sslmode=no-verify', '?sslmode=verify-full&sslmode=disable']) {
+      assert.throws(
+        () => runtimeRoleConfiguration(databaseUrl + suffix, password, 'postgres'),
+        /project migration administrator/,
+      );
+    }
+    assert.throws(
+      () =>
+        runtimeRoleConfiguration(
+          'postgresql://soon_app:administrator@db/soon',
+          password,
+          'soon_app',
+        ),
+      /project migration administrator/,
     );
   });
 });

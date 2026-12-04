@@ -11,7 +11,7 @@ export function requestRateLimitMiddleware(config: Config, limiter: RateLimiter)
     if (path !== '/api' && !path.startsWith('/api/')) return next();
     try {
       limiter.consume(
-        `api:ip:${requestIp(request)}`,
+        `api:ip:${requestIp(request, config.trustProxy)}`,
         config.limits.apiPerIpMinute,
         60_000,
         response,

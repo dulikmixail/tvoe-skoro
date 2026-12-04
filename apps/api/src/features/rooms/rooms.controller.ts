@@ -40,7 +40,7 @@ export class RoomsController {
   ) {
     const guest = await this.guests.required(request);
     this.limiter.consume(
-      `create:ip:${requestIp(request)}`,
+      `create:ip:${requestIp(request, this.config.trustProxy)}`,
       this.config.limits.createPerIpHour,
       3_600_000,
       response,
@@ -71,7 +71,7 @@ export class RoomsController {
     @Res({ passthrough: true }) response: Response,
   ) {
     this.limiter.consume(
-      `join:ip:${requestIp(request)}`,
+      `join:ip:${requestIp(request, this.config.trustProxy)}`,
       this.config.limits.joinPerIpMinute,
       60_000,
       response,
