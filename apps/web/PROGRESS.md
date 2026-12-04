@@ -1,5 +1,11 @@
 # Frontend: точка продолжения
 
+## Реальный Android — 4 ноября
+
+- После прогона пользователь подтвердил принудительную чёрную тему в настройках Samsung Internet; обход в приложении не требуется. Дальнейшие Android-проверки — только Chrome; Samsung повторно не запускать без отдельного запроса.
+- Samsung SM-S938B/Android 17: Chrome 156.0.8078.75 и Samsung Internet 30.0.5.27 (Chromium 143.0.7499.194), по **14/14 PASS** на настоящем устройстве. Native keyboard/input, касания/drag, закрытие вкладки, черновик/офлайн, background/resume, две темы, общий результат, вход/consent, архив/словарик/история. Viewport 384 CSS px, без эмуляции; overflow/JS errors/CSP violations не обнаружены.
+- Выбор темы сохраняется в обоих браузерах. Samsung при текущем собственном режиме визуально затемняет светлую палитру даже при `data-theme="light"`/светлых computed CSS; настройки не переключались. Подробности и границы — [отчёт](../../docs/ANDROID_QA_2026-11-04.md). Код приложения не менялся; `npm run build` PASS на Node 24.22.2. Данные/вкладки/временные серверы/USB mappings очищены. iOS Safari и публичный HTTPS ещё не проверены.
+
 ## Alias без /index — завершено 4 ноября
 
 - @soon/shared в корневом tsconfig указывает на packages/shared/src вместо явного index.ts. Правило коротких directory imports закреплено в CODE_QUALITY; компоненты/сервисы/шаблоны не менялись. Node 24.22.2: полный `npm run check` PASS, unit **324/324**, production Angular build PASS; integration **44/44 PASS** в soon_test. Полный isolated E2E **39/39 PASS** (1,8 мин) только в soon_test; Mailpit локальный без relay, снимки/traces/video отключены. Временный API остановлен runner. Регламент и журналы обновлены; этап завершён. Оба этапа включены по просьбе пользователя в коммит `Extract archive reads and simplify shared imports` 4 ноября; при фиксации проверены состав изменений и diff, тесты повторно не запускались. Реальные устройства/HTTPS не повторялись.

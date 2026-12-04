@@ -1,5 +1,12 @@
 # Проверки: точка продолжения
 
+## Реальные Chrome и Samsung Internet — 4 ноября
+
+- По последующему решению пользователя дальнейшая матрица Android ограничена **Chrome**. Samsung Internet больше не запускать без отдельного запроса; результат ниже сохранён как история. Затемнение светлой темы объяснено пользователем: в Samsung включён принудительный чёрный режим. На этом уточнении менялись только документы, новых прогонов не было.
+- Production-сборка `b85ec12`, Node 24.22.2, `npm run build` PASS. Настоящий Samsung SM-S938B/Android 17 через USB: Chrome 156.0.8078.75 и Samsung Internet 30.0.5.27/Chromium 143.0.7499.194, **14/14 + 14/14 PASS**. API/SPA на отдельном 3157 только с `soon_test`/55432, Mailpit без relay; второй участник — независимый Chromium на MacBook.
+- Подтверждены native numeric IME/Android input, touch/drag, reload/закрытие вкладки, draft/offline, submit-before-join, HTTP 409 до результата, реальные Home/resume и остановка polling, email/consent/own archive, повторный аккаунт в другом браузере, dictionary/history/source return. Контролируемые 429/503 без подмены часов дали 3/5/10/30с в обоих браузерах. JS pageerrors/CSP violations — 0, overflow нет на проверенных страницах. Начальные остановки были уточнением автоматизации, не подтверждёнными багами приложения.
+- [Отчёт](../docs/ANDROID_QA_2026-11-04.md) отдельно фиксирует визуальное затемнение светлой темы Samsung, локальный HTTP/dev cookies, CDP offline/подставленные HTTP ошибки и непроверенные iOS/публичный HTTPS. Собственные восемь комнат/один аккаунт/две challenges/одиннадцать гостей/два письма удалены, отсутствие проверено. Вкладки закрыты; cookies/storage восстановлены; API/CDP bridge остановлены, USB mappings удалены. Продуктовый код не менялся; полный check/integration/эмулированный E2E не повторялись. Временные средства и безопасные снимки — `.local/real-android-qa` (ignored).
+
 ## Проверка directory imports — завершена 4 ноября
 
 - 10 реальных shared module specifiers в тестах сокращены до packages/shared/src; alias указывает на тот же каталог. Существующие отрицательные lint-примеры index сохранены; положительный пример использует каталог, long-path self-import проверяется обеими формами. ESLint-конфигурация не менялась.
