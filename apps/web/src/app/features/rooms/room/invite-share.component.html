@@ -30,11 +30,24 @@
         </svg>
         {{ busy() === 'share' ? 'Открываем…' : 'Поделиться' }}
       </button>
+    } @else {
+      <a
+        class="invite-action share-action"
+        [href]="telegramShareUrl()"
+        target="_blank"
+        rel="noopener noreferrer"
+        [attr.aria-disabled]="busy() !== null"
+        (click)="shareInTelegram($event)"
+      >
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M12 15V3m-4 4 4-4 4 4M6 11H4v10h16V11h-2" />
+        </svg>
+        Поделиться в Telegram
+      </a>
     }
     <button
       type="button"
       class="invite-action copy-action"
-      [class.copy-primary]="!nativeShareAvailable()"
       [attr.aria-disabled]="busy() !== null"
       (click)="copy(inviteLink)"
     >

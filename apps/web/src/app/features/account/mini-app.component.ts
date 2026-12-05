@@ -8,10 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AccountService } from '../../core/account/account.service';
-
-type TelegramWindow = Window & {
-  Telegram?: { WebApp?: { initData: string; ready(): void } };
-};
+import { getTelegramWebApp } from '../../core/telegram/telegram-web-app';
 
 @Component({
   selector: 'app-mini-app',
@@ -44,7 +41,7 @@ export class MiniAppComponent {
   }
 
   private async signIn(): Promise<void> {
-    const app = (window as TelegramWindow).Telegram?.WebApp;
+    const app = getTelegramWebApp();
     app?.ready();
     if (!app?.initData) {
       this.error.set('Открой мини-приложение из профиля бота в Telegram.');

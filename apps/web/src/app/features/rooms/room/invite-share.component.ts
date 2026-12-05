@@ -7,6 +7,9 @@ import {
   input,
   signal,
 } from '@angular/core';
+import { getTelegramWebApp } from '../../../core/telegram/telegram-web-app';
+
+const invitationMessage = 'А сколько длится твоё «скоро»? Давай сравним.';
 
 @Component({
   selector: 'app-invite-share',
@@ -18,16 +21,23 @@ import {
 export class InviteShareComponent {
   readonly url = input.required<string>();
   private readonly destroyRef = inject(DestroyRef);
+  private readonly telegram = getTelegramWebApp();
   protected readonly busy = signal<'copy' | 'share' | null>(null);
   protected readonly message = signal('');
   protected readonly nativeShareAvailable = computed(() => {
     const url = this.url();
-    if (typeof navigator.share !== 'function') return false;
+    if (this.telegram?.initData || typeof navigator.share !== 'function') return false;
     try {
       return typeof navigator.canShare !== 'function' || navigator.canShare({ url });
     } catch {
       return false;
     }
+  });
+  protected readonly telegramShareUrl = computed(() => {
+    const link = new URL('https://t.me/share/url');
+    link.searchParams.set('url', this.url());
+    link.searchParams.set('text', invitationMessage);
+    return link.href;
   });
 
   protected async share(): Promise<void> {
@@ -39,7 +49,7 @@ export class InviteShareComponent {
       // Keep this call in the click handler: native sharing needs user activation.
       await navigator.share({
         title: 'Клуб скоро',
-        text: 'А сколько длится твоё «скоро»? Давай сравним.',
+        text: invitationMessage,
         url,
       });
       if (this.isCurrent(url)) {
@@ -53,6 +63,21 @@ export class InviteShareComponent {
       this.message.set('Не удалось открыть меню. Нажмите «Скопировать ссылку».');
     } finally {
       if (!this.destroyRef.destroyed) this.busy.set(null);
+    }
+  }
+
+  protected shareInTelegram(event: MouseEvent): void {
+    if (this.busy()) {
+      event.preventDefault();
+      return;
+    }
+    this.message.set('');
+    if (!this.telegram?.initData || !this.telegram.openTelegramLink) return;
+    try {
+      this.telegram.openTelegramLink(this.telegramShareUrl());
+      event.preventDefault();
+    } catch {
+      // Follow the same Telegram link if the client declines the Mini App API call.
     }
   }
 

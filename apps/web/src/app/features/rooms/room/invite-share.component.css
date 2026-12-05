@@ -78,10 +78,10 @@ h3 {
   font-size: 13px;
   font-weight: 700;
   line-height: 1.3;
+  text-decoration: none;
 }
 
-.share-action,
-.copy-primary {
+.share-action {
   background: var(--ink);
   color: var(--card);
 }

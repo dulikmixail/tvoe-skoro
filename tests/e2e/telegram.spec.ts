@@ -7,7 +7,7 @@ import { signedTelegramInitData } from '../support/telegram-init-data';
 const botToken = process.env.TELEGRAM_BOT_TOKEN;
 test.skip(!botToken, 'Runs against the local isolated Telegram test fixture.');
 
-test('the Mini App opens the existing site with a Telegram account session', async ({ page }) => {
+test('the Mini App shares through Telegram and keeps its account session', async ({ page }) => {
   const userId = randomInt(2 ** 46, 2 ** 47);
   const initData = signedTelegramInitData(botToken!, {
     auth_date: String(Math.floor(Date.now() / 1000)),
@@ -19,10 +19,23 @@ test('the Mini App opens the existing site with a Telegram account session', asy
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: () => {
+        throw new Error('Expected Telegram sharing inside the Mini App.');
+      },
+    });
+    Object.defineProperty(navigator, 'canShare', { value: () => true });
+  });
+  await page.context().route('https://t.me/share/**', (route) => route.abort());
   await page.route('https://telegram.org/js/telegram-web-app.js?65', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `window.Telegram = { WebApp: { initData: ${JSON.stringify(initData)}, ready() {} } };`,
+      body: `window.Telegram = { WebApp: {
+        initData: ${JSON.stringify(initData)},
+        ready() {},
+        openTelegramLink(url) { window.sharedTelegramLink = url; }
+      } };`,
     }),
   );
   const proofHash = createHash('sha256')
@@ -32,6 +45,19 @@ test('the Mini App opens the existing site with a Telegram account session', asy
   try {
     await page.goto('/mini-app');
     await expect(page).toHaveURL('/');
+    await page.getByRole('button', { name: 'Пригласить друга', exact: true }).click();
+    await expect(page).toHaveURL(/\/s\/[^/?#]+$/);
+    const roomUrl = page.url();
+    const invitation = await page.getByRole('textbox', { name: 'Ссылка приглашения' }).inputValue();
+    await page.getByRole('link', { name: 'Поделиться в Telegram', exact: true }).click();
+    const telegramLink = await page.evaluate(
+      () => (window as Window & { sharedTelegramLink?: string }).sharedTelegramLink,
+    );
+    if (!telegramLink) throw new Error('The Mini App did not request the Telegram share picker.');
+    const shared = new URL(telegramLink);
+    expect(shared.origin + shared.pathname).toBe('https://t.me/share/url');
+    expect(shared.searchParams.get('url') === invitation).toBe(true);
+    await expect(page).toHaveURL(roomUrl);
     await page.getByRole('link', { name: 'Мои ответы', exact: true }).click();
     await expect(page.locator('.account-email')).toHaveText('Telegram');
     await page.reload();

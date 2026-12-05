@@ -2,6 +2,7 @@
 
 ## Telegram — 5 декабря
 
+- Для отправки приглашения `npm run check` PASS, unit 330/330, целевые E2E 4/4 и полный E2E 43/43 PASS в отдельной `soon_test`. В Chromium проверены вызов Telegram SDK, обычная ссылка для браузера без Web Share, системное меню и вход второго участника. SDK и внешняя страница Telegram подменены. Временные PostgreSQL и Mailpit остановлены и удалены.
 - Node 24.22.2, `npm run check` PASS, unit 330/330. Проверены подпись и свежесть запуска Mini App, PKCE, привязка callback к браузеру и проверка ID-токена. В integration 45/45 и E2E 41/41 PASS на отдельной `soon_test` и локальном Mailpit. Восстановление резервной копии PASS, совпали 9 таблиц. SDK и ответы Telegram в тестах подменены. Фактический вход с тестовым ботом и проверка в установленном Telegram ждут настройки Northflank и BotFather.
 
 ## Реальные Chrome и Samsung Internet — 4 ноября
