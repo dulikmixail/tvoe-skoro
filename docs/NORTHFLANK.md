@@ -29,12 +29,72 @@
 
 ## Telegram в тестовом контуре
 
-1. В [@BotFather](https://t.me/BotFather) создайте или выберите тестового бота. В **Bot Settings → Configure Mini App** включите **Main Mini App** с адресом `https://p01--app--jrfkhc72sfxf.code.run/mini-app`. [Настройка Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app).
-2. Откройте настройки этого бота **Login Widget → Allowed URLs**. Добавьте `https://p01--app--jrfkhc72sfxf.code.run` и `https://p01--app--jrfkhc72sfxf.code.run/api/auth/telegram/callback`. Сохраните **Client ID** и **Client Secret** для входа с сайта. [Telegram Login](https://core.telegram.org/bots/telegram-login#registering-your-allowed-urls).
-3. После деплоя с миграцией `004_telegram_auth.sql` добавьте переменные из [telegram.env.example](../deploy/northflank/telegram.env.example) к **app → Configure → Environment → Environment variables**. Подставьте **Bot Token** в `TELEGRAM_BOT_TOKEN`, а **Client ID** и **Client Secret** из Login Widget в `TELEGRAM_CLIENT_ID` и `TELEGRAM_CLIENT_SECRET`. Сохраните с перезапуском. Используйте редактор Northflank для настоящих значений. [Переменные Northflank](https://northflank.com/docs/v1/application/secure/inject-secrets).
-4. В приложении Telegram откройте бота и нажмите **Launch app**. Убедитесь, что после запуска открывается главная, а в меню есть «Мои ответы». Затем в отдельном браузере откройте `/login` на тестовом сайте и нажмите **«Войти через Telegram»**. Один Telegram-пользователь должен видеть одни и те же сохранённые ответы в обоих клиентах.
+После пуша дождитесь **Success** у `deploy-from-github` и **Running** у `app`. Workflow применяет миграцию `004_telegram_auth.sql` перед обновлением сайта. Готовность сервиса можно проверить отдельным запросом с ожидаемым ответом `{"status":"ok"}`. [Готовность тестового сайта](https://p01--app--jrfkhc72sfxf.code.run/api/ready).
 
-Связь двух способов входа строится по Telegram ID. Почтовые аккаунты продолжают открываться по своему адресу. Telegram Login запрашивает базовый профиль, приложение хранит только Telegram ID. Веб-страница Telegram, встроенная во фрейм на `web.telegram.org`, потребует отдельной поддержки браузерных cookie и политики фреймов. Для текущей проверки откройте Mini App в установленном Telegram.
+### 1. Откройте мини-приложение BotFather
+
+1. В установленном Telegram откройте официальный **@BotFather** с галочкой и нажмите **Open / Открыть** рядом с полем сообщения или **Open App / Открыть приложение** в профиле. Должен появиться экран **My bots**. Можно открыть его по прямой ссылке. [Открыть мини-приложение BotFather](https://t.me/BotFather?startapp).
+2. Выберите тестового бота в **My bots**. Если бота ещё нет, нажмите **Create a New Bot**, задайте **Bot name** (например, «Твоё скоро · тест») и свободный **Username** с окончанием `bot`, например `tvoe_skoro_test_bot`. Нажмите **Create Bot**. В чате BotFather бота также можно создать командой `/newbot`. [Создание бота](https://core.telegram.org/bots/features#creating-a-new-bot).
+3. На карточке бота найдите **Token** и его кнопку **Copy**. Для `TELEGRAM_BOT_TOKEN` нужно полное значение, включая часть до двоеточия. [Скриншоты карточки и списка ботов](https://billandgo.app/manual/console/).
+
+### 2. Настройте запуск Mini App
+
+1. На карточке бота в блоке **Settings** нажмите **Mini Apps**, затем **Main App**. В поле **Enter URL** вставьте этот HTTPS-адрес целиком, с `/mini-app` на конце.
+
+   ```text
+   https://p01--app--jrfkhc72sfxf.code.run/mini-app
+   ```
+
+2. При желании выберите **Fullsize** в **Launch Mode** для открытия на всю доступную высоту. Нажмите **Save**. В списке **Mini Apps** у **Main App** должен появиться статус **Enabled**. [Скриншот меню BotFather](https://billandgo.app/help/telegram-mini-apps.jpg) · [Поля Main App](https://reze-cards.cc/docs/getting-started).
+3. Найдите своего бота по username и нажмите на его имя в шапке чата, чтобы открыть профиль. Там появится **Open App / Открыть приложение**. Прямая ссылка для запуска выглядит как `https://t.me/<username_бота>?startapp`. Подставьте username своего бота без `@`. [Запуск Main Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app).
+
+В командном интерфейсе BotFather тот же параметр находится по пути **`/mybots` → ваш бот → Bot Settings → Configure Mini App → Enable Mini App**. [Путь через команды](https://core.telegram.org/bots/webapps#recent-changes).
+
+#### Кнопка запуска в чате
+
+1. В карточке бота в BotFather откройте **Settings → Mini Apps → Menu Button**.
+2. В **Enter URL** вставьте `https://p01--app--jrfkhc72sfxf.code.run/mini-app`, а в **Enter Title** введите `Твоё скоро`. Нажмите **Save**.
+3. Вернитесь в чат своего бота. Если вместо поля сообщения видите **Start / Начать**, нажмите эту кнопку. Кнопка **«Твоё скоро»** появится рядом с полем сообщения. [Кнопка меню Mini App](https://core.telegram.org/bots/webapps#launching-mini-apps-from-the-menu-button).
+
+### 3. Настройте Telegram Login для сайта
+
+1. В мини-приложении BotFather вернитесь к карточке **того же бота** и откройте **Settings → Login Widget** (в некоторых версиях **Web Login**). Если видите кнопку **Switch to OpenID Connect Login**, нажмите её и подтвердите переключение для тестового бота. Экран нового режима показывает **Client ID**, **Client Secret** и настройки адресов. Если перед вами меню с одной настройкой домена в чате, откройте мини-приложение BotFather по ссылке из шага 1. [Telegram Login](https://core.telegram.org/bots/telegram-login#registering-your-allowed-urls) · [Переключение на OpenID Connect](https://supabase.com/docs/guides/self-hosting/self-hosted-custom-oauth-providers#step-2-register-the-redirect-url).
+2. В **Allowed URLs** добавьте полный адрес возврата через **Add a Redirect URI**. Если есть общая кнопка **Add an Allowed URL**, откройте её и выберите тип записи. Для **Trusted Origins** можно указать базовый адрес сайта. [Поля Redirect URIs и Trusted Origins](https://wordpress.org/plugins/sign-in-with-telegram/#installation).
+
+   | Поле | Значение |
+   | --- | --- |
+   | **Redirect URIs** | `https://p01--app--jrfkhc72sfxf.code.run/api/auth/telegram/callback` |
+   | **Trusted Origins** | `https://p01--app--jrfkhc72sfxf.code.run` |
+
+3. Сохраните адрес возврата в точности, без завершающего слеша. Скопируйте **Client ID** и **Client Secret** с экрана **Login Widget**. В **Advanced**, если открыт этот раздел, выберите **RS256**. Сейчас сервер проверяет токены с этим алгоритмом. [Подпись токенов Telegram Login](https://core.telegram.org/bots/telegram-login#signing-algorithm).
+
+### 4. Передайте настройки сервису app
+
+1. Откройте в Northflank **tvoe-skoro → Services → app → Configure → Environment**. В блоке **Environment variables** выберите **Env**. Если Northflank просит пароль для редактирования, введите пароль Northflank. [Открыть Environment сервиса app](https://app.northflank.com/t/dulikmixail2s-team/project/tvoe-skoro/services/app/environment).
+2. Допишите строки из [telegram.env.example](../deploy/northflank/telegram.env.example) в конец существующих переменных. Подставьте значения в редакторе Northflank.
+
+   | Перемення | Где взять значение |
+   | --- | --- |
+   | `TELEGRAM_BOT_TOKEN` | **Token** на карточке бота. Это поле включает автоматический вход в Mini App. |
+   | `TELEGRAM_CLIENT_ID` | Числовой **Client ID** из **Login Widget**. |
+   | `TELEGRAM_CLIENT_SECRET` | **Client Secret** из **Login Widget**. |
+
+   Для запуска Mini App достаточно `TELEGRAM_BOT_TOKEN`. Для кнопки входа на сайте добавьте обе переменные из **Login Widget** за одно сохранение. Вносите секреты напрямую в Northflank. [Runtime variables в Northflank](https://northflank.com/docs/v1/application/secure/inject-secrets#runtime-variables).
+3. Сохраните настройку с перезапуском. Если редактор сохранил изменения без перезапуска, откройте **app** и нажмите **Rollout restart**. Дождитесь **Running, 1/1**. Перезапуск применяет переменные к уже развёрнутому коммиту. [Перезапуск сервиса](https://northflank.com/docs/v1/application/getting-started/build-and-deploy-your-code#combined-service-controls).
+
+### 5. Проверьте два входа
+
+1. В установленном Telegram откройте профиль своего бота и нажмите **Open App / Открыть приложение**. Если Telegram покажет диалог запуска, подтвердите. Должна открыться главная «Твоё скоро», а в шапке появится **«Мои ответы»**.
+2. В обычном браузере откройте страницу входа и нажмите **«Войти через Telegram»**. После подтверждения входа Telegram вернёт вас на тестовый сайт. Выберите тот же аккаунт Telegram, чтобы увидеть тот же архив ответов. [Страница входа](https://p01--app--jrfkhc72sfxf.code.run/login).
+
+| Если видите | Что проверить |
+| --- | --- |
+| В профиле бота нет **Open App** | Откройте **Mini Apps → Main App** именно этого бота и проверьте, что URL сохранён и статус **Enabled**. |
+| Mini App просит открыть его из профиля бота или предлагает перезапуск | Закройте окно приложения и откройте заново кнопкой **Open App**. Сверьте полный адрес с `/mini-app` и `TELEGRAM_BOT_TOKEN` этого бота в сервисе `app`. При открытии `/mini-app` напрямую в обычном браузере просьба открыть приложение из Telegram ожидаема. |
+| На сайте нет кнопки входа через Telegram | Откройте [статус Telegram Login](https://p01--app--jrfkhc72sfxf.code.run/api/auth/telegram/options). При `{"web":false}` добавьте пару `TELEGRAM_CLIENT_ID` и `TELEGRAM_CLIENT_SECRET` и примените её перезапуском. При `{"web":true}` обновите страницу входа. |
+| Telegram отклоняет адрес возврата | В **Login Widget → Redirect URIs** проверьте точное совпадение полного HTTPS-адреса callback из шага 3. |
+
+Mini App рассчитан на запуск в установленном Telegram. Для входа в браузере используйте страницу сайта `/login`. Связь между этими входами строится по Telegram ID. Почтовый аккаунт открывается отдельно по своему адресу.
 
 ## Автодеплой
 
