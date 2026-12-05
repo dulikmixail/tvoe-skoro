@@ -2,7 +2,7 @@ import { inputRecord, isUuid, ValidationError } from './validation';
 
 export interface Account {
   id: string;
-  email: string;
+  email: string | null;
 }
 
 export interface AccountState {

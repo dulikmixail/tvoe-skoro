@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { describe, it } from 'node:test';
-import { safeReturnTo } from '../../apps/web/src/app/core/account/safe-return-to';
+import { safeReturnTo } from '../../packages/shared/src';
 
 describe('login return destinations', () => {
   it('returns to the dictionary after entering from its signed-out page', () => {

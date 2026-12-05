@@ -61,13 +61,13 @@
       </div>
     } @else {
       <h1 tabindex="-1">Оставим твоё<br /><span class="hero-highlight">«скоро»?</span></h1>
-      <p class="lead">
-        Войди по email, чтобы открывать свои сохранённые ответы с любого устройства.
-      </p>
+      <p class="lead">Войди, чтобы открывать свои сохранённые ответы с любого устройства.</p>
       <p class="small muted">
-        Если аккаунта ещё нет, он появится после проверки кода. Сохранение ответов — отдельный шаг:
-        другие комнаты и черновики не добавляются автоматически.
+        Если аккаунта ещё нет, он появится после входа. Ты сам выбираешь, какие ответы сохранить.
       </p>
+      @if (telegramAvailable()) {
+        <p><a class="button secondary full-width" [href]="telegramUrl">Войти через Telegram</a></p>
+      }
       <form [formGroup]="emailForm" (ngSubmit)="send()" novalidate>
         <label class="account-field-label" for="login-email">Твой email</label>
         <input

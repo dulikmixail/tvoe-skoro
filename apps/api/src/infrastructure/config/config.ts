@@ -7,6 +7,8 @@ export interface Config {
   accountCookieName: '__Host-soon_account' | 'soon_account_dev';
   authCookieName: '__Host-soon_auth' | 'soon_auth_dev';
   authCodeSecret: string;
+  telegramBotToken?: string;
+  telegramOidc?: { clientId: string; clientSecret: string };
   smtp: {
     host: string;
     port: number;
@@ -48,6 +50,11 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   const development = process.env.NODE_ENV === 'development';
   const appOrigin = process.env.APP_ORIGIN ?? 'http://localhost:4200';
   const databaseUrl = process.env.DATABASE_URL ?? '';
+  const telegramBotToken = process.env.TELEGRAM_BOT_TOKEN || undefined;
+  const telegramClientId = process.env.TELEGRAM_CLIENT_ID || '';
+  const telegramClientSecret = process.env.TELEGRAM_CLIENT_SECRET || '';
+  if (Boolean(telegramClientId) !== Boolean(telegramClientSecret))
+    throw new Error('TELEGRAM_CLIENT_ID and TELEGRAM_CLIENT_SECRET must be set together');
   const trustProxy = process.env.TRUST_PROXY?.trim();
   const trustedProxyAddresses = trustProxy
     ?.split(',')
@@ -62,6 +69,10 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
     accountCookieName: development ? 'soon_account_dev' : '__Host-soon_account',
     authCookieName: development ? 'soon_auth_dev' : '__Host-soon_auth',
     authCodeSecret: process.env.AUTH_CODE_SECRET || '',
+    telegramBotToken,
+    telegramOidc: telegramClientId
+      ? { clientId: telegramClientId, clientSecret: telegramClientSecret }
+      : undefined,
     smtp: {
       host: process.env.SMTP_HOST ?? '',
       port: positive('SMTP_PORT', 587),
@@ -117,6 +128,13 @@ export function loadConfig(overrides: Partial<Config> = {}): Config {
   if (!config.authCodeSecret && config.development) config.authCodeSecret = developmentSecret;
   if (!config.development && config.authCodeSecret.length < 32)
     throw new Error('Production AUTH_CODE_SECRET must contain at least 32 characters');
+  if (config.telegramBotToken && !/^\d+:[A-Za-z0-9_-]+$/.test(config.telegramBotToken))
+    throw new Error('Invalid configuration: TELEGRAM_BOT_TOKEN');
+  if (
+    config.telegramOidc &&
+    (!/^\d+$/.test(config.telegramOidc.clientId) || !config.telegramOidc.clientSecret)
+  )
+    throw new Error('Invalid Telegram Login credentials');
   for (const timeout of [
     config.databaseStatementTimeoutMs,
     config.databaseLockTimeoutMs,

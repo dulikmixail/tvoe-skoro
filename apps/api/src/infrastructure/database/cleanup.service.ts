@@ -20,6 +20,7 @@ export class CleanupService implements OnApplicationBootstrap, OnModuleDestroy {
         await client.query('DELETE FROM sessions WHERE expires_at <= now()');
         await client.query('DELETE FROM guests WHERE expires_at <= now()');
         await client.query('DELETE FROM account_sessions WHERE expires_at <= now()');
+        await client.query('DELETE FROM telegram_login_proofs WHERE expires_at <= now()');
         await client.query(
           "DELETE FROM email_challenges WHERE created_at <= now() - interval '1 day'",
         );

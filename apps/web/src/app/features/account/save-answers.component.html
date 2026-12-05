@@ -10,7 +10,7 @@
     } @else if (!accounts.account()) {
       <h1 tabindex="-1">Своё время —<br /><span class="hero-highlight">с собой.</span></h1>
       <p class="lead">
-        Войди по email, чтобы сохранить свои пять ответов и вернуться к ним с другого устройства.
+        Войди, чтобы сохранить свои пять ответов и вернуться к ним с другого устройства.
       </p>
       <p class="account-footnote">
         После входа ты увидишь свои ответы и отдельно подтвердишь сохранение. Сравнение и ответы
@@ -20,7 +20,7 @@
         class="button primary full-width"
         routerLink="/login"
         [queryParams]="{ returnTo: '/save/' + state.id() }"
-        >Продолжить по email <span aria-hidden="true">↗</span></a
+        >Продолжить со входом <span aria-hidden="true">↗</span></a
       >
       <a class="text-button account-cancel" [routerLink]="['/s', state.id()]"
         >Продолжить без сохранения</a
@@ -32,7 +32,7 @@
       <h1 tabindex="-1">Твоё «скоро»<br /><span class="hero-highlight">с тобой.</span></h1>
       <p class="lead">
         Только твои пять ответов сохранены в аккаунте
-        <strong class="account-email">{{ accounts.account()?.email }}</strong
+        <strong class="account-email">{{ accounts.account()?.email ?? 'Telegram' }}</strong
         >.
       </p>
       <p class="account-footnote">
@@ -57,7 +57,7 @@
       <h1 tabindex="-1">Оставим своё<br /><span class="hero-highlight">«скоро»?</span></h1>
       <p class="lead">Вот пять ответов, которые сохранятся в твоём аккаунте.</p>
       <p class="account-email-line">
-        {{ accounts.account()?.email }}
+        {{ accounts.account()?.email ?? 'Telegram' }}
         <a
           class="text-button"
           routerLink="/login"

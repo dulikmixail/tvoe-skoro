@@ -20,7 +20,7 @@
       <h2>Войди, чтобы открыть историю</h2>
       <p>Здесь доступны только твои ответы из раундов, которые ты сам решил сохранить.</p>
       <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: history.returnTo() }"
-        >Войти по email</a
+        >Войти</a
       >
     </section>
   } @else if (history.unavailable()) {

@@ -668,7 +668,7 @@ test('history rejects deleted cursors and late replies after a same-owner freshn
       await expect(
         page.getByRole('heading', { name: 'Войди, чтобы открыть историю', exact: true }),
       ).toBeVisible();
-      const login = page.getByRole('link', { name: 'Войти по email', exact: true });
+      const login = page.getByRole('main').getByRole('link', { name: 'Войти', exact: true });
       await expect(login).toBeVisible();
       const loginUrl = new URL((await login.getAttribute('href'))!, page.url());
       expect(loginUrl.searchParams.get('returnTo')).toBe(path);

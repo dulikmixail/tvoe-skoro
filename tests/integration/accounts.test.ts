@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
 import { after, before, describe, it } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
@@ -22,6 +22,7 @@ import { loadConfig } from '../../apps/api/src/infrastructure/config/config';
 import { Database } from '../../apps/api/src/infrastructure/database/database';
 import { TestApiProcess } from '../support/api-process';
 import { SmtpCapture } from '../support/smtp-capture';
+import { signedTelegramInitData } from '../support/telegram-init-data';
 import { accountBody, objectBody } from '../support/http-reply';
 import type { EndpointBody, Reply } from '../support/http-reply';
 
@@ -35,6 +36,7 @@ const createdRooms: string[] = [];
 const guestHashes = new Set<string>();
 const accountIds = new Set<string>();
 const emails = new Set<string>();
+const telegramBotToken = '100:isolated-integration-fixture';
 
 const ownerAnswers: Answer[] = [
   { questionId: 'call_soon', minMinutes: 10, maxMinutes: 20 },
@@ -292,6 +294,7 @@ before(async () => {
     AUTH_CODE_SECRET: 'isolated-integration-test-secret-with-at-least-32-characters',
     RATE_AUTH_REQUEST_IP_HOUR: '10000',
     RATE_AUTH_VERIFY_IP_MINUTE: '10000',
+    TELEGRAM_BOT_TOKEN: telegramBotToken,
   });
   await api.start();
 });
@@ -313,6 +316,68 @@ after(async () => {
     await pool.end();
     await smtp.stop();
   }
+});
+
+describe('Telegram authentication against isolated PostgreSQL', () => {
+  it('creates one session per signed launch and shares the account across browsers', async () => {
+    const id = randomInt(2 ** 46, 2 ** 47);
+    const issue = () =>
+      signedTelegramInitData(telegramBotToken, {
+        auth_date: String(Math.floor(Date.now() / 1000)),
+        query_id: randomUUID(),
+        user: JSON.stringify({ id, first_name: 'Тест' }),
+      });
+    const firstLaunch = issue();
+    const secondLaunch = issue();
+    const first = await guest();
+    const second = new BrowserClient();
+    const endpoint = '/api/auth/telegram/mini-app';
+    const guestCookie = first.cookies.get('soon_guest_dev');
+    try {
+      errorIs(
+        await first.request('POST', endpoint, { initData: firstLaunch }, 'https://other.example'),
+        403,
+        'ORIGIN_NOT_ALLOWED',
+      );
+      const signedIn = await first.request('POST', endpoint, { initData: firstLaunch });
+      assert.equal(signedIn.status, 200);
+      const account = accountBody(signedIn);
+      accountIds.add(account.id);
+      assert.equal(account.email, null);
+      assert.equal(first.cookies.get('soon_guest_dev'), guestCookie);
+      const cookie = first.lastSetCookies.find((value) => value.startsWith('soon_account_dev='));
+      assert.match(cookie ?? '', /HttpOnly/i);
+      assert.deepEqual(accountBody(await first.request('GET', '/api/account')), account);
+      assert.deepEqual(
+        accountBody(await first.request('POST', endpoint, { initData: firstLaunch })),
+        account,
+      );
+      errorIs(
+        await second.request('POST', endpoint, { initData: firstLaunch }),
+        401,
+        'TELEGRAM_INVALID',
+      );
+      assert.deepEqual(
+        accountBody(await second.request('POST', endpoint, { initData: secondLaunch })),
+        account,
+      );
+      assert.equal((await first.request('POST', '/api/auth/logout', {})).status, 204);
+      errorIs(
+        await first.request('POST', endpoint, { initData: firstLaunch }),
+        401,
+        'TELEGRAM_INVALID',
+      );
+      assert.equal(
+        (await second.request('DELETE', '/api/account', { confirmation: 'delete-account' })).status,
+        204,
+      );
+      assert.equal((await second.request('GET', '/api/account')).body.account, null);
+    } finally {
+      await pool.query('DELETE FROM telegram_login_proofs WHERE proof_hash = ANY($1::text[])', [
+        [firstLaunch, secondLaunch].map((data) => hash(new URLSearchParams(data).get('hash')!)),
+      ]);
+    }
+  });
 });
 
 describe(

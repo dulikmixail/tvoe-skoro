@@ -10,10 +10,9 @@ import {
 } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { validateEmailRequest, type EmailChallenge } from '@soon/shared';
+import { safeReturnTo, validateEmailRequest, type EmailChallenge } from '@soon/shared';
 import { AccountService } from '../../core/account/account.service';
 import { accountError } from '../../core/account/account-errors';
-import { safeReturnTo } from '../../core/account/safe-return-to';
 import { ambiguousSubmission, retryDelay } from '../../core/http/request-errors';
 
 @Component({
@@ -31,6 +30,8 @@ export class LoginComponent {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   protected readonly returnTo = safeReturnTo(this.route.snapshot.queryParamMap.get('returnTo'));
+  protected readonly telegramUrl = `/api/auth/telegram/start?returnTo=${encodeURIComponent(this.returnTo)}`;
+  protected readonly telegramAvailable = signal(false);
   protected readonly emailForm = new FormGroup({
     email: new FormControl('', { nonNullable: true }),
   });
@@ -48,11 +49,19 @@ export class LoginComponent {
   private verificationDeadline = 0;
 
   constructor() {
+    if (this.route.snapshot.queryParamMap.get('telegram') === 'failed')
+      this.error.set('Не удалось войти через Telegram. Попробуй ещё раз.');
     const timer = setInterval(() => this.tick(), 1000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
-    afterNextRender(() =>
-      this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true }),
-    );
+    afterNextRender(() => {
+      this.host.nativeElement.querySelector<HTMLElement>('h1')?.focus({ preventScroll: true });
+      void this.checkTelegram();
+    });
+  }
+
+  private async checkTelegram(): Promise<void> {
+    const available = await this.accounts.telegramWebAvailable().catch(() => false);
+    if (!this.destroyRef.destroyed) this.telegramAvailable.set(available);
   }
 
   protected async send(): Promise<void> {

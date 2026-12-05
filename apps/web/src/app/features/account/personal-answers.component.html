@@ -11,10 +11,8 @@
     </div>
   } @else if (!accounts.account()) {
     <h1 tabindex="-1">Твои ответы —<br />в твоём аккаунте.</h1>
-    <p class="lead">Войди по email, чтобы открыть личные записи.</p>
-    <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: returnTo() }"
-      >Войти по email</a
-    >
+    <p class="lead">Войди, чтобы открыть личные записи.</p>
+    <a class="button primary" routerLink="/login" [queryParams]="{ returnTo: returnTo() }">Войти</a>
   } @else if (entry(); as saved) {
     <p class="eyebrow">ПЯТЬ ЛИЧНЫХ ОЩУЩЕНИЙ ВРЕМЕНИ</p>
     <h1 tabindex="-1">Моё <span class="hero-highlight">«скоро».</span></h1>

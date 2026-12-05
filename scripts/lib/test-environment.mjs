@@ -131,7 +131,12 @@ export function isolatedTestEnvironment({
   const safeDatabase = isolatedDatabaseUrl({ TEST_DATABASE_URL: databaseUrl.href });
   const env = { ...source };
   for (const key of Object.keys(env)) {
-    if (key.startsWith('SMTP_') || key.startsWith('PG') || key.startsWith('DOTENV_'))
+    if (
+      key.startsWith('SMTP_') ||
+      key.startsWith('TELEGRAM_') ||
+      key.startsWith('PG') ||
+      key.startsWith('DOTENV_')
+    )
       delete env[key];
   }
   return {

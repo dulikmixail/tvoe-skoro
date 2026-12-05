@@ -27,6 +27,15 @@
 
 Для боевой среды используйте значения `SMTP_*` почтового провайдера, который доставляет письма пользователям.
 
+## Telegram в тестовом контуре
+
+1. В [@BotFather](https://t.me/BotFather) создайте или выберите тестового бота. В **Bot Settings → Configure Mini App** включите **Main Mini App** с адресом `https://p01--app--jrfkhc72sfxf.code.run/mini-app`. [Настройка Mini App](https://core.telegram.org/bots/webapps#launching-the-main-mini-app).
+2. Откройте настройки этого бота **Login Widget → Allowed URLs**. Добавьте `https://p01--app--jrfkhc72sfxf.code.run` и `https://p01--app--jrfkhc72sfxf.code.run/api/auth/telegram/callback`. Сохраните **Client ID** и **Client Secret** для входа с сайта. [Telegram Login](https://core.telegram.org/bots/telegram-login#registering-your-allowed-urls).
+3. После деплоя с миграцией `004_telegram_auth.sql` добавьте переменные из [telegram.env.example](../deploy/northflank/telegram.env.example) к **app → Configure → Environment → Environment variables**. Подставьте **Bot Token** в `TELEGRAM_BOT_TOKEN`, а **Client ID** и **Client Secret** из Login Widget в `TELEGRAM_CLIENT_ID` и `TELEGRAM_CLIENT_SECRET`. Сохраните с перезапуском. Используйте редактор Northflank для настоящих значений. [Переменные Northflank](https://northflank.com/docs/v1/application/secure/inject-secrets).
+4. В приложении Telegram откройте бота и нажмите **Launch app**. Убедитесь, что после запуска открывается главная, а в меню есть «Мои ответы». Затем в отдельном браузере откройте `/login` на тестовом сайте и нажмите **«Войти через Telegram»**. Один Telegram-пользователь должен видеть одни и те же сохранённые ответы в обоих клиентах.
+
+Связь двух способов входа строится по Telegram ID. Почтовые аккаунты продолжают открываться по своему адресу. Telegram Login запрашивает базовый профиль, приложение хранит только Telegram ID. Веб-страница Telegram, встроенная во фрейм на `web.telegram.org`, потребует отдельной поддержки браузерных cookie и политики фреймов. Для текущей проверки откройте Mini App в установленном Telegram.
+
 ## Автодеплой
 
 Создать workflow `deploy-from-github` из [deploy-from-github.json](../deploy/northflank/deploy-from-github.json). В `Settings` настроить Git push-триггер с reference `push`, репозиторием `dulikmixail/tvoe-skoro` и правилом ветки `test`. Выбрать `Concurrency policy → Queue`, чтобы несколько push обрабатывались последовательно. [Настройки workflow](https://northflank.com/docs/v1/application/release/configure-workflows).

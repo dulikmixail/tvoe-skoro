@@ -219,6 +219,7 @@ test('dark appearance covers home, inputs, results and saved answers without ove
     const path = new URL(route.request().url()).pathname;
     let json: unknown;
     if (path === '/api/account') json = { account: signedIn ? account : null };
+    else if (path === '/api/auth/telegram/options') json = { web: true };
     else if (path === '/api/account/answers' || path === '/api/account/dictionary')
       json = { entries: [saved], nextCursor: null };
     else if (path === `/api/account/answers/${saved.id}`) json = saved;

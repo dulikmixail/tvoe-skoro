@@ -8,7 +8,8 @@ import type {
   RoomThemeId,
 } from '@soon/shared';
 import { AccountService, type AccountReadAccess } from './account.service';
-import { historyPath, isCanonicalHistoryPath } from './history-route';
+import { isCanonicalHistoryPath } from '@soon/shared';
+import { historyPath } from './history-route';
 
 export interface DictionaryPosition {
   entryId: string;

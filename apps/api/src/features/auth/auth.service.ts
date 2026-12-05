@@ -7,6 +7,7 @@ import {
   timingSafeEqual,
 } from 'node:crypto';
 import type { Request, Response } from 'express';
+import type { PoolClient } from 'pg';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Account, AccountState, EmailChallenge } from '../../../../../packages/shared/src';
 import { validateCodeRequest, validateEmailRequest } from '../../../../../packages/shared/src';
@@ -17,6 +18,7 @@ import { Database } from '../../infrastructure/database/database';
 import { EmailService } from '../../infrastructure/email/email.service';
 import { ApiError } from '../../common/http/errors';
 import type { AccountRow, AuthSession } from './auth.types';
+import { telegramFlowCookieName } from './telegram-auth';
 
 interface ChallengeRow {
   id: string;
@@ -75,14 +77,17 @@ export class AuthService {
     };
     response.clearCookie(this.config.accountCookieName, options);
     response.clearCookie(this.config.authCookieName, options);
+    response.clearCookie(telegramFlowCookieName(this.config.development), options);
   }
-  async current(request: Request): Promise<AuthSession | null> {
+  async current(
+    request: Request,
+  ): Promise<(AuthSession & { telegram_user_id: string | null }) | null> {
     const token = readToken(request, this.config.accountCookieName);
     if (!token) return null;
     return (
       (
-        await this.database.pool.query<AuthSession>(
-          'SELECT s.id, s.account_id, s.expires_at, a.email FROM account_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = $1 AND s.expires_at > now()',
+        await this.database.pool.query<AuthSession & { telegram_user_id: string | null }>(
+          'SELECT s.id, s.account_id, s.expires_at, a.email, a.telegram_user_id::text FROM account_sessions s JOIN accounts a ON a.id = s.account_id WHERE s.token_hash = $1 AND s.expires_at > now()',
           [hash(token)],
         )
       ).rows[0] ?? null
@@ -101,6 +106,55 @@ export class AuthService {
   async state(request: Request): Promise<AccountState> {
     const session = await this.current(request);
     return { account: session ? { id: session.account_id, email: session.email } : null };
+  }
+  private async createSession(
+    client: PoolClient,
+    accountId: string,
+    token: string,
+    priorToken: string | null,
+  ): Promise<{ id: string; expires_at: Date }> {
+    // Rotate only the account session; the original guest proof remains intact.
+    if (priorToken)
+      await client.query('DELETE FROM account_sessions WHERE token_hash = $1', [hash(priorToken)]);
+    return (
+      await client.query<{ id: string; expires_at: Date }>(
+        "INSERT INTO account_sessions (id, account_id, token_hash, expires_at) VALUES ($1, $2, $3, now() + interval '30 days') RETURNING id, expires_at",
+        [randomUUID(), accountId, hash(token)],
+      )
+    ).rows[0];
+  }
+  async loginWithTelegram(
+    request: Request,
+    response: Response,
+    userId: string,
+    proof?: { proofHash: string; expiresAt: Date },
+  ): Promise<AccountState> {
+    const token = randomBytes(32).toString('base64url');
+    const priorToken = readToken(request, this.config.accountCookieName);
+    const result = await this.database.transaction(async (client) => {
+      if (proof) {
+        const inserted = await client.query(
+          'INSERT INTO telegram_login_proofs (proof_hash, expires_at) SELECT $1, $2::timestamptz WHERE $2::timestamptz > now() ON CONFLICT DO NOTHING',
+          [proof.proofHash, proof.expiresAt],
+        );
+        if (!inserted.rowCount) return null;
+      }
+      const { rows } = await client.query<AccountRow>(
+        'INSERT INTO accounts (id, telegram_user_id) VALUES ($1, $2) ON CONFLICT (telegram_user_id) DO UPDATE SET telegram_user_id = EXCLUDED.telegram_user_id RETURNING id, email, created_at',
+        [randomUUID(), userId],
+      );
+      const account = rows[0];
+      const session = await this.createSession(client, account.id, token, priorToken);
+      return { account: publicAccount(account), expiresAt: session.expires_at };
+    });
+    if (!result) {
+      const session = await this.current(request);
+      if (session?.telegram_user_id === userId)
+        return { account: { id: session.account_id, email: session.email } };
+      throw new ApiError(401, 'TELEGRAM_INVALID', 'Закрой и снова открой приложение в Telegram.');
+    }
+    this.cookie(response, this.config.accountCookieName, token, result.expiresAt);
+    return { account: result.account };
   }
   async requestCode(request: Request, response: Response, body: unknown): Promise<EmailChallenge> {
     const { email } = validateEmailRequest(body);
@@ -254,18 +308,8 @@ export class AuthService {
           [randomUUID(), challenge.email],
         )
       ).rows[0];
-      // Rotate only the account session; the original guest proof remains intact.
-      if (priorToken)
-        await client.query('DELETE FROM account_sessions WHERE token_hash = $1', [
-          hash(priorToken),
-        ]);
       const token = this.sessionToken(challengeId, proof);
-      const session = (
-        await client.query<{ id: string; expires_at: Date }>(
-          "INSERT INTO account_sessions (id, account_id, token_hash, expires_at) VALUES ($1, $2, $3, now() + interval '30 days') RETURNING id, expires_at",
-          [randomUUID(), account.id, hash(token)],
-        )
-      ).rows[0];
+      const session = await this.createSession(client, account.id, token, priorToken);
       await client.query(
         "UPDATE email_challenges SET consumed_at = now(), verified_session_id = $2, receipt_expires_at = now() + interval '2 minutes' WHERE id = $1",
         [challengeId, session.id],

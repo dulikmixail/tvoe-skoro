@@ -36,7 +36,7 @@ test('save page checks access before private requests and recovers after a faile
   page,
 }) => {
   const roomId = randomUUID();
-  const account: Account = { id: randomUUID(), email: 'access-save@integration.invalid' };
+  const account = { id: randomUUID(), email: 'access-save@integration.invalid' } satisfies Account;
   const accessStarted = deferred();
   const accessResponse = deferred();
   let checks = 0;
@@ -246,8 +246,14 @@ for (const previous of ['save failure', 'save success', 'reconcile failure'] as 
   }) => {
     const roomId = randomUUID();
     const endpoint = `/api/sessions/${roomId}/personal-answers`;
-    const oldAccount: Account = { id: randomUUID(), email: 'old-save@integration.invalid' };
-    const nextAccount: Account = { id: randomUUID(), email: 'next-save@integration.invalid' };
+    const oldAccount = {
+      id: randomUUID(),
+      email: 'old-save@integration.invalid',
+    } satisfies Account;
+    const nextAccount = {
+      id: randomUUID(),
+      email: 'next-save@integration.invalid',
+    } satisfies Account;
     let account = oldAccount;
     let saved = false;
     let saves = 0;

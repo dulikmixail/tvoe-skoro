@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { access } from 'node:fs/promises';
 import { createConnection, createServer } from 'node:net';
 import { resolve } from 'node:path';
@@ -195,6 +196,10 @@ try {
     }),
     PORT: String(port),
     STATIC_DIR: resolve(cwd, 'dist/web/browser'),
+    // Synthetic credentials for local Playwright fixtures.
+    TELEGRAM_BOT_TOKEN: `100:${randomBytes(32).toString('base64url')}`,
+    TELEGRAM_CLIENT_ID: '100',
+    TELEGRAM_CLIENT_SECRET: randomBytes(32).toString('base64url'),
   };
   stage = 'built API, SPA and Playwright';
   for (const file of [

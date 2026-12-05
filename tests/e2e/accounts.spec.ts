@@ -411,7 +411,7 @@ test('guest result → optional email account → explicit own archive → secon
       await test.step('Sign in by email without saving answers before consent', async () => {
         await owner.goto(roomUrl);
         await owner.getByRole('link', { name: 'Сохранить мои ответы', exact: true }).click();
-        await owner.getByRole('link', { name: 'Продолжить по email', exact: true }).click();
+        await owner.getByRole('link', { name: 'Продолжить со входом', exact: true }).click();
         const firstChallenge = await requestCode(owner, email);
         const code = await mailCode(email, seenMessages);
         await verifyCode(owner, code === '000000' ? '000001' : '000000');
@@ -490,7 +490,7 @@ test('guest result → optional email account → explicit own archive → secon
           exact: true,
         }),
       ).toBeVisible();
-      await otherDevice.getByRole('link', { name: 'Войти по email', exact: true }).click();
+      await otherDevice.getByRole('main').getByRole('link', { name: 'Войти', exact: true }).click();
       const cooldown = Math.max(0, Date.parse(firstChallenge.resendAt) - Date.now() + 100);
       if (cooldown) await delay(cooldown);
       await requestCode(otherDevice, email);

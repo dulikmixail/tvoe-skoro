@@ -169,12 +169,22 @@ export class AccountService {
       this.http.post<EmailChallenge>('/api/auth/request-code', { email }).pipe(timeout(15000)),
     );
   }
-  async verify(challengeId: string, code: string): Promise<Account | null> {
+  async telegramWebAvailable(): Promise<boolean> {
+    const options = await firstValueFrom(
+      this.http.get<{ web: boolean }>('/api/auth/telegram/options').pipe(timeout(5000)),
+    );
+    return options.web;
+  }
+  verify(challengeId: string, code: string): Promise<Account | null> {
+    return this.login('/api/auth/verify-code', { challengeId, code });
+  }
+  loginFromMiniApp(initData: string): Promise<Account | null> {
+    return this.login('/api/auth/telegram/mini-app', { initData });
+  }
+  private async login(url: string, body: Record<string, string>): Promise<Account | null> {
     const generation = this.generation;
     const state = await firstValueFrom(
-      this.http
-        .post<AccountState>('/api/auth/verify-code', { challengeId, code })
-        .pipe(timeout(15000)),
+      this.http.post<AccountState>(url, body).pipe(timeout(15000)),
     );
     if (generation !== this.generation) return this.account();
     this.changed(state.account);

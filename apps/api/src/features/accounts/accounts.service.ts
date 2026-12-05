@@ -55,12 +55,14 @@ export class AccountsService {
   async deleteAccount(session: AuthSession, body: unknown): Promise<void> {
     validateAccountDeletion(body);
     await this.database.transaction(async (client) => {
-      await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 726301911))', [
-        `auth-email:${session.email}`,
-      ]);
+      if (session.email)
+        await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 726301911))', [
+          `auth-email:${session.email}`,
+        ]);
       await this.lockAccount(client, session);
       // Also invalidate old pending codes and erase the email from challenges.
-      await client.query('DELETE FROM email_challenges WHERE email = $1', [session.email]);
+      if (session.email)
+        await client.query('DELETE FROM email_challenges WHERE email = $1', [session.email]);
       await client.query('DELETE FROM accounts WHERE id = $1', [session.account_id]);
     });
   }

@@ -1,6 +1,11 @@
 # Краткая точка продолжения
 
-Обновлено 4 декабря 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+Обновлено 5 декабря 2026. Перед продолжением читать этот файл, затем релевантные `apps/api/PROGRESS.md`, `apps/web/PROGRESS.md`, `tests/PROGRESS.md`. Исходный MVP — `REQUIREMENTS.md`, актуальный план — `docs/ROADMAP.md`. Не начинать заново.
+
+## Telegram Mini App и вход на сайте — 5 декабря
+
+- Добавлены `/mini-app`, проверка подписанных данных запуска, Telegram Login через OpenID Connect и миграция 004. Оба входа используют существующие аккаунтные сессии, Telegram ID связывает аккаунт между Mini App и сайтом. `npm run check` PASS, unit 330/330, integration 45/45, E2E 41/41 PASS. Восстановление резервной копии PASS, совпали 9 таблиц. Проверки БД только в отдельной `soon_test`.
+- Для проверки с настоящим Telegram нужно подключить тестового бота в BotFather, добавить его данные в сервис `app` и задеплоить изменения из GitHub. [Настройка тестового контура](docs/NORTHFLANK.md#telegram-в-тестовом-контуре).
 
 ## Northflank — автодеплой работает с 4 декабря
 

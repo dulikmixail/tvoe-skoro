@@ -42,6 +42,12 @@ export function configureHttp(app: NestExpressApplication, config: Config): void
   const staticDirectory = resolve(config.staticDirectory);
   if (existsSync(resolve(staticDirectory, 'index.html'))) {
     const indexTemplate = readFileSync(resolve(staticDirectory, 'index.html'), 'utf8');
+    const miniAppTemplate = config.telegramBotToken
+      ? indexTemplate.replace(
+          '<head>',
+          '<head><script src="https://telegram.org/js/telegram-web-app.js?65"></script>',
+        )
+      : indexTemplate;
     // Register before Nest's not-found handler and let all API paths pass through.
     app.use((request: Request, response: Response, next: NextFunction) => {
       if (
@@ -52,7 +58,8 @@ export function configureHttp(app: NestExpressApplication, config: Config): void
         const nonce = randomBytes(24).toString('base64');
         response.setHeader('Cache-Control', 'no-store');
         response.setHeader('Content-Security-Policy', contentSecurityPolicy(nonce));
-        response.type('html').send(applicationHtml(indexTemplate, nonce));
+        const template = request.path === '/mini-app' ? miniAppTemplate : indexTemplate;
+        response.type('html').send(applicationHtml(template, nonce));
       } else next();
     });
     app.use(

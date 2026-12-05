@@ -23,10 +23,16 @@ export const routes: Routes = [
     title: 'Ваша комната — Твоё «скоро»',
   },
   {
+    path: 'mini-app',
+    loadComponent: () =>
+      import('./features/account/mini-app.component').then((module) => module.MiniAppComponent),
+    title: 'Вход через Telegram — Твоё «скоро»',
+  },
+  {
     path: 'login',
     loadComponent: () =>
       import('./features/account/login.component').then((module) => module.LoginComponent),
-    title: 'Вход по email — Твоё «скоро»',
+    title: 'Вход — Твоё «скоро»',
   },
   {
     path: 'save/:sessionId',

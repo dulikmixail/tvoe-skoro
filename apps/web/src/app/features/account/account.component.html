@@ -9,7 +9,7 @@
     </div>
   } @else if (accounts.account(); as account) {
     <div class="account-toolbar">
-      <p class="account-email">{{ account.email }}</p>
+      <p class="account-email">{{ account.email ?? 'Telegram' }}</p>
       <button type="button" class="text-button" (click)="logout()" [disabled]="busy()">
         {{ busy() && !confirmDelete() ? 'Выходим…' : 'Выйти' }}
       </button>
@@ -107,9 +107,9 @@
   } @else {
     <div class="account-empty">
       <h2>Войди, чтобы открыть<br />свои ответы.</h2>
-      <p>Новый и существующий аккаунт входят одинаково: по коду на email.</p>
+      <p>Войди, чтобы открыть ответы, которые ты сохранил.</p>
       <a routerLink="/login" [queryParams]="{ returnTo: '/account' }" class="button primary"
-        >Войти по email <span aria-hidden="true">↗</span></a
+        >Войти <span aria-hidden="true">↗</span></a
       >
     </div>
   }

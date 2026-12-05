@@ -123,7 +123,6 @@ try {
   const fingerprints = async (execute) => {
     const results = [];
     for (const table of tableNames) {
-      const order = table === 'schema_migrations' ? 'name' : 'id';
       const result = await execute([
         'psql',
         '-X',
@@ -135,7 +134,7 @@ try {
         'soon_test',
         '-At',
         '-c',
-        `SELECT md5(coalesce(json_agg(to_jsonb(t) ORDER BY t.${order})::text, '[]')) FROM ${table} t`,
+        `SELECT md5(coalesce(json_agg(to_jsonb(t) ORDER BY to_jsonb(t))::text, '[]')) FROM ${table} t`,
       ]);
       results.push(result.output.trim());
     }

@@ -27,7 +27,7 @@ export function accountError(
   if (code === 'RESULTS_NOT_READY')
     return 'Сохранить свои ответы можно после завершения раунда обоими участниками.';
   if (error instanceof HttpErrorResponse && error.status === 401)
-    return 'Сеанс входа закончился. Войди снова по email.';
+    return 'Сеанс входа закончился. Войди снова.';
   if (error instanceof HttpErrorResponse && error.status === 429)
     return 'Слишком много запросов. Подожди немного перед повторной попыткой.';
   if (error instanceof HttpErrorResponse && error.status === 404)

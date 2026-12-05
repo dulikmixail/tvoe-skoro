@@ -4,6 +4,7 @@ export { WALK_THEME } from './themes/walk';
 export * from './answers';
 export * from './rooms';
 export * from './accounts';
+export * from './account-return-path';
 export * from './personal-answers';
 export * from './dictionary';
 export * from './history';

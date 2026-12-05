@@ -16,7 +16,7 @@ export type Reply<Body = unknown> = { status: number; body: Body; headers: Heade
 
 export type EndpointBody<Path extends string> = Path extends '/api/auth/request-code'
   ? EmailChallenge & Record<string, unknown>
-  : Path extends '/api/auth/verify-code' | '/api/account'
+  : Path extends '/api/auth/verify-code' | '/api/auth/telegram/mini-app' | '/api/account'
     ? AccountState
     : Path extends '/api/account/dictionary' | `/api/account/dictionary?${string}`
       ? PersonalDictionaryPage
